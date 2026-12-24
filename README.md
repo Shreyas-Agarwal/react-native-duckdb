@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/react-native-duckdb"><img src="https://img.shields.io/npm/v/react-native-duckdb.svg" alt="npm version" /></a>
+  <img src="https://img.shields.io/badge/status-pre--release-orange.svg" alt="Status: pre-release" />
   <a href="#license"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg" alt="License: MIT OR Apache-2.0" /></a>
   <img src="https://img.shields.io/badge/platform-iOS%20%7C%20Android-lightgrey.svg" alt="Platform" />
   <img src="https://img.shields.io/badge/DuckDB-v1.4.4-FFF100.svg" alt="DuckDB Version" />
@@ -24,33 +24,49 @@ The analytical database for React Native. Run OLAP queries, full-text search, an
 - Query cancellation, progress callbacks, JSON profiling
 - Expo config plugin for managed workflow
 
-## Try It Now
+## About this fork
 
-Download DuckDB Explorer — a free companion app to try everything before writing a single line of code. Interactive SQL runner, Hugging Face dataset browser, full-text search, vector similarity search, and more.
+This is a maintained fork of [react-native-duckdb](https://github.com/pranshuchittora/react-native-duckdb) by Pranshu Chittora. The original library had its last commit on 22/02/2026 and is built on DuckDB 1.4, whose long-term support ended on 17/11/2026.
 
-<p align="center">
-  <a href="https://apps.apple.com/app/duckdb-explorer/id6742978562"><img src="https://img.shields.io/badge/App_Store-0D96F6?style=for-the-badge&logo=app-store&logoColor=white" alt="App Store" /></a>
-  &nbsp;
-  <a href="https://play.google.com/store/apps/details?id=com.rnduckdbexample"><img src="https://img.shields.io/badge/Google_Play-414141?style=for-the-badge&logo=google-play&logoColor=white" alt="Google Play" /></a>
-</p>
+The aim of this fork is a binding that keeps up with DuckDB and is proven to work on real devices:
 
-<p align="center">
-  <img src="docs/screenshots/screenshot-1.png" width="13%" />
-  <img src="docs/screenshots/screenshot-2.png" width="13%" />
-  <img src="docs/screenshots/screenshot-3.png" width="13%" />
-  <img src="docs/screenshots/screenshot-4.png" width="13%" />
-  <img src="docs/screenshots/screenshot-5.png" width="13%" />
-  <img src="docs/screenshots/screenshot-6.png" width="13%" />
-  <img src="docs/screenshots/screenshot-7.png" width="13%" />
-</p>
+- **DuckDB 2.0 LTS**, built from source.
+- **DuckDB's stable C API** instead of its internal C++ API, so future DuckDB upgrades are rebuilds rather than rewrites.
+- **CI that builds and tests on Android and iOS**, using the on-device test suite in the example app.
+- **Prebuilt native binaries**, so apps don't compile DuckDB from source on every install.
+- **A documented support matrix** of iOS, Android, React Native and Nitro versions.
+
+The plan, milestones and open decisions are in the [roadmap](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/25).
+
+### Status
+
+Pre-release. The library code is still the same as upstream 1.0.0 on DuckDB 1.4.4; so far this fork has only changed licensing and repository housekeeping. Nothing from this fork is published to npm yet. The package name is still to be decided ([#3](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/3)), so the examples below still use `react-native-duckdb`.
+
+### Supported platforms
+
+To be decided and then tested in CI ([#9](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/9)). Until then, this is what the inherited code declares:
+
+| | Declared today |
+|---|---|
+| Android | minSdk 24, NDK 27.1.12297006 |
+| iOS | React Native's minimum (`min_ios_version_supported`) |
+| React Native | 0.76 or newer (example app on 0.82.1) |
+| Nitro Modules | 0.33 or newer |
+| Expo | SDK 51 or newer (optional) |
+
+### Credit
+
+The library, its API and most of the documentation here are Pranshu Chittora's work. Other forks have fixed problems this fork will learn from; that work is being reviewed in [#7](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/7), and anything adopted will be credited to its authors.
 
 ## Installation
+
+This fork is not on npm yet (see [Status](#status)). Once it is published, installation will look like this, with the final package name:
 
 ```bash
 npm install react-native-duckdb react-native-nitro-modules
 ```
 
-For iOS, run `pod install` after installation.
+For iOS, run `pod install` after installation. To work on the library itself, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Quick Start
 
@@ -305,18 +321,6 @@ These are complementary paradigms. Use SQLite-based libraries for your app's tra
 | [Expo Setup](docs/expo.md) | Config plugin, extension flow, migration guide |
 | [Bare Workflow](docs/bare-workflow.md) | iOS/Android setup without Expo |
 
-## Built with AI
-
-I started working on this library in late 2023. The initial prototype took a full week and could barely run basic SQL statements — no extensions, no streaming, no type system. It proved the concept but was nowhere near production quality.
-
-Fast forward to Feb 2026: with the help of LLMs, I rebuilt the entire library from scratch — production-grade, fully documented, with 11 statically-linked extensions, 30+ type mappings, streaming, vector search, full-text search, and an example app that doubles as a DuckDB dev studio. **The entire rebuild took under one week.**
-
-The stack: [Claude Opus 4 (claude-4-6)](https://www.anthropic.com/) running through [opencode](https://opencode.ai/), orchestrated by the [Get Shit Done](https://github.com/nicekitchen/get-shit-done) framework for structured multi-phase execution. The total inference cost was roughly **~$1,500**.
-
-But here's the thing — AI didn't make the decisions. I have extensive experience building React Native libraries, especially data libraries, and every architectural choice, every API design trade-off, every verification pass, every device test was done by a real human. The AI handled the volume; I handled the vision.
-
-We're at the beginning of something massive. A single developer with the right tools can now ship what used to require a dedicated team and months of runway. The barrier to building ambitious software is collapsing. This library is proof.
-
 ## License
 
 The original library by Pranshu Chittora is licensed under the [MIT License](LICENSE-MIT).
@@ -334,4 +338,4 @@ Unless you explicitly state otherwise, any contribution you intentionally submit
 
 ---
 
-<sub>Inspired by [react-native-nitro-sqlite](https://github.com/margelo/react-native-nitro-sqlite) and [op-sqlite](https://github.com/OP-Engineering/op-sqlite). Built with [DuckDB](https://duckdb.org) and [Nitro Modules](https://nitro.margelo.com). See [RELEASE.md](RELEASE.md) for release security details.</sub>
+<sub>Inspired by [react-native-nitro-sqlite](https://github.com/margelo/react-native-nitro-sqlite) and [op-sqlite](https://github.com/OP-Engineering/op-sqlite). Built with [DuckDB](https://duckdb.org) and [Nitro Modules](https://nitro.margelo.com). See [RELEASE.md](RELEASE.md) for the state of releases.</sub>
