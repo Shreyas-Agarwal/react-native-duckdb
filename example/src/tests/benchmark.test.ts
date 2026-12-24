@@ -333,3 +333,52 @@ TestRegistry.registerTest('Benchmarks', 'Streaming 200K rows stress test', async
     db.close()
   }
 })
+
+const QUERY_ROW_COUNT = 1_000_000
+
+// The data comes from arithmetic, so every DuckDB version measures the same rows.
+TestRegistry.registerTest('Benchmarks', 'Queries — 1M rows', async () => {
+  const db = HybridDuckDB.open(':memory:', {})
+  const parquet = `${HybridDuckDB.defaultPath}/benchmark.parquet`
+  try {
+    db.executeSync(`CREATE TABLE stop_times AS
+      SELECT i AS id, (i * 7919) % 1000 AS stop_id, 'line ' || (i * 31) % 200 AS line,
+             (i * 104729) % 3600 AS delay
+      FROM range(${QUERY_ROW_COUNT}) t(i)`)
+    db.executeSync(`CREATE TABLE stops AS
+      SELECT i AS stop_id, 'stop ' || i AS name, i % 26 AS canton FROM range(1000) t(i)`)
+    db.executeSync(`COPY stop_times TO '${parquet}' (FORMAT parquet)`)
+
+    const queries: [string, string][] = [
+      ['Filter and aggregate', 'SELECT sum(delay), avg(delay) FROM stop_times WHERE delay > 1800'],
+      ['Group by text', 'SELECT line, count(*), avg(delay) FROM stop_times GROUP BY line'],
+      [
+        'Join and group',
+        'SELECT canton, avg(delay) FROM stop_times JOIN stops USING (stop_id) GROUP BY canton',
+      ],
+      [
+        'Window',
+        `SELECT max(late) FROM (
+           SELECT sum(delay) OVER (PARTITION BY stop_id ORDER BY id) AS late FROM stop_times)`,
+      ],
+      ['Sort, top 100', 'SELECT * FROM stop_times ORDER BY delay DESC, id LIMIT 100'],
+      ['Scan Parquet', `SELECT line, avg(delay) FROM '${parquet}' GROUP BY line`],
+    ]
+    for (const [name, sql] of queries) {
+      const times = Array.from({ length: 5 }, () => {
+        const start = performance.now()
+        const { rowCount } = db.executeSync(sql)
+        if (rowCount === 0) throw new Error(`${name}: no rows`)
+        return performance.now() - start
+      })
+      times.sort((a, b) => a - b)
+      console.debug(`${name}: ${times[2].toFixed(1)}ms (median of 5)`)
+    }
+  } finally {
+    // There is no file API here, so leave a small file behind instead of a large one.
+    try {
+      db.executeSync(`COPY (SELECT 1) TO '${parquet}' (FORMAT parquet)`)
+    } catch {}
+    db.close()
+  }
+})
