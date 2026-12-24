@@ -11,6 +11,23 @@ DUCKDB_DIR="${REPO_DIR}/duckdb"
 BUILD_DIR="${DUCKDB_DIR}/build-ios"
 JOBS="$(sysctl -n hw.ncpu)"
 MIN_IOS="${1:-15.1}"
+# Set to "iphonesimulator" or "iphoneos" to build only one. Both are needed for an app release.
+read -r -a PLATFORMS <<< "${DUCKDB_IOS_PLATFORMS:-iphoneos iphonesimulator}"
+
+# Run a command quietly, but show the end of its output if it fails.
+run_logged() {
+  local log status=0
+  log="$(mktemp)"
+  "$@" > "$log" 2>&1 || status=$?
+  if [ "$status" -eq 0 ]; then
+    tail -3 "$log"
+  else
+    echo "ERROR: '$1' failed (exit ${status}). Last 200 lines:" >&2
+    tail -200 "$log" >&2
+  fi
+  rm -f "$log"
+  return "$status"
+}
 
 echo "=== react-native-duckdb: Building DuckDB for iOS (min=${MIN_IOS}, jobs=${JOBS}) ==="
 
@@ -105,26 +122,25 @@ build_arch() {
   local SDK_PATH
   SDK_PATH="$(xcrun --sdk "${PLATFORM}" --show-sdk-path)"
 
-  cmake -S "${DUCKDB_DIR}" -B "${FULL_BUILD_DIR}" -G "Unix Makefiles" \
+  run_logged cmake -S "${DUCKDB_DIR}" -B "${FULL_BUILD_DIR}" -G "Unix Makefiles" \
     "${CMAKE_COMMON[@]}" \
     ${HTTPFS_CMAKE_FLAGS[@]+"${HTTPFS_CMAKE_FLAGS[@]}"} \
     -DCMAKE_SYSTEM_NAME=iOS \
     -DCMAKE_OSX_SYSROOT="${SDK_PATH}" \
     -DCMAKE_OSX_ARCHITECTURES="${ARCH}" \
     -DCMAKE_OSX_DEPLOYMENT_TARGET="${MIN_IOS}" \
-    -DDUCKDB_EXPLICIT_PLATFORM="ios_${ARCH}" \
-    2>&1 | tail -5
+    -DDUCKDB_EXPLICIT_PLATFORM="ios_${ARCH}"
 
-  cmake --build "${FULL_BUILD_DIR}" --config Release --target duckdb_static -j"${JOBS}" 2>&1 | tail -3
+  run_logged cmake --build "${FULL_BUILD_DIR}" --config Release --target duckdb_static -j"${JOBS}"
 
   # Combine all .a files into one per architecture
   local COMBINED="${FULL_BUILD_DIR}/libduckdb_combined.a"
   local ALL_LIBS=()
 
-  # Find all .a files produced by the build
+  # Find all .a files produced by the build, except the combined one from an earlier run
   while IFS= read -r -d '' lib; do
     ALL_LIBS+=("${lib}")
-  done < <(find "${FULL_BUILD_DIR}" -name "*.a" -print0)
+  done < <(find "${FULL_BUILD_DIR}" -name "*.a" ! -name "$(basename "${COMBINED}")" -print0)
 
   # Include vendor OpenSSL + libcurl static libs when httpfs is enabled
   if [ "$NEEDS_HTTPFS" = true ]; then
@@ -152,22 +168,24 @@ build_arch() {
   echo "$EXT_CONFIG_HASH" > "${FULL_BUILD_DIR}/.extension_config_hash"
 }
 
-# Step 2: Build for device and simulator
-build_arch "iphoneos" "arm64"
-build_arch "iphonesimulator" "arm64"
+# Step 2: Build for each platform
+XCFRAMEWORK_ARGS=()
+for PLATFORM in "${PLATFORMS[@]}"; do
+  build_arch "$PLATFORM" "arm64"
+  XCFRAMEWORK_ARGS+=(
+    -library "${DUCKDB_DIR}/build-ios-${PLATFORM}-arm64/libduckdb_combined.a"
+    -headers "${DUCKDB_DIR}/src/include"
+  )
+done
 
 # Step 3: Create xcframework
 echo "--- Creating DuckDB.xcframework ---"
 rm -rf "${BUILD_DIR}/DuckDB.xcframework"
 mkdir -p "${BUILD_DIR}"
 
-xcodebuild -create-xcframework \
-  -library "${DUCKDB_DIR}/build-ios-iphoneos-arm64/libduckdb_combined.a" \
-  -headers "${DUCKDB_DIR}/src/include" \
-  -library "${DUCKDB_DIR}/build-ios-iphonesimulator-arm64/libduckdb_combined.a" \
-  -headers "${DUCKDB_DIR}/src/include" \
-  -output "${BUILD_DIR}/DuckDB.xcframework" \
-  2>&1 | tail -3
+run_logged xcodebuild -create-xcframework \
+  "${XCFRAMEWORK_ARGS[@]}" \
+  -output "${BUILD_DIR}/DuckDB.xcframework"
 
 # Step 4: Copy xcframework into package/ so CocoaPods can find it
 # vendored_frameworks paths must be within the pod source tree

@@ -20,6 +20,21 @@ CURL_VERSION="8.12.1"
 OPENSSL_URL="https://github.com/openssl/openssl/releases/download/openssl-${OPENSSL_VERSION}/openssl-${OPENSSL_VERSION}.tar.gz"
 CURL_URL="https://curl.se/download/curl-${CURL_VERSION}.tar.gz"
 
+# Run a command quietly, but show the end of its output if it fails.
+run_logged() {
+  local log status=0
+  log="$(mktemp)"
+  "$@" > "$log" 2>&1 || status=$?
+  if [ "$status" -eq 0 ]; then
+    tail -3 "$log"
+  else
+    echo "ERROR: '$1' failed (exit ${status}). Last 200 lines:" >&2
+    tail -200 "$log" >&2
+  fi
+  rm -f "$log"
+  return "$status"
+}
+
 usage() {
   echo "Usage: $0 <platform> <arch>"
   echo ""
@@ -155,15 +170,14 @@ build_openssl() {
 
   pushd "$BUILD_TMP" > /dev/null
 
-  ./Configure "$CONFIGURE_TARGET" \
+  run_logged ./Configure "$CONFIGURE_TARGET" \
     no-asm no-shared no-tests no-ui-console \
     --prefix="${OPENSSL_OUT}" \
     -fvisibility=hidden \
-    "${EXTRA_FLAGS[@]}" \
-    2>&1 | tail -5
+    "${EXTRA_FLAGS[@]}"
 
-  make -j"$JOBS" 2>&1 | tail -3
-  make install_sw 2>&1 | tail -3
+  run_logged make -j"$JOBS"
+  run_logged make install_sw
 
   popd > /dev/null
 
@@ -249,9 +263,9 @@ build_curl() {
       ;;
   esac
 
-  cmake -S "$BUILD_TMP" -B "$BUILD_BIN" "${CMAKE_ARGS[@]}" 2>&1 | tail -5
-  cmake --build "$BUILD_BIN" --config Release -j"$JOBS" 2>&1 | tail -3
-  cmake --install "$BUILD_BIN" 2>&1 | tail -3
+  run_logged cmake -S "$BUILD_TMP" -B "$BUILD_BIN" "${CMAKE_ARGS[@]}"
+  run_logged cmake --build "$BUILD_BIN" --config Release -j"$JOBS"
+  run_logged cmake --install "$BUILD_BIN"
 
   write_version_marker "$CURL_OUT" "$CURL_VERSION"
   rm -rf "$BUILD_TMP"
