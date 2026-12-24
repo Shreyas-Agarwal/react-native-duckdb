@@ -73,6 +73,18 @@ export default tseslint.config(
     files: ['package/plugin/src/**/*.ts'],
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
+  {
+    files: ['example/device-tests/*.mjs'],
+    languageOptions: {
+      globals: {
+        console: 'readonly',
+        process: 'readonly',
+        fetch: 'readonly',
+        setTimeout: 'readonly',
+        URL: 'readonly',
+      },
+    },
+  },
   { files: ['example/index.js'], languageOptions: { sourceType: 'module' } },
   prettier
 )

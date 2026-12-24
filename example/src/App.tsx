@@ -23,6 +23,7 @@ import './tests/paths.test'
 import './tests/benchmark.test'
 import { ThemeProvider, useTheme } from './theme'
 import { TabNavigator } from './navigation/TabNavigator'
+import { TestModeScreen } from './screens/TestModeScreen'
 
 function AppContent() {
   const { colors, isDark } = useTheme()
@@ -47,7 +48,10 @@ function AppContent() {
   )
 }
 
-export default function App() {
+// testServer is set when example/device-tests/run.mjs starts the app.
+export default function App({ testServer }: { testServer?: string }) {
+  if (testServer) return <TestModeScreen server={testServer} />
+
   return (
     <ThemeProvider>
       <KeyboardProvider>

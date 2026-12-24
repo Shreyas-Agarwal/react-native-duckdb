@@ -40,3 +40,6 @@ local.properties
 .DS_Store
 *.tsbuildinfo
 *.log
+
+# Results of example/device-tests/run.mjs
+device-test-results/

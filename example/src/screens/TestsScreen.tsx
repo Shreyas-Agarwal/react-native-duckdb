@@ -1,12 +1,10 @@
 import React, { useState, useCallback, useMemo } from 'react'
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Switch } from 'react-native'
-import { TestRegistry } from '../testing/TestRegistry'
+import { BENCHMARK_CATEGORY, TestRegistry } from '../testing/TestRegistry'
 import { TestRunner } from '../testing/TestRunner'
 import type { TestResult } from '../testing/types'
 import { TestCategoryCard } from '../components/TestCategoryCard'
 import { useTheme } from '../theme'
-
-const BENCHMARK_CATEGORY = 'Benchmarks'
 
 export function TestsScreen() {
   const { colors, brand } = useTheme()
