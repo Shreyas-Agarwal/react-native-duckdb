@@ -5,6 +5,10 @@ require Pod::Executable.execute_command('node', ['-p',
     {paths: [process.argv[1]]},
   )', __dir__]).strip
 
+# Use React Native's prebuilt third-party libraries. React Native 0.82 pins fmt 11.0.2,
+# which does not compile with Xcode 26.6.
+ENV['RCT_USE_RN_DEP'] ||= '1'
+
 platform :ios, min_ios_version_supported
 prepare_react_native_project!
 

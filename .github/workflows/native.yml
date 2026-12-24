@@ -138,6 +138,8 @@ jobs:
     timeout-minutes: 150
     env:
       USE_CCACHE: '1'
+      # Read by build-duckdb-ios.sh, which pod install runs as well.
+      DUCKDB_IOS_PLATFORMS: iphonesimulator
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -171,12 +173,10 @@ jobs:
           key: ccache-ios-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-ios-
 
-      # CocoaPods does not run a podspec's prepare_command for a pod inside the
-      # repository, so the DuckDB build is a step of its own.
+      # pod install runs this script too, but hides its output. Building first keeps the
+      # log visible, and leaves pod install with nothing to compile.
       - name: Build DuckDB
         working-directory: package
-        env:
-          DUCKDB_IOS_PLATFORMS: iphonesimulator
         run: |
           ccache --zero-stats
           bash ../scripts/build-duckdb-ios.sh
@@ -192,6 +192,7 @@ jobs:
             -configuration Debug \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -IDEBuildingContinueBuildingAfterErrors=YES \
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/build.log" | xcbeautify --quiet
 
       - name: Report ccache use
