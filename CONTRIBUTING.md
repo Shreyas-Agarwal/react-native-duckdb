@@ -1,0 +1,91 @@
+# Contributing
+
+Thanks for your interest. This fork is early: the plan, milestones and open decisions are in the [roadmap](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/25). Reading it first is the quickest way to see where help is useful.
+
+By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Ways to help
+
+- **Report a bug** with the bug report form. Native problems depend on platform, OS version and build setup, so the form asks for them.
+- **Weigh in on a decision.** Issues labelled `status: needs-decision` are open questions, such as the lowest supported OS versions or how we test on devices. Evidence and experience help most there.
+- **Pick up an issue.** Comment on it first so work is not duplicated.
+- **Security problems:** report them privately, as described in [SECURITY.md](SECURITY.md), never in a public issue.
+
+## Setting up
+
+### Prerequisites
+
+- [Bun](https://bun.sh) 1.3.1 (the version pinned in `packageManager`) and Node.js 20 or newer.
+- **iOS:** macOS with Xcode, Ruby with Bundler (for CocoaPods), and CMake.
+- **Android:** Android Studio with the Android SDK, NDK 27.1.12297006, and CMake.
+
+### Getting the code
+
+DuckDB's source is a git submodule, so clone with submodules:
+
+```bash
+git clone --recurse-submodules https://github.com/Shreyas-Agarwal/react-native-duckdb.git
+cd react-native-duckdb
+bun install
+```
+
+If you already cloned without them, run `git submodule update --init`.
+
+### Running the example app
+
+The repository is a Bun workspace: the library is in `package/` and the example app in `example/`.
+
+```bash
+# iOS
+bun example bundle-install
+bun example pods
+bun example ios
+
+# Android
+bun example android
+```
+
+The first native build compiles DuckDB and its extensions from source and can take a long time. Later builds reuse the result. See [docs/bare-workflow.md](docs/bare-workflow.md) for what the build does and how to force a rebuild.
+
+### Changing the native interface
+
+The native API is described by the Nitro specs in `package/src/specs/`. After changing a spec, regenerate the C++ bindings:
+
+```bash
+bun package specs
+```
+
+## Checks and tests
+
+- **Type check:** `bun run typecheck` across both workspaces.
+- **Lint:** `bun run lint`. This currently applies fixes as it runs; a check-only mode comes with CI ([#11](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/11)).
+- **On-device tests:** the real test suite runs inside the example app. Open the **Tests** tab and run the categories your change touches, on every platform it affects. The tests live in `example/src/tests/`.
+- **Jest** is set up in `package/` but has no tests yet.
+
+CI is being built ([#11](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/11), [#12](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/12)). Until it exists, say in your pull request what you ran and where.
+
+## Making a change
+
+1. Branch from `main`. `main` is protected: every change goes through a pull request, and only the maintainer merges.
+2. Keep one logical change per commit, with a [Conventional Commits](https://www.conventionalcommits.org) prefix: `feat`, `fix`, `docs`, `chore`, `ci`, `refactor`, `perf` or `test`.
+3. Open a pull request using the template, link the issue it closes, and say how you tested it.
+4. Resolve review comments before merging.
+
+### Decisions
+
+Significant design choices, such as changing the supported versions, the build system or the public API, start as an issue labelled `status: needs-decision`. Once agreed, the outcome is written up as a short record in `docs/decisions/` (context, options, decision, consequences) and merged with a pull request. Implementation issues follow from it.
+
+### Labels
+
+Issues carry one label from each group that applies:
+
+- `type:` what kind of work (bug, feature, docs, ci, refactor, perf, chore, security).
+- `area:` which part of the code (cpp-core, js-api, ios, android, build, extensions, example-app, release).
+- `priority:` P0 critical, P1 high, P2 normal, relative to the issue's milestone.
+- `status:` needs-decision, blocked or needs-repro, when one applies.
+
+## Licence
+
+The original library is MIT-licensed. Work in this fork is licensed under either the MIT License or the Apache License 2.0, at your option; see the [README](README.md#license).
+
+Unless you explicitly state otherwise, any contribution you intentionally submit for inclusion in this project, as defined in the Apache-2.0 license, is dual-licensed as above, without any additional terms or conditions.
