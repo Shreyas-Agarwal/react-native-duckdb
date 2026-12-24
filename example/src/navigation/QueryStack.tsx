@@ -18,11 +18,9 @@ export function QueryStack() {
         headerTitleStyle: { color: colors.text, fontWeight: '600' },
         contentStyle: { backgroundColor: colors.background },
         headerShown: false,
-      }}>
-      <Stack.Screen
-        name="QueryRunner"
-        component={QueryRunnerScreen}
-      />
+      }}
+    >
+      <Stack.Screen name="QueryRunner" component={QueryRunnerScreen} />
       <Stack.Screen
         name="QueryHistory"
         component={QueryHistoryScreen}

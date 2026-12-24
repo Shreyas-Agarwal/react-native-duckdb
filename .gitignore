@@ -1,10 +1,11 @@
 # Dependencies
 node_modules/
-bun.lock
 
 # Build output
 lib/
 build/
+# Compiled Expo plugin, committed so apps can use the package from Git
+!package/plugin/build/
 .cxx/
 .gradle/
 Pods/

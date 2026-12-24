@@ -36,7 +36,7 @@ bun example android
 
 ## Gotchas
 
-- **Lock file:** bun uses `bun.lock` (not `yarn.lock` or `package-lock.json`)
+- **Lock file:** bun uses the text `bun.lock` (not `yarn.lock` or `package-lock.json`). Commit it with every dependency change; CI installs with `bun install --frozen-lockfile`
 - **Workspace commands:** Use `bun --cwd <workspace>` to target specific workspaces
 - **builder-bob:** Works fine under bun — uses `bob build` internally
 - **nitrogen:** Works fine under bun — `bun nitrogen` or `bun package specs`

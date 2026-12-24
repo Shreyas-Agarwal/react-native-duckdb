@@ -15,7 +15,6 @@ import { useTheme } from '../theme'
 type Status = 'idle' | 'generating' | 'streaming' | 'complete' | 'cancelled' | 'error'
 
 const TOTAL_ROWS = 100_000
-const ESTIMATED_CHUNK_SIZE = 2048
 
 export function StreamingDemoScreen() {
   const { colors, brand } = useTheme()
@@ -36,8 +35,12 @@ export function StreamingDemoScreen() {
     const db = HybridDuckDB.open(':memory:', {})
     dbRef.current = db
     return () => {
-      try { streamRef.current?.close() } catch (_) {}
-      try { db.close() } catch (_) {}
+      try {
+        streamRef.current?.close()
+      } catch (_) {}
+      try {
+        db.close()
+      } catch (_) {}
       dbRef.current = null
     }
   }, [])
@@ -100,7 +103,7 @@ export function StreamingDemoScreen() {
           const records = chunk.toRows()
           const lastFive = records.slice(-5)
           setPreviewColumns(cols)
-          setPreviewRows(lastFive.map(r => cols.map(c => r[c])))
+          setPreviewRows(lastFive.map((r) => cols.map((c) => r[c])))
         }
       }
 
@@ -117,7 +120,9 @@ export function StreamingDemoScreen() {
 
   const handleCancel = useCallback(() => {
     cancelledRef.current = true
-    try { streamRef.current?.close() } catch (_) {}
+    try {
+      streamRef.current?.close()
+    } catch (_) {}
     streamRef.current = null
   }, [])
 
@@ -125,34 +130,47 @@ export function StreamingDemoScreen() {
   const rowsPerSec = elapsedMs > 0 ? Math.round((totalRows / elapsedMs) * 1000) : 0
 
   const statusColor =
-    status === 'streaming' ? brand.blue :
-    status === 'complete' ? brand.green :
-    status === 'cancelled' ? brand.orange :
-    status === 'error' ? colors.error : colors.textSecondary
+    status === 'streaming'
+      ? brand.blue
+      : status === 'complete'
+        ? brand.green
+        : status === 'cancelled'
+          ? brand.orange
+          : status === 'error'
+            ? colors.error
+            : colors.textSecondary
 
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}>
+      contentContainerStyle={styles.content}
+    >
       <Text style={[styles.title, { color: colors.text }]}>Streaming Demo</Text>
       <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
         Chunk-by-chunk result processing
       </Text>
 
-      <View style={[styles.infoCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View
+        style={[styles.infoCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
+      >
         <Text style={[styles.infoTitle, { color: brand.blue }]}>Why Streaming?</Text>
         <Text style={[styles.infoText, { color: colors.textSecondary }]}>
           Streaming processes results in chunks instead of loading everything into memory at once.
           This is critical on mobile where memory is limited — a 100K row result would consume
-          significant RAM if materialized fully. With streaming, only one chunk is in memory at a time.
+          significant RAM if materialized fully. With streaming, only one chunk is in memory at a
+          time.
         </Text>
       </View>
 
       <View style={styles.buttonRow}>
         <TouchableOpacity
-          style={[styles.button, { backgroundColor: brand.blue, opacity: status === 'streaming' ? 0.5 : 1 }]}
+          style={[
+            styles.button,
+            { backgroundColor: brand.blue, opacity: status === 'streaming' ? 0.5 : 1 },
+          ]}
           onPress={handleStream}
-          disabled={status === 'streaming' || status === 'generating'}>
+          disabled={status === 'streaming' || status === 'generating'}
+        >
           <Text style={styles.buttonText}>
             {status === 'generating' ? 'Generating...' : 'Generate & Stream'}
           </Text>
@@ -160,7 +178,8 @@ export function StreamingDemoScreen() {
         {status === 'streaming' && (
           <TouchableOpacity
             style={[styles.button, { backgroundColor: brand.orange }]}
-            onPress={handleCancel}>
+            onPress={handleCancel}
+          >
             <Text style={styles.buttonText}>Cancel</Text>
           </TouchableOpacity>
         )}
@@ -188,7 +207,12 @@ export function StreamingDemoScreen() {
             <ActivityIndicator size="small" color={brand.blue} style={styles.spinner} />
           )}
 
-          <View style={[styles.statsGrid, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View
+            style={[
+              styles.statsGrid,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
             <View style={styles.statItem}>
               <Text style={[styles.statValue, { color: colors.text }]}>{chunksProcessed}</Text>
               <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Chunks</Text>

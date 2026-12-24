@@ -34,7 +34,7 @@ function formatMs(ms: number | null): string {
 }
 
 export function QueryHistoryScreen({ navigation }: Props) {
-  const { colors, brand } = useTheme()
+  const { colors } = useTheme()
   const [history, setHistory] = useState<HistoryEntry[]>([])
   const storeDbRef = useRef<ReturnType<typeof HybridDuckDB.open> | null>(null)
 
@@ -59,11 +59,10 @@ export function QueryHistoryScreen({ navigation }: Props) {
             borderBottomColor: colors.border,
           },
         ]}
-        onPress={() => navigation.navigate('QueryRunner', { prefillSql: item.sql })}>
+        onPress={() => navigation.navigate('QueryRunner', { prefillSql: item.sql })}
+      >
         <View style={styles.itemTop}>
-          <Text
-            style={[styles.sqlText, { color: colors.text }]}
-            numberOfLines={2}>
+          <Text style={[styles.sqlText, { color: colors.text }]} numberOfLines={2}>
             {item.sql}
           </Text>
           {hasError && (
@@ -108,11 +107,7 @@ export function QueryHistoryScreen({ navigation }: Props) {
           </Text>
         </View>
       ) : (
-        <FlatList
-          data={history}
-          renderItem={renderItem}
-          keyExtractor={item => String(item.id)}
-        />
+        <FlatList data={history} renderItem={renderItem} keyExtractor={(item) => String(item.id)} />
       )}
     </View>
   )

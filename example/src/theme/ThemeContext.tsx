@@ -35,7 +35,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       brand,
       isDark,
     }),
-    [isDark],
+    [isDark]
   )
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

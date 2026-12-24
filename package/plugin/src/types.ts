@@ -1,3 +1,3 @@
 export type DuckDBPluginProps = {
-  extensions?: string[];
-};
+  extensions?: string[]
+}

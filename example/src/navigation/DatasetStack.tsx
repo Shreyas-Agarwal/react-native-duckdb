@@ -17,7 +17,8 @@ export function DatasetStack() {
         headerTintColor: colors.tabBarActiveTint,
         headerTitleStyle: { color: colors.text, fontWeight: '600' },
         contentStyle: { backgroundColor: colors.background },
-      }}>
+      }}
+    >
       <Stack.Screen
         name="DatasetExplorer"
         component={DatasetExplorerScreen}

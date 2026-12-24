@@ -34,7 +34,9 @@ export function AppenderBenchmarkScreen() {
     const db = HybridDuckDB.open(':memory:', {})
     dbRef.current = db
     return () => {
-      try { db.close() } catch (_) {}
+      try {
+        db.close()
+      } catch (_) {}
       dbRef.current = null
     }
   }, [])
@@ -53,14 +55,16 @@ export function AppenderBenchmarkScreen() {
 
       const insertStart = Date.now()
       for (let i = 0; i < selectedRows; i++) {
-        db.executeSync(`INSERT INTO insert_bench VALUES (${i}, 'row_${i}', ${(i * 3.14).toFixed(2)})`)
+        db.executeSync(
+          `INSERT INTO insert_bench VALUES (${i}, 'row_${i}', ${(i * 3.14).toFixed(2)})`
+        )
       }
       const insertMs = Date.now() - insertStart
 
       await db.execute('DROP TABLE insert_bench')
 
       // Yield to UI before phase 2
-      await new Promise(resolve => setTimeout(resolve, 0))
+      await new Promise((resolve) => setTimeout(resolve, 0))
       setPhase('appender')
 
       // Phase 2: Appender
@@ -78,7 +82,7 @@ export function AppenderBenchmarkScreen() {
       await db.execute('DROP TABLE appender_bench')
 
       const result: BenchmarkResult = { rowCount: selectedRows, insertMs, appenderMs }
-      setResults(prev => [result, ...prev].slice(0, 3))
+      setResults((prev) => [result, ...prev].slice(0, 3))
       setPhase('done')
     } catch (e: any) {
       setError(String(e.message || e))
@@ -91,22 +95,23 @@ export function AppenderBenchmarkScreen() {
     ? (latestResult.insertMs / Math.max(latestResult.appenderMs, 1)).toFixed(1)
     : null
 
-  const maxTime = latestResult
-    ? Math.max(latestResult.insertMs, latestResult.appenderMs, 1)
-    : 1
+  const maxTime = latestResult ? Math.max(latestResult.insertMs, latestResult.appenderMs, 1) : 1
 
   const isRunning = phase === 'insert' || phase === 'appender'
 
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}>
+      contentContainerStyle={styles.content}
+    >
       <Text style={[styles.title, { color: colors.text }]}>Appender Benchmark</Text>
       <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
         INSERT vs Appender performance
       </Text>
 
-      <View style={[styles.infoCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View
+        style={[styles.infoCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
+      >
         <Text style={[styles.infoText, { color: colors.textSecondary }]}>
           DuckDB's Appender API batches inserts internally, bypassing per-row SQL parsing overhead.
           Each individual INSERT through JSI still pays per-call overhead.
@@ -122,12 +127,15 @@ export function AppenderBenchmarkScreen() {
               key={count}
               style={[
                 styles.segment,
-                { borderColor: colors.border, backgroundColor: active ? brand.orange : colors.surface },
+                {
+                  borderColor: colors.border,
+                  backgroundColor: active ? brand.orange : colors.surface,
+                },
               ]}
               onPress={() => !isRunning && setSelectedRows(count)}
-              disabled={isRunning}>
-              <Text
-                style={[styles.segmentText, { color: active ? '#fff' : colors.text }]}>
+              disabled={isRunning}
+            >
+              <Text style={[styles.segmentText, { color: active ? '#fff' : colors.text }]}>
                 {ROW_LABELS[i]}
               </Text>
             </TouchableOpacity>
@@ -138,9 +146,12 @@ export function AppenderBenchmarkScreen() {
       <TouchableOpacity
         style={[styles.runButton, { backgroundColor: brand.orange, opacity: isRunning ? 0.5 : 1 }]}
         onPress={runBenchmark}
-        disabled={isRunning}>
+        disabled={isRunning}
+      >
         <Text style={styles.runButtonText}>
-          {isRunning ? `Running... (${phase === 'insert' ? 'INSERT loop' : 'Appender'})` : 'Run Benchmark'}
+          {isRunning
+            ? `Running... (${phase === 'insert' ? 'INSERT loop' : 'Appender'})`
+            : 'Run Benchmark'}
         </Text>
       </TouchableOpacity>
 
@@ -148,7 +159,9 @@ export function AppenderBenchmarkScreen() {
         <View style={styles.progressRow}>
           <ActivityIndicator size="small" color={brand.orange} />
           <Text style={[styles.progressText, { color: colors.textSecondary }]}>
-            {phase === 'insert' ? 'Phase 1: Running INSERT loop...' : 'Phase 2: Running Appender...'}
+            {phase === 'insert'
+              ? 'Phase 1: Running INSERT loop...'
+              : 'Phase 2: Running Appender...'}
           </Text>
         </View>
       )}
@@ -160,7 +173,12 @@ export function AppenderBenchmarkScreen() {
       )}
 
       {latestResult && (
-        <View style={[styles.resultsCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View
+          style={[
+            styles.resultsCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
           <View style={styles.resultHeader}>
             <Text style={[styles.resultTitle, { color: colors.text }]}>
               Results ({latestResult.rowCount.toLocaleString()} rows)
@@ -210,10 +228,16 @@ export function AppenderBenchmarkScreen() {
 
           <View style={styles.rateRow}>
             <Text style={[styles.rateText, { color: colors.textSecondary }]}>
-              INSERT: {Math.round((latestResult.rowCount / latestResult.insertMs) * 1000).toLocaleString()} rows/sec
+              INSERT:{' '}
+              {Math.round((latestResult.rowCount / latestResult.insertMs) * 1000).toLocaleString()}{' '}
+              rows/sec
             </Text>
             <Text style={[styles.rateText, { color: brand.orange }]}>
-              Appender: {Math.round((latestResult.rowCount / Math.max(latestResult.appenderMs, 1)) * 1000).toLocaleString()} rows/sec
+              Appender:{' '}
+              {Math.round(
+                (latestResult.rowCount / Math.max(latestResult.appenderMs, 1)) * 1000
+              ).toLocaleString()}{' '}
+              rows/sec
             </Text>
           </View>
         </View>
@@ -223,7 +247,13 @@ export function AppenderBenchmarkScreen() {
         <View style={styles.historySection}>
           <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>History</Text>
           {results.slice(1).map((r, i) => (
-            <View key={i} style={[styles.historyRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View
+              key={i}
+              style={[
+                styles.historyRow,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
               <Text style={[styles.historyText, { color: colors.text }]}>
                 {r.rowCount.toLocaleString()} rows
               </Text>
@@ -315,7 +345,13 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   bar: { height: '100%', borderRadius: 4, minWidth: 4 },
-  barTime: { width: 80, fontSize: 12, fontWeight: '600', fontFamily: 'monospace', textAlign: 'right' },
+  barTime: {
+    width: 80,
+    fontSize: 12,
+    fontWeight: '600',
+    fontFamily: 'monospace',
+    textAlign: 'right',
+  },
   rateRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',

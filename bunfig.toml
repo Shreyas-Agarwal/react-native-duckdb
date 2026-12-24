@@ -1,0 +1,4 @@
+[install]
+# React Native's Android project looks for its Gradle plugin and codegen in the
+# root node_modules, which Bun's default isolated layout does not provide.
+linker = "hoisted"

@@ -26,11 +26,19 @@ export interface Database extends HybridObject<{ ios: 'c++'; android: 'c++' }> {
 
   // Named parameter execution
   executeSyncNamed(sql: string, params: Record<string, DuckDBValue>): QueryResult
-  executeNamed(sql: string, params: Record<string, DuckDBValue>, options?: ExecuteOptions): Promise<QueryResult>
+  executeNamed(
+    sql: string,
+    params: Record<string, DuckDBValue>,
+    options?: ExecuteOptions
+  ): Promise<QueryResult>
 
   // Streaming
   stream(sql: string, params?: DuckDBValue[], options?: ExecuteOptions): Promise<StreamingResult>
-  streamNamed(sql: string, params: Record<string, DuckDBValue>, options?: ExecuteOptions): Promise<StreamingResult>
+  streamNamed(
+    sql: string,
+    params: Record<string, DuckDBValue>,
+    options?: ExecuteOptions
+  ): Promise<StreamingResult>
 
   // Appender
   createAppender(table: string, options?: AppenderOptions): Appender

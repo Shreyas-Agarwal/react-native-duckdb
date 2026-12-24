@@ -59,9 +59,17 @@ CREATE TABLE type_demo AS SELECT
 
 const CATEGORIES: Record<string, string[]> = {
   Numeric: [
-    'tinyint_val', 'smallint_val', 'integer_val', 'bigint_val', 'hugeint_val',
-    'utinyint_val', 'usmallint_val', 'uinteger_val',
-    'float_val', 'double_val', 'decimal_val',
+    'tinyint_val',
+    'smallint_val',
+    'integer_val',
+    'bigint_val',
+    'hugeint_val',
+    'utinyint_val',
+    'usmallint_val',
+    'uinteger_val',
+    'float_val',
+    'double_val',
+    'decimal_val',
   ],
   String: ['varchar_val', 'blob_val', 'bit_val'],
   Temporal: ['date_val', 'time_val', 'timestamp_val', 'timestamptz_val', 'interval_val'],
@@ -112,7 +120,7 @@ export function TypeInspectorScreen() {
 
   useEffect(() => {
     let cancelled = false
-    ;(async () => {
+    void (async () => {
       try {
         const db = HybridDuckDB.open(':memory:', {})
         dbRef.current = db
@@ -127,8 +135,10 @@ export function TypeInspectorScreen() {
         } catch (_) {}
 
         try {
-          await db.execute("ALTER TABLE type_demo ADD COLUMN union_val UNION(num INTEGER, str VARCHAR) DEFAULT 42::UNION(num INTEGER, str VARCHAR)")
-          await db.execute("UPDATE type_demo SET union_val = 42::UNION(num INTEGER, str VARCHAR)")
+          await db.execute(
+            'ALTER TABLE type_demo ADD COLUMN union_val UNION(num INTEGER, str VARCHAR) DEFAULT 42::UNION(num INTEGER, str VARCHAR)'
+          )
+          await db.execute('UPDATE type_demo SET union_val = 42::UNION(num INTEGER, str VARCHAR)')
         } catch (_) {}
 
         const result = await db.execute('SELECT * FROM type_demo')
@@ -195,71 +205,80 @@ export function TypeInspectorScreen() {
     return () => {
       cancelled = true
       if (dbRef.current) {
-        try { dbRef.current.close() } catch (_) {}
+        try {
+          dbRef.current.close()
+        } catch (_) {}
         dbRef.current = null
       }
     }
   }, [])
 
   const toggleExpand = useCallback((name: string) => {
-    setExpandedType(prev => prev === name ? null : name)
+    setExpandedType((prev) => (prev === name ? null : name))
   }, [])
 
-  const renderItem = useCallback(({ item }: { item: TypeEntry }) => {
-    const isExpanded = expandedType === item.name
-    return (
-      <TouchableOpacity
-        style={[styles.typeRow, { backgroundColor: colors.surface }]}
-        onPress={() => toggleExpand(item.name)}
-        activeOpacity={0.7}>
-        <View style={styles.typeHeader}>
-          <View style={styles.typeNameRow}>
-            <Text style={[styles.typeName, { color: brand.green }]}>{item.name}</Text>
-            {!item.supported && (
-              <View style={[styles.unsupportedBadge, { backgroundColor: colors.error + '20' }]}>
-                <Text style={[styles.unsupportedText, { color: colors.error }]}>unsupported</Text>
-              </View>
-            )}
-          </View>
-          <Text style={[styles.duckdbType, { color: colors.textSecondary }]}>
-            {item.duckdbType}
-          </Text>
-        </View>
-        {item.supported && (
-          <View style={styles.valueRow}>
-            <Text style={[styles.jsType, { color: colors.textSecondary }]}>
-              typeof: {item.jsType}
-            </Text>
-            <Text style={[styles.jsValue, { color: colors.text }]} numberOfLines={1}>
-              {item.jsValue.length > 60 ? item.jsValue.slice(0, 57) + '...' : item.jsValue}
-            </Text>
-          </View>
-        )}
-        {isExpanded && item.supported && (
-          <View style={[styles.expandedInfo, { borderTopColor: colors.border }]}>
-            <View style={[styles.sqlBox, { backgroundColor: colors.surfaceAlt }]}>
-              <SQLHighlighter sql={`SELECT ${item.jsValue}::${item.duckdbType}`} />
+  const renderItem = useCallback(
+    ({ item }: { item: TypeEntry }) => {
+      const isExpanded = expandedType === item.name
+      return (
+        <TouchableOpacity
+          style={[styles.typeRow, { backgroundColor: colors.surface }]}
+          onPress={() => toggleExpand(item.name)}
+          activeOpacity={0.7}
+        >
+          <View style={styles.typeHeader}>
+            <View style={styles.typeNameRow}>
+              <Text style={[styles.typeName, { color: brand.green }]}>{item.name}</Text>
+              {!item.supported && (
+                <View style={[styles.unsupportedBadge, { backgroundColor: colors.error + '20' }]}>
+                  <Text style={[styles.unsupportedText, { color: colors.error }]}>unsupported</Text>
+                </View>
+              )}
             </View>
-            <Text style={[styles.notesText, { color: colors.textSecondary }]}>{item.notes}</Text>
-            {item.jsValue !== item.stringRepr && (
-              <Text style={[styles.roundtripText, { color: colors.textSecondary }]}>
-                String repr: {item.stringRepr}
-              </Text>
-            )}
+            <Text style={[styles.duckdbType, { color: colors.textSecondary }]}>
+              {item.duckdbType}
+            </Text>
           </View>
-        )}
-      </TouchableOpacity>
-    )
-  }, [expandedType, colors, brand, toggleExpand])
+          {item.supported && (
+            <View style={styles.valueRow}>
+              <Text style={[styles.jsType, { color: colors.textSecondary }]}>
+                typeof: {item.jsType}
+              </Text>
+              <Text style={[styles.jsValue, { color: colors.text }]} numberOfLines={1}>
+                {item.jsValue.length > 60 ? item.jsValue.slice(0, 57) + '...' : item.jsValue}
+              </Text>
+            </View>
+          )}
+          {isExpanded && item.supported && (
+            <View style={[styles.expandedInfo, { borderTopColor: colors.border }]}>
+              <View style={[styles.sqlBox, { backgroundColor: colors.surfaceAlt }]}>
+                <SQLHighlighter sql={`SELECT ${item.jsValue}::${item.duckdbType}`} />
+              </View>
+              <Text style={[styles.notesText, { color: colors.textSecondary }]}>{item.notes}</Text>
+              {item.jsValue !== item.stringRepr && (
+                <Text style={[styles.roundtripText, { color: colors.textSecondary }]}>
+                  String repr: {item.stringRepr}
+                </Text>
+              )}
+            </View>
+          )}
+        </TouchableOpacity>
+      )
+    },
+    [expandedType, colors, brand, toggleExpand]
+  )
 
-  const renderSectionHeader = useCallback(({ section }: { section: Section }) => (
-    <View style={[styles.sectionHeader, { backgroundColor: colors.background }]}>
-      <Text style={[styles.sectionTitle, { color: brand.green }]}>{section.title}</Text>
-      <Text style={[styles.sectionCount, { color: colors.textSecondary }]}>
-        {section.data.filter(d => d.supported).length} types
-      </Text>
-    </View>
-  ), [colors, brand])
+  const renderSectionHeader = useCallback(
+    ({ section }: { section: Section }) => (
+      <View style={[styles.sectionHeader, { backgroundColor: colors.background }]}>
+        <Text style={[styles.sectionTitle, { color: brand.green }]}>{section.title}</Text>
+        <Text style={[styles.sectionCount, { color: colors.textSecondary }]}>
+          {section.data.filter((d) => d.supported).length} types
+        </Text>
+      </View>
+    ),
+    [colors, brand]
+  )
 
   if (loading) {
     return (
@@ -288,9 +307,7 @@ export function TypeInspectorScreen() {
           DuckDB's type system in JavaScript
         </Text>
         <View style={[styles.countBadge, { backgroundColor: brand.green + '20' }]}>
-          <Text style={[styles.countText, { color: brand.green }]}>
-            {totalTypes} types mapped
-          </Text>
+          <Text style={[styles.countText, { color: brand.green }]}>{totalTypes} types mapped</Text>
         </View>
       </View>
       <SectionList
@@ -311,7 +328,12 @@ const styles = StyleSheet.create({
   header: { padding: 16, paddingBottom: 8 },
   title: { fontSize: 22, fontWeight: '700', marginBottom: 4 },
   subtitle: { fontSize: 14, marginBottom: 10 },
-  countBadge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
+  countBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
   countText: { fontSize: 13, fontWeight: '600' },
   listContent: { paddingBottom: 32 },
   sectionHeader: {

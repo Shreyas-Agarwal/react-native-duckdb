@@ -37,9 +37,7 @@ export interface WrappedDatabase {
   detach(alias: string): void
   executeBatchSync(commands: BatchCommand[]): BatchResult
   executeBatch(commands: BatchCommand[]): Promise<BatchResult>
-  transaction<T>(
-    callback: (tx: TransactionContext) => Promise<T>
-  ): Promise<T>
+  transaction<T>(callback: (tx: TransactionContext) => Promise<T>): Promise<T>
 }
 
 function createTransactionContext(
@@ -67,9 +65,7 @@ function createTransactionContext(
       return stmt
     },
 
-    async transaction<T>(
-      callback: (tx: TransactionContext) => Promise<T>
-    ): Promise<T> {
+    async transaction<T>(callback: (tx: TransactionContext) => Promise<T>): Promise<T> {
       return executeNestedTransaction(conn, depth + 1, counter, callback)
     },
   }
@@ -97,7 +93,7 @@ function executeNestedTransaction<T>(
 ): Promise<T> {
   throw new DuckDBError(
     'Nested transactions are not supported. DuckDB does not have SAVEPOINT. ' +
-    'Restructure your code to use a single transaction level.'
+      'Restructure your code to use a single transaction level.'
   )
 }
 
@@ -186,9 +182,7 @@ export function createWrappedDatabase(db: Database): WrappedDatabase {
     executeBatch(commands: BatchCommand[]) {
       return db.executeBatch(commands)
     },
-    transaction<T>(
-      callback: (tx: TransactionContext) => Promise<T>
-    ): Promise<T> {
+    transaction<T>(callback: (tx: TransactionContext) => Promise<T>): Promise<T> {
       return executeTransaction(db, callback)
     },
   }

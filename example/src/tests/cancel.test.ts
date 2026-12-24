@@ -5,9 +5,11 @@ TestRegistry.registerTest('Query Cancellation', 'Cancel running async query', as
   const db = HybridDuckDB.open(':memory:', {})
   try {
     // Use a very heavy cross join that cannot complete quickly
-    const promise = db.execute('SELECT count(*) FROM generate_series(1, 10000000) t1, generate_series(1, 100) t2')
+    const promise = db.execute(
+      'SELECT count(*) FROM generate_series(1, 10000000) t1, generate_series(1, 100) t2'
+    )
     // Small delay to ensure query has started on native thread
-    await new Promise(resolve => setTimeout(resolve, 10))
+    await new Promise((resolve) => setTimeout(resolve, 10))
     db.cancel()
     let threw = false
     try {
@@ -17,7 +19,9 @@ TestRegistry.registerTest('Query Cancellation', 'Cancel running async query', as
       const msg = String(e.message || e).toLowerCase()
       console.debug(`cancel error: ${msg}`)
       if (!msg.includes('interrupt') && !msg.includes('cancel')) {
-        throw new Error(`Expected error containing "interrupt" or "cancel", got: ${msg}`)
+        throw new Error(`Expected error containing "interrupt" or "cancel", got: ${msg}`, {
+          cause: e,
+        })
       }
     }
     if (!threw) throw new Error('Expected cancelled query to reject')
@@ -41,8 +45,10 @@ TestRegistry.registerTest('Query Cancellation', 'Cancel when idle — no-op', as
 TestRegistry.registerTest('Query Cancellation', 'Connection reusable after cancel', async () => {
   const db = HybridDuckDB.open(':memory:', {})
   try {
-    const promise = db.execute('SELECT count(*) FROM generate_series(1, 10000000) t1, generate_series(1, 100) t2')
-    await new Promise(resolve => setTimeout(resolve, 10))
+    const promise = db.execute(
+      'SELECT count(*) FROM generate_series(1, 10000000) t1, generate_series(1, 100) t2'
+    )
+    await new Promise((resolve) => setTimeout(resolve, 10))
     db.cancel()
     try {
       await promise
@@ -51,7 +57,8 @@ TestRegistry.registerTest('Query Cancellation', 'Connection reusable after cance
     }
     const result = db.executeSync("SELECT 'alive' AS status")
     const rows = result.toRows()
-    if (rows[0].status !== 'alive') throw new Error(`Expected status='alive', got ${rows[0].status}`)
+    if (rows[0].status !== 'alive')
+      throw new Error(`Expected status='alive', got ${rows[0].status}`)
   } finally {
     db.close()
   }

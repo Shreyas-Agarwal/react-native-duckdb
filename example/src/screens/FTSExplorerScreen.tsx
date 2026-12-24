@@ -7,24 +7,22 @@ import {
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
-  Platform,
   Linking,
 } from 'react-native'
 import { HybridDuckDB } from 'react-native-duckdb'
+import books from '../data/books.json'
 import { useTheme } from '../theme'
 import { ResultTable } from '../components/ResultTable'
 import { SQLHighlighter } from '../components/SQLHighlighter'
 import { QueryStatusBar } from '../components/StatusBar'
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 
-const books = require('../data/books.json')
-
 const ACCENT = '#00C770'
 
 type SearchMode = 'match' | 'prefix' | 'phrase'
 
 export function FTSExplorerScreen() {
-  const { colors, isDark } = useTheme()
+  const { colors } = useTheme()
   const [searchQuery, setSearchQuery] = useState('')
   const [searchMode, setSearchMode] = useState<SearchMode>('match')
   const [columns, setColumns] = useState<string[]>([])
@@ -47,7 +45,7 @@ PRAGMA create_fts_index('books', 'id', 'title', 'description', stemmer='english'
 
   useEffect(() => {
     let cancelled = false
-    ;(async () => {
+    void (async () => {
       try {
         const db = HybridDuckDB.open(':memory:', {})
         dbRef.current = db
@@ -88,28 +86,27 @@ PRAGMA create_fts_index('books', 'id', 'title', 'description', stemmer='english'
       cancelled = true
       if (timerRef.current) clearTimeout(timerRef.current)
       if (dbRef.current) {
-        try { dbRef.current.close() } catch (_) {}
+        try {
+          dbRef.current.close()
+        } catch (_) {}
         dbRef.current = null
       }
     }
   }, [])
 
-  const buildSearchSql = useCallback(
-    (query: string, mode: SearchMode): string => {
-      const escaped = query.toLowerCase().replace(/'/g, "''")
-      let term = escaped
-      if (mode === 'prefix') term = escaped + '*'
-      else if (mode === 'phrase') term = `"${escaped}"`
-      return `SELECT id, title, description, author, language, score
+  const buildSearchSql = useCallback((query: string, mode: SearchMode): string => {
+    const escaped = query.toLowerCase().replace(/'/g, "''")
+    let term = escaped
+    if (mode === 'prefix') term = escaped + '*'
+    else if (mode === 'phrase') term = `"${escaped}"`
+    return `SELECT id, title, description, author, language, score
 FROM (
   SELECT *, fts_main_books.match_bm25(id, '${term}') AS score
   FROM books
 ) sq
 WHERE score IS NOT NULL
 ORDER BY score DESC`
-    },
-    []
-  )
+  }, [])
 
   const executeSearch = useCallback(
     async (query: string, mode: SearchMode) => {
@@ -162,7 +159,7 @@ ORDER BY score DESC`
   const onModeChange = useCallback(
     (mode: SearchMode) => {
       setSearchMode(mode)
-      if (searchQuery.trim()) executeSearch(searchQuery, mode)
+      if (searchQuery.trim()) void executeSearch(searchQuery, mode)
     },
     [searchQuery, executeSearch]
   )
@@ -180,21 +177,18 @@ ORDER BY score DESC`
                 FTS Unavailable on Android
               </Text>
               <Text style={[styles.errorDesc, { color: colors.textSecondary }]}>
-                DuckDB's FTS extension has a known bug where internal rowid
-                values overflow on Android, preventing index creation.
+                DuckDB's FTS extension has a known bug where internal rowid values overflow on
+                Android, preventing index creation.
               </Text>
               <Text style={[styles.errorDesc, { color: colors.textSecondary }]}>
-                The stem() function and FTS on iOS work correctly. This is an
-                upstream issue being tracked.
+                The stem() function and FTS on iOS work correctly. This is an upstream issue being
+                tracked.
               </Text>
               <TouchableOpacity
-                onPress={() =>
-                  Linking.openURL('https://github.com/duckdb/duckdb-fts/issues/24')
-                }
-                style={[styles.issueLink, { backgroundColor: ACCENT + '20' }]}>
-                <Text style={[styles.issueLinkText, { color: ACCENT }]}>
-                  duckdb/duckdb-fts#24
-                </Text>
+                onPress={() => Linking.openURL('https://github.com/duckdb/duckdb-fts/issues/24')}
+                style={[styles.issueLink, { backgroundColor: ACCENT + '20' }]}
+              >
+                <Text style={[styles.issueLinkText, { color: ACCENT }]}>duckdb/duckdb-fts#24</Text>
               </TouchableOpacity>
             </>
           ) : (
@@ -208,7 +202,8 @@ ORDER BY score DESC`
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.scrollContent}>
+      contentContainerStyle={styles.scrollContent}
+    >
       {/* Header */}
       <View style={styles.headerSection}>
         <View style={[styles.accentBar, { backgroundColor: ACCENT }]} />
@@ -228,18 +223,15 @@ ORDER BY score DESC`
             style={[
               styles.statusBadge,
               { backgroundColor: isReady ? ACCENT + '20' : colors.surfaceAlt },
-            ]}>
+            ]}
+          >
             <View
               style={[
                 styles.statusDot,
                 { backgroundColor: isReady ? ACCENT : colors.textSecondary },
               ]}
             />
-            <Text
-              style={[
-                styles.statusText,
-                { color: isReady ? ACCENT : colors.textSecondary },
-              ]}>
+            <Text style={[styles.statusText, { color: isReady ? ACCENT : colors.textSecondary }]}>
               {isInitializing ? 'Initializing...' : isReady ? 'Ready' : 'Not initialized'}
             </Text>
           </View>
@@ -248,9 +240,7 @@ ORDER BY score DESC`
         <Text style={[styles.infoText, { color: colors.textSecondary }]}>
           {books.length} books loaded · stemmer: english
         </Text>
-        <TouchableOpacity
-          onPress={() => setShowSetupSql(!showSetupSql)}
-          style={styles.sqlToggle}>
+        <TouchableOpacity onPress={() => setShowSetupSql(!showSetupSql)} style={styles.sqlToggle}>
           <MaterialCommunityIcons
             name={showSetupSql ? 'chevron-up' : 'chevron-down'}
             size={18}
@@ -270,7 +260,12 @@ ORDER BY score DESC`
       {/* Search Section */}
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <Text style={[styles.cardTitle, { color: colors.text }]}>Search</Text>
-        <View style={[styles.searchInputWrap, { borderColor: colors.border, backgroundColor: colors.background }]}>
+        <View
+          style={[
+            styles.searchInputWrap,
+            { borderColor: colors.border, backgroundColor: colors.background },
+          ]}
+        >
           <MaterialCommunityIcons name="magnify" size={20} color={colors.textSecondary} />
           <TextInput
             style={[styles.searchInput, { color: colors.text }]}
@@ -297,12 +292,14 @@ ORDER BY score DESC`
                   borderColor: searchMode === mode ? ACCENT : colors.border,
                 },
               ]}
-              onPress={() => onModeChange(mode)}>
+              onPress={() => onModeChange(mode)}
+            >
               <Text
                 style={[
                   styles.modeText,
                   { color: searchMode === mode ? '#fff' : colors.textSecondary },
-                ]}>
+                ]}
+              >
                 {mode.charAt(0).toUpperCase() + mode.slice(1)}
               </Text>
             </TouchableOpacity>
@@ -312,7 +309,8 @@ ORDER BY score DESC`
         <TouchableOpacity
           style={[styles.searchButton, { backgroundColor: ACCENT, opacity: isSearching ? 0.6 : 1 }]}
           onPress={() => executeSearch(searchQuery, searchMode)}
-          disabled={!isReady || isSearching}>
+          disabled={!isReady || isSearching}
+        >
           {isSearching ? (
             <ActivityIndicator size="small" color="#fff" />
           ) : (
@@ -352,10 +350,10 @@ ORDER BY score DESC`
 
       {/* SQL Preview */}
       {lastSql !== '' && (
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <TouchableOpacity
-            onPress={() => setShowQuerySql(!showQuerySql)}
-            style={styles.sqlToggle}>
+        <View
+          style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        >
+          <TouchableOpacity onPress={() => setShowQuerySql(!showQuerySql)} style={styles.sqlToggle}>
             <MaterialCommunityIcons
               name={showQuerySql ? 'chevron-up' : 'chevron-down'}
               size={18}

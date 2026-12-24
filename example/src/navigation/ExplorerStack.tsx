@@ -24,7 +24,8 @@ export function ExplorerStack() {
         headerTintColor: colors.tabBarActiveTint,
         headerTitleStyle: { color: colors.text, fontWeight: '600' },
         contentStyle: { backgroundColor: colors.background },
-      }}>
+      }}
+    >
       <Stack.Screen
         name="ExplorerHome"
         component={ExplorerHomeScreen}

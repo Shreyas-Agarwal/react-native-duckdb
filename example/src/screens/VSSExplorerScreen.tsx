@@ -27,10 +27,7 @@ const CLUSTERS: Record<string, number[]> = {
 function makeVector(seed: number): number[] {
   const vec: number[] = []
   for (let i = 0; i < DIMS; i++) {
-    vec.push(
-      Math.sin(seed * (i + 1) * 0.1) * 0.5 +
-        Math.cos(seed * 0.3 + i * 0.7) * 0.5
-    )
+    vec.push(Math.sin(seed * (i + 1) * 0.1) * 0.5 + Math.cos(seed * 0.3 + i * 0.7) * 0.5)
   }
   return vec
 }
@@ -40,12 +37,36 @@ function vecLiteral(vec: number[]): string {
 }
 
 const LABELS = [
-  'fruit: apple', 'fruit: banana', 'fruit: cherry', 'fruit: grape', 'fruit: mango',
-  'fruit: orange', 'fruit: peach', 'fruit: pear', 'fruit: plum', 'fruit: kiwi',
-  'color: red', 'color: blue', 'color: green', 'color: yellow', 'color: purple',
-  'color: orange', 'color: pink', 'color: teal', 'color: white', 'color: black',
-  'animal: cat', 'animal: dog', 'animal: bird', 'animal: fish', 'animal: horse',
-  'animal: bear', 'animal: wolf', 'animal: deer', 'animal: fox', 'animal: owl',
+  'fruit: apple',
+  'fruit: banana',
+  'fruit: cherry',
+  'fruit: grape',
+  'fruit: mango',
+  'fruit: orange',
+  'fruit: peach',
+  'fruit: pear',
+  'fruit: plum',
+  'fruit: kiwi',
+  'color: red',
+  'color: blue',
+  'color: green',
+  'color: yellow',
+  'color: purple',
+  'color: orange',
+  'color: pink',
+  'color: teal',
+  'color: white',
+  'color: black',
+  'animal: cat',
+  'animal: dog',
+  'animal: bird',
+  'animal: fish',
+  'animal: horse',
+  'animal: bear',
+  'animal: wolf',
+  'animal: deer',
+  'animal: fox',
+  'animal: owl',
 ]
 
 function labelSeed(label: string): number {
@@ -84,7 +105,7 @@ const METRIC_SQL_FN: Record<DistanceMetric, string> = {
 }
 
 export function VSSExplorerScreen() {
-  const { colors, isDark } = useTheme()
+  const { colors } = useTheme()
   const [isReady, setIsReady] = useState(false)
   const [isInitializing, setIsInitializing] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -111,7 +132,7 @@ CREATE INDEX idx_ip ON embeddings USING HNSW (vec) WITH (metric = 'ip');`
 
   useEffect(() => {
     let cancelled = false
-    ;(async () => {
+    void (async () => {
       try {
         const db = HybridDuckDB.open(':memory:', {})
         dbRef.current = db
@@ -126,12 +147,16 @@ CREATE INDEX idx_ip ON embeddings USING HNSW (vec) WITH (metric = 'ip');`
           const seed = labelSeed(label) + Math.floor(i / LABELS.length) * 7
           const vec = makeVector(seed)
           await db.execute(
-            "INSERT INTO embeddings VALUES (" + i + ", '" + label + "', " + vecLiteral(vec) + ')'
+            'INSERT INTO embeddings VALUES (' + i + ", '" + label + "', " + vecLiteral(vec) + ')'
           )
         }
 
-        await db.execute("CREATE INDEX idx_cosine ON embeddings USING HNSW (vec) WITH (metric = 'cosine')")
-        await db.execute("CREATE INDEX idx_l2 ON embeddings USING HNSW (vec) WITH (metric = 'l2sq')")
+        await db.execute(
+          "CREATE INDEX idx_cosine ON embeddings USING HNSW (vec) WITH (metric = 'cosine')"
+        )
+        await db.execute(
+          "CREATE INDEX idx_l2 ON embeddings USING HNSW (vec) WITH (metric = 'l2sq')"
+        )
         await db.execute("CREATE INDEX idx_ip ON embeddings USING HNSW (vec) WITH (metric = 'ip')")
 
         if (cancelled) return
@@ -148,10 +173,14 @@ CREATE INDEX idx_ip ON embeddings USING HNSW (vec) WITH (metric = 'ip');`
     return () => {
       cancelled = true
       if (dbRef.current) {
-        try { dbRef.current.close() } catch (_) {}
+        try {
+          dbRef.current.close()
+        } catch (_) {}
         dbRef.current = null
       }
     }
+    // Builds the demo table once, when the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const buildQueryVector = useCallback((cluster: string): number[] => {
@@ -170,7 +199,12 @@ CREATE INDEX idx_ip ON embeddings USING HNSW (vec) WITH (metric = 'ip');`
   }, [])
 
   const runQuery = useCallback(
-    async (db: ReturnType<typeof HybridDuckDB.open>, cluster: string, m: DistanceMetric, k: number) => {
+    async (
+      db: ReturnType<typeof HybridDuckDB.open>,
+      cluster: string,
+      m: DistanceMetric,
+      k: number
+    ) => {
       const queryVec = buildQueryVector(cluster)
       if (!queryVec.length || !db) return
 
@@ -239,7 +273,8 @@ LIMIT ${k}`
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.scrollContent}>
+      contentContainerStyle={styles.scrollContent}
+    >
       {/* Header */}
       <View style={styles.headerSection}>
         <View style={[styles.accentBar, { backgroundColor: ACCENT }]} />
@@ -261,7 +296,8 @@ LIMIT ${k}`
             <TouchableOpacity
               key={m}
               style={[styles.metricItem, { borderColor: colors.border }]}
-              onPress={() => setExpandedMetric(isExpanded ? null : m)}>
+              onPress={() => setExpandedMetric(isExpanded ? null : m)}
+            >
               <View style={styles.metricHeader}>
                 <Text style={[styles.metricTitle, { color: colors.text }]}>{info.title}</Text>
                 <MaterialCommunityIcons
@@ -291,12 +327,15 @@ LIMIT ${k}`
             style={[
               styles.statusBadge,
               { backgroundColor: isReady ? ACCENT + '20' : colors.surfaceAlt },
-            ]}>
+            ]}
+          >
             <View
-              style={[styles.statusDot, { backgroundColor: isReady ? ACCENT : colors.textSecondary }]}
+              style={[
+                styles.statusDot,
+                { backgroundColor: isReady ? ACCENT : colors.textSecondary },
+              ]}
             />
-            <Text
-              style={[styles.statusText, { color: isReady ? ACCENT : colors.textSecondary }]}>
+            <Text style={[styles.statusText, { color: isReady ? ACCENT : colors.textSecondary }]}>
               {isInitializing ? 'Initializing...' : isReady ? 'Ready' : 'Not initialized'}
             </Text>
           </View>
@@ -305,9 +344,7 @@ LIMIT ${k}`
         <Text style={[styles.infoText, { color: colors.textSecondary }]}>
           {NUM_VECTORS} vectors · {DIMS} dimensions · 3 HNSW indexes
         </Text>
-        <TouchableOpacity
-          onPress={() => setShowSetupSql(!showSetupSql)}
-          style={styles.sqlToggle}>
+        <TouchableOpacity onPress={() => setShowSetupSql(!showSetupSql)} style={styles.sqlToggle}>
           <MaterialCommunityIcons
             name={showSetupSql ? 'chevron-up' : 'chevron-down'}
             size={18}
@@ -341,12 +378,14 @@ LIMIT ${k}`
                   borderColor: activeCluster === cluster ? ACCENT : colors.border,
                 },
               ]}
-              onPress={() => onClusterChange(cluster)}>
+              onPress={() => onClusterChange(cluster)}
+            >
               <Text
                 style={[
                   styles.chipText,
                   { color: activeCluster === cluster ? '#fff' : colors.textSecondary },
-                ]}>
+                ]}
+              >
                 {cluster}
               </Text>
             </TouchableOpacity>
@@ -366,12 +405,11 @@ LIMIT ${k}`
                   borderColor: metric === m ? ACCENT : colors.border,
                 },
               ]}
-              onPress={() => onMetricChange(m)}>
+              onPress={() => onMetricChange(m)}
+            >
               <Text
-                style={[
-                  styles.chipText,
-                  { color: metric === m ? '#fff' : colors.textSecondary },
-                ]}>
+                style={[styles.chipText, { color: metric === m ? '#fff' : colors.textSecondary }]}
+              >
                 {m === 'cosine' ? 'Cosine' : m === 'l2' ? 'L2' : 'Inner Product'}
               </Text>
             </TouchableOpacity>
@@ -394,12 +432,11 @@ LIMIT ${k}`
               onPress={async () => {
                 setTopK(k)
                 if (dbRef.current) await runQuery(dbRef.current, activeCluster, metric, k)
-              }}>
+              }}
+            >
               <Text
-                style={[
-                  styles.chipText,
-                  { color: topK === k ? '#fff' : colors.textSecondary },
-                ]}>
+                style={[styles.chipText, { color: topK === k ? '#fff' : colors.textSecondary }]}
+              >
                 {k}
               </Text>
             </TouchableOpacity>
@@ -409,7 +446,8 @@ LIMIT ${k}`
         <TouchableOpacity
           style={[styles.searchButton, { backgroundColor: ACCENT, opacity: isSearching ? 0.6 : 1 }]}
           onPress={onSearch}
-          disabled={!isReady || isSearching}>
+          disabled={!isReady || isSearching}
+        >
           {isSearching ? (
             <ActivityIndicator size="small" color="#fff" />
           ) : (
@@ -475,10 +513,10 @@ LIMIT ${k}`
 
       {/* SQL Preview */}
       {lastSql !== '' && (
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <TouchableOpacity
-            onPress={() => setShowQuerySql(!showQuerySql)}
-            style={styles.sqlToggle}>
+        <View
+          style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        >
+          <TouchableOpacity onPress={() => setShowQuerySql(!showQuerySql)} style={styles.sqlToggle}>
             <MaterialCommunityIcons
               name={showQuerySql ? 'chevron-up' : 'chevron-down'}
               size={18}

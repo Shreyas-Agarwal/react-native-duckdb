@@ -29,7 +29,8 @@ export function TabNavigator() {
         },
         tabBarActiveTintColor: colors.tabBarActiveTint,
         tabBarInactiveTintColor: colors.tabBarInactiveTint,
-      }}>
+      }}
+    >
       <Tab.Screen
         name="Datasets"
         component={DatasetStack}

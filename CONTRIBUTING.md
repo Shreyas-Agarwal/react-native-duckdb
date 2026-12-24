@@ -15,7 +15,7 @@ By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ### Prerequisites
 
-- [Bun](https://bun.sh) 1.3.1 (the version pinned in `packageManager`) and Node.js 20 or newer.
+- [Bun](https://bun.sh) 1.3.1 (the version pinned in `packageManager`) and Node.js 20 or newer. With [mise](https://mise.jdx.dev), `mise install` gets both.
 - **iOS:** macOS with Xcode, Ruby with Bundler (for CocoaPods), and CMake.
 - **Android:** Android Studio with the Android SDK, NDK 27.1.12297006, and CMake.
 
@@ -57,12 +57,19 @@ bun package specs
 
 ## Checks and tests
 
-- **Type check:** `bun run typecheck` across both workspaces.
-- **Lint:** `bun run lint`. This currently applies fixes as it runs; a check-only mode comes with CI ([#11](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/11)).
-- **On-device tests:** the real test suite runs inside the example app. Open the **Tests** tab and run the categories your change touches, on every platform it affects. The tests live in `example/src/tests/`.
-- **Jest** is set up in `package/` but has no tests yet.
+CI runs these on every pull request:
 
-CI is being built ([#11](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/11), [#12](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/12)). Until it exists, say in your pull request what you ran and where.
+- **Type check:** `bun run typecheck` across both workspaces.
+- **Lint:** `bun run lint`, or `bun run lint:fix` to apply fixes.
+- **Format:** `bun run format:check`, or `bun run format` to apply it.
+- **Unit tests:** `bun run test` covers the library's TypeScript helpers and the Expo plugin, in Node.
+- **Expo plugin build:** if you change `package/plugin/src/`, run `bun run --cwd package build:plugin` and commit the result.
+
+Changes to native code or behaviour also need the on-device suite:
+
+- **On-device tests:** the real test suite runs inside the example app. Open the **Tests** tab and run the categories your change touches, on every platform it affects. The tests live in `example/src/tests/`.
+
+CI does not build the native code or run the on-device suite yet ([#12](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/12), [#41](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/41)). Until it does, say in your pull request what you ran and where.
 
 ## Making a change
 

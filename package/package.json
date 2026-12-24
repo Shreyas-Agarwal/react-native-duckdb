@@ -49,7 +49,6 @@
     "build:plugin": "tsc --project plugin/tsconfig.json",
     "specs": "bun typecheck && bun nitrogen --logLevel=\"debug\"",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint \"**/*.{js,ts,tsx}\" --fix",
     "test": "jest",
     "prepublishOnly": "bun run build"
   },
@@ -89,6 +88,7 @@
   },
   "devDependencies": {
     "@expo/config-plugins": "^9.0.0",
+    "@jest/globals": "^30.2.0",
     "@types/node": "^25.3.0",
     "jest": "^30.2.0",
     "nitrogen": "0.33.9",
@@ -109,9 +109,18 @@
     }
   },
   "jest": {
-    "preset": "react-native",
+    "testEnvironment": "node",
+    "transform": {
+      "\\.[jt]sx?$": [
+        "babel-jest",
+        {
+          "presets": [
+            "module:@react-native/babel-preset"
+          ]
+        }
+      ]
+    },
     "modulePathIgnorePatterns": [
-      "<rootDir>/example/node_modules",
       "<rootDir>/lib/"
     ]
   },

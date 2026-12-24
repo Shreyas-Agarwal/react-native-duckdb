@@ -1,12 +1,6 @@
 import React, { useMemo } from 'react'
-import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-  type ListRenderItem,
-} from 'react-native'
-import { FlashList } from '@shopify/flash-list'
+import { View, Text, ScrollView, StyleSheet } from 'react-native'
+import { FlashList, type ListRenderItem } from '@shopify/flash-list'
 import { useTheme } from '../theme'
 
 interface Props {
@@ -45,7 +39,8 @@ export function ResultTable({ columns, rows, rowCount, maxHeight = DEFAULT_MAX_H
       style={[
         styles.row,
         { backgroundColor: index % 2 === 0 ? colors.surface : colors.surfaceAlt },
-      ]}>
+      ]}
+    >
       {item.map((cell, ci) => (
         <View key={ci} style={[styles.cell, { width: colWidths[ci] }]}>
           {cell == null ? (
@@ -70,7 +65,12 @@ export function ResultTable({ columns, rows, rowCount, maxHeight = DEFAULT_MAX_H
     <View style={[styles.container, { borderColor: colors.border }]}>
       <ScrollView horizontal showsHorizontalScrollIndicator nestedScrollEnabled>
         <View style={{ width: totalWidth }}>
-          <View style={[styles.headerRow, { backgroundColor: colors.surfaceAlt, borderBottomColor: colors.border }]}>
+          <View
+            style={[
+              styles.headerRow,
+              { backgroundColor: colors.surfaceAlt, borderBottomColor: colors.border },
+            ]}
+          >
             {columns.map((col, i) => (
               <View key={i} style={[styles.cell, { width: colWidths[i] }]}>
                 <Text style={[styles.headerText, { color: colors.text }]} numberOfLines={1}>
@@ -80,16 +80,13 @@ export function ResultTable({ columns, rows, rowCount, maxHeight = DEFAULT_MAX_H
             ))}
           </View>
           <View style={{ height: listHeight, width: totalWidth }}>
-            <FlashList
-              data={rows}
-              renderItem={renderRow}
-              estimatedItemSize={ROW_HEIGHT}
-              nestedScrollEnabled
-            />
+            <FlashList data={rows} renderItem={renderRow} nestedScrollEnabled />
           </View>
         </View>
       </ScrollView>
-      <View style={[styles.footer, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
+      <View
+        style={[styles.footer, { backgroundColor: colors.surface, borderTopColor: colors.border }]}
+      >
         <Text style={[styles.footerText, { color: colors.textSecondary }]}>
           Showing {displayCount} of {totalCount} rows
         </Text>
