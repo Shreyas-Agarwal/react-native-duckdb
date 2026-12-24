@@ -8,3 +8,5 @@ A record under discussion is an open pull request. Merging it accepts the decisi
 |---|---|---|
 | [0001](0001-package-manager-and-layout.md) | Keep Bun workspaces and the `package/` layout | 24/12/2026 |
 | [0002](0002-duckdb-upgrade-path.md) | Port to the C API on DuckDB 1.4.4, then upgrade to 2.0; follow LTS releases | 24/12/2026 |
+| [0003](0003-supported-versions.md) | Support what React Native supports, on 64-bit devices | 24/12/2026 |
+| [0004](0004-device-testing.md) | Emulator and simulator tests on code changes, real phones before a release | 24/12/2026 |
