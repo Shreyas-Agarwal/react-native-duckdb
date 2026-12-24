@@ -74,7 +74,7 @@ export function AboutScreen() {
 
   useEffect(() => {
     let cancelled = false
-    ;(async () => {
+    void (async () => {
       try {
         const db = HybridDuckDB.open(':memory:', {})
         dbRef.current = db
@@ -311,7 +311,7 @@ export function AboutScreen() {
             const body = encodeURIComponent(
               `\n\n---\nApp: DuckDB Explorer v${PKG_VERSION}\nDuckDB: ${duckdbVersion ?? 'unknown'}\nRN: ${getRNVersion()}\nPlatform: ${Platform.OS} ${Platform.Version}\nArch: ${getIsNewArch() ? 'New' : 'Legacy'}\nBridge: Nitro Modules (JSI)`,
             )
-            openLink(`mailto:pranshuchittora17@gmail.com?subject=${subject}&body=${body}`)
+            void openLink(`mailto:pranshuchittora17@gmail.com?subject=${subject}&body=${body}`)
           }}>
           <View style={styles.authorRow}>
             <MaterialCommunityIcons name="email-outline" size={22} color={brand.blue} style={{ marginLeft: 7, marginRight: 7 }} />

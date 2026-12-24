@@ -17,7 +17,7 @@ TestRegistry.registerTest('Query Cancellation', 'Cancel running async query', as
       const msg = String(e.message || e).toLowerCase()
       console.debug(`cancel error: ${msg}`)
       if (!msg.includes('interrupt') && !msg.includes('cancel')) {
-        throw new Error(`Expected error containing "interrupt" or "cancel", got: ${msg}`)
+        throw new Error(`Expected error containing "interrupt" or "cancel", got: ${msg}`, { cause: e })
       }
     }
     if (!threw) throw new Error('Expected cancelled query to reject')

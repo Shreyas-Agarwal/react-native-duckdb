@@ -244,7 +244,7 @@ TestRegistry.registerTest(
         console.debug(`Network error test: caught "${msg.slice(0, 120)}"`)
         // Verify the error contains useful context (URL or HTTP status)
         if (!msg.includes('http') && !msg.includes('HTTP') && !msg.includes('404')) {
-          throw new Error(`Error message lacks HTTP context: ${msg}`)
+          throw new Error(`Error message lacks HTTP context: ${msg}`, { cause: e })
         }
       }
       if (!caught) throw new Error('Expected network error but query succeeded')

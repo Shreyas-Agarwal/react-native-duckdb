@@ -111,7 +111,7 @@ TestRegistry.registerTest('Transactions', 'Nested transaction throws (DuckDB has
       threw = true
       console.debug(`nested tx error: ${e.message}`)
       if (!e.message.includes('Nested transactions are not supported')) {
-        throw new Error(`Expected nested transaction error, got: ${e.message}`)
+        throw new Error(`Expected nested transaction error, got: ${e.message}`, { cause: e })
       }
     }
     if (!threw) throw new Error('Expected nested transaction to throw')

@@ -110,12 +110,12 @@ export function DatasetExplorerScreen() {
     }
   }, [])
 
-  useEffect(() => { loadHttpfs() }, [loadHttpfs])
+  useEffect(() => { void loadHttpfs() }, [loadHttpfs])
 
   // Fetch trending datasets on mount
   useEffect(() => {
     let cancelled = false
-    ;(async () => {
+    void (async () => {
       setTrendingLoading(true)
       try {
         const [pq, csv, js] = await Promise.all([

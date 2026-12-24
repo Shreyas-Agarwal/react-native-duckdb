@@ -29,7 +29,7 @@ TestRegistry.registerTest('Query Profiling', 'getProfilingInfo throws when profi
       const msg = String(e.message || e).toLowerCase()
       console.debug(`profiling not enabled error: ${msg}`)
       if (!msg.includes('profil')) {
-        throw new Error(`Expected error about profiling, got: ${msg}`)
+        throw new Error(`Expected error about profiling, got: ${msg}`, { cause: e })
       }
     }
     if (!threw) throw new Error('Expected getProfilingInfo to throw when profiling not enabled')
@@ -52,7 +52,7 @@ TestRegistry.registerTest('Query Profiling', 'getProfilingInfo after disable thr
       const msg = String(e.message || e).toLowerCase()
       console.debug(`profiling after disable error: ${msg}`)
       if (!msg.includes('profil')) {
-        throw new Error(`Expected error about profiling, got: ${msg}`)
+        throw new Error(`Expected error about profiling, got: ${msg}`, { cause: e })
       }
     }
     if (!threw) throw new Error('Expected getProfilingInfo to throw after disable_profiling')

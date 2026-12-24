@@ -19,7 +19,6 @@ import { ResultTable } from '../components/ResultTable'
 import { SQLHighlighter } from '../components/SQLHighlighter'
 import { QueryStatusBar } from '../components/StatusBar'
 import type { DatasetStackParamList } from '../navigation/types'
-import type { Dataset } from '../data/datasets'
 import { FORMAT_COLORS } from '../data/datasets'
 
 type DetailRoute = RouteProp<DatasetStackParamList, 'DatasetDetail'>
@@ -58,7 +57,7 @@ export function DatasetDetailScreen() {
 
   useEffect(() => {
     let cancelled = false
-    ;(async () => {
+    void (async () => {
       const db = HybridDuckDB.open(':memory:', {})
       dbRef.current = db
       try { await db.execute('LOAD httpfs') } catch {}
@@ -79,7 +78,7 @@ export function DatasetDetailScreen() {
     setSchemaError(null)
 
     let cancelled = false
-    ;(async () => {
+    void (async () => {
       try {
         const db = dbRef.current!
         const describeSql = `DESCRIBE SELECT * FROM '${dataset.parquetPath}' LIMIT 0`

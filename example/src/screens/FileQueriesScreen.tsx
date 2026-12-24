@@ -9,6 +9,7 @@ import {
 } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { HybridDuckDB } from 'react-native-duckdb'
+import books from '../data/books.json'
 import { useTheme } from '../theme'
 import { ResultTable } from '../components/ResultTable'
 import { SQLHighlighter } from '../components/SQLHighlighter'
@@ -123,7 +124,6 @@ export function FileQueriesScreen() {
     try {
       await db.execute('SELECT 1 FROM books_data LIMIT 1')
     } catch {
-      const books = require('../data/books.json')
       await db.execute(
         'CREATE TABLE books_data (id VARCHAR, title VARCHAR, description VARCHAR, author VARCHAR, language VARCHAR)'
       )

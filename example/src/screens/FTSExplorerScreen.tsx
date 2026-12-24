@@ -7,24 +7,23 @@ import {
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
-  Platform,
   Linking,
 } from 'react-native'
 import { HybridDuckDB } from 'react-native-duckdb'
+import books from '../data/books.json'
 import { useTheme } from '../theme'
 import { ResultTable } from '../components/ResultTable'
 import { SQLHighlighter } from '../components/SQLHighlighter'
 import { QueryStatusBar } from '../components/StatusBar'
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 
-const books = require('../data/books.json')
 
 const ACCENT = '#00C770'
 
 type SearchMode = 'match' | 'prefix' | 'phrase'
 
 export function FTSExplorerScreen() {
-  const { colors, isDark } = useTheme()
+  const { colors } = useTheme()
   const [searchQuery, setSearchQuery] = useState('')
   const [searchMode, setSearchMode] = useState<SearchMode>('match')
   const [columns, setColumns] = useState<string[]>([])
@@ -47,7 +46,7 @@ PRAGMA create_fts_index('books', 'id', 'title', 'description', stemmer='english'
 
   useEffect(() => {
     let cancelled = false
-    ;(async () => {
+    void (async () => {
       try {
         const db = HybridDuckDB.open(':memory:', {})
         dbRef.current = db
@@ -162,7 +161,7 @@ ORDER BY score DESC`
   const onModeChange = useCallback(
     (mode: SearchMode) => {
       setSearchMode(mode)
-      if (searchQuery.trim()) executeSearch(searchQuery, mode)
+      if (searchQuery.trim()) void executeSearch(searchQuery, mode)
     },
     [searchQuery, executeSearch]
   )

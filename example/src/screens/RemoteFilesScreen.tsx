@@ -52,7 +52,7 @@ function detectFileType(url: string): FileType | null {
 }
 
 export function RemoteFilesScreen() {
-  const { colors, isDark } = useTheme()
+  const { colors } = useTheme()
   const [url, setUrl] = useState('')
   const [fileType, setFileType] = useState<FileType>('parquet')
   const [query, setQuery] = useState('')
@@ -69,7 +69,7 @@ export function RemoteFilesScreen() {
 
   useEffect(() => {
     let cancelled = false
-    ;(async () => {
+    void (async () => {
       try {
         const db = HybridDuckDB.open(':memory:', {})
         dbRef.current = db
@@ -309,7 +309,6 @@ export function RemoteFilesScreen() {
             </View>
           </View>
         </View>
-        )}
         <TouchableOpacity
           style={[styles.runButton, { backgroundColor: ACCENT, opacity: isLoading || !query.trim() ? 0.6 : 1 }]}
           onPress={runQuery}
