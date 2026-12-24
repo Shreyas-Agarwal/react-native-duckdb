@@ -1,6 +1,4 @@
-<p align="center">
-  <img src="docs/assets/react-native-duckdb-banner.png" alt="React Native DuckDB" width="100%" />
-</p>
+<h1 align="center">react-native-duckdb</h1>
 
 <p align="center">
   <img src="https://img.shields.io/badge/status-pre--release-orange.svg" alt="Status: pre-release" />
@@ -40,7 +38,7 @@ The plan, milestones and open decisions are in the [roadmap](https://github.com/
 
 ### Status
 
-Pre-release. The library code is still the same as upstream 1.0.0 on DuckDB 1.4.4; so far this fork has only changed licensing and repository housekeeping. Nothing from this fork is published to npm yet. The package name is still to be decided ([#3](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/3)), so the examples below still use `react-native-duckdb`.
+Pre-release. The library code is still the same as upstream 1.0.0 on DuckDB 1.4.4; so far this fork has only changed licensing and repository housekeeping. Nothing from this fork is published to npm yet. It will be published under [a different name](docs/decisions/0005-package-name-and-versions.md); until then, the examples below still use `react-native-duckdb`.
 
 ### Supported platforms
 
@@ -337,5 +335,7 @@ at your option. Taking the MIT option covers the whole library; with the Apache-
 Unless you explicitly state otherwise, any contribution you intentionally submit for inclusion in this project, as defined in the Apache-2.0 license, is dual-licensed as above, without any additional terms or conditions.
 
 ---
+
+DuckDB is a trademark of the DuckDB Foundation. This is an independent project, not affiliated with or endorsed by the Foundation.
 
 <sub>Inspired by [react-native-nitro-sqlite](https://github.com/margelo/react-native-nitro-sqlite) and [op-sqlite](https://github.com/OP-Engineering/op-sqlite). Built with [DuckDB](https://duckdb.org) and [Nitro Modules](https://nitro.margelo.com). See [RELEASE.md](RELEASE.md) for the state of releases.</sub>
