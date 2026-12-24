@@ -8,7 +8,9 @@ exist in the upstream repository. It will be replaced by a workflow that uses
 npm trusted publishing with provenance, and checks the tarball contains
 everything the native build needs (issue #22).
 
-The package name and versioning scheme are still to be decided (issue #3).
+The package name and versioning rules are in
+[decision 0005](docs/decisions/0005-package-name-and-versions.md). Nothing is
+published until the DuckDB Foundation has confirmed the name.
 
 The DuckDB update workflow has also been removed. It downloaded the DuckDB
 amalgamation, which the iOS and Android builds do not use (they compile the

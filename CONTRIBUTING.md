@@ -86,6 +86,6 @@ Issues carry one label from each group that applies:
 
 ## Licence
 
-The original library is MIT-licensed. Work in this fork is licensed under either the MIT License or the Apache License 2.0, at your option; see the [README](README.md#license).
+The original library is MIT-licensed. Work in this fork is licensed under either the MIT License or the Apache License 2.0, at your option; see the [README](README.md#credits-and-licence).
 
 Unless you explicitly state otherwise, any contribution you intentionally submit for inclusion in this project, as defined in the Apache-2.0 license, is dual-licensed as above, without any additional terms or conditions.

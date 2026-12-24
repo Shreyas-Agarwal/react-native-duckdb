@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- Source of banner.png. To rebuild it, from the repository root:
+google-chrome --headless --hide-scrollbars --force-device-scale-factor=2 --window-size=1280,480 --screenshot=docs/assets/banner.png docs/assets/banner.html -->
+<meta charset="utf-8">
+<style>
+body{margin:0}
+svg{display:block;font-family:"Ubuntu Sans",Ubuntu,sans-serif}
+.mono{font-family:"Ubuntu Sans Mono","Ubuntu Mono",monospace}
+</style>
+<svg id="b" width="1280" height="480" viewBox="0 0 1280 480"></svg>
+<script>
+const blue='#1f3fd6',deep='#1731ad',ink='#0a1550',peach='#ffb59a',pale='#dfe6ff';
+let o=`<rect width="1280" height="480" fill="${blue}"/>`;
+// Data columns: only the two the query reads are lit.
+for(let i=0;i<7;i++){
+  const y=52+i*56,on=i==1||i==5;
+  for(let c=0;c<9;c++){
+    const w=[54,62,46,58,64,50,60,56,62][(c*3+i*2)%9];
+    o+=`<rect x="${668+c*76}" y="${y}" width="${w}" height="34" rx="6" fill="${on?peach:deep}"/>`;
+  }
+}
+// Phone
+const px=868,py=34;
+o+=`<rect x="${px+16}" y="${py+18}" width="300" height="600" rx="46" fill="${deep}"/>
+<rect x="${px}" y="${py}" width="300" height="600" rx="46" fill="${ink}"/>
+<rect x="${px+1.5}" y="${py+1.5}" width="297" height="597" rx="44.5" fill="none" stroke="#5a74f0" stroke-width="3"/>
+<rect x="${px+13}" y="${py+13}" width="274" height="600" rx="34" fill="#fff"/>
+<rect x="${px+110}" y="${py+24}" width="80" height="20" rx="10" fill="${ink}"/>`;
+[['SELECT route, avg(delay)',0],["FROM 'trips.parquet'",1],['GROUP BY route',2],['ORDER BY 2 DESC',3]].forEach(([t,i])=>
+  o+=`<text x="${px+32}" y="${py+80+i*21}" class="mono" font-size="16" font-weight="600" fill="${ink}">${t}</text>`);
+o+=`<rect x="${px+32}" y="${py+159}" width="236" height="2" fill="${pale}"/>`;
+[['12',3.8],['7',3.1],['31',2.4],['4',1.7],['18',1.1],['9',.6]].forEach(([r,v],i)=>{
+  const y=py+176+i*46;
+  o+=`<text x="${px+32}" y="${y+22}" font-size="18" font-weight="700" fill="${ink}">${r}</text>
+  <rect x="${px+64}" y="${y}" width="${v*39}" height="30" rx="5" fill="${i?blue:peach}"/>
+  <text x="${px+72+v*39}" y="${y+21}" font-size="16" fill="${ink}">${v.toFixed(1)}</text>`;
+});
+// Words
+['Analytical SQL','on the phone'].forEach((t,i)=>o+=`<text x="72" y="${206+i*80}" font-size="78" font-weight="800" letter-spacing="-2" fill="#fff">${t}</text>`);
+o+=`<text x="75" y="344" font-size="27" fill="${pale}">DuckDB for React Native, on Android and iOS</text>`;
+document.getElementById('b').innerHTML=o;
+</script>
