@@ -1,5 +1,6 @@
-import { TestRegistry } from '../testing/TestRegistry'
+import { BENCHMARK_CATEGORY, TestRegistry } from '../testing/TestRegistry'
 import { HybridDuckDB } from 'react-native-duckdb'
+import type { Database } from 'react-native-duckdb'
 
 const DIMS = 384
 
@@ -358,8 +359,11 @@ TestRegistry.registerTest('HNSW Index (vss)', 'L2 distance search with HNSW', as
   }
 })
 
-// Test 10: Brute-force vs HNSW timing comparison
-TestRegistry.registerTest('HNSW Index (vss)', 'Brute-force vs HNSW timing comparison', async () => {
+// Runs a cosine top-10 search on 5000 vectors without an index, then with one.
+function compareWithBruteForce(
+  search: (db: Database, sql: string) => void,
+  searchWithIndex: (db: Database, sql: string) => void
+) {
   const db = HybridDuckDB.open(':memory:', {})
   try {
     db.executeSync("LOAD 'vss'")
@@ -369,40 +373,57 @@ TestRegistry.registerTest('HNSW Index (vss)', 'Brute-force vs HNSW timing compar
     db.executeSync(`INSERT INTO embeddings SELECT i, ${arrayExpr} FROM range(5000) t(i)`)
 
     const queryVec = makeVecLiteral(DIMS, (d) => Math.sin(42 * (d + 1) * 0.001))
-    const query = `SELECT id, array_cosine_distance(vec, ${queryVec}) AS dist FROM embeddings ORDER BY dist LIMIT 10`
+    const sql = `SELECT id, array_cosine_distance(vec, ${queryVec}) AS dist FROM embeddings ORDER BY dist LIMIT 10`
 
-    // Brute-force (no index)
-    const bruteStart = Date.now()
-    const bruteResult = db.executeSync(query)
-    const bruteMs = Date.now() - bruteStart
-    const bruteRows = bruteResult.toRows()
-
-    // Create HNSW index
-    db.executeSync(
-      "CREATE INDEX idx_timing ON embeddings USING HNSW (vec) WITH (metric = 'cosine')"
-    )
-
-    // HNSW-accelerated query
-    const hnswStart = Date.now()
-    const hnswResult = db.executeSync(query)
-    const hnswMs = Date.now() - hnswStart
-    const hnswRows = hnswResult.toRows()
-
-    if (bruteRows.length !== 10)
-      throw new Error(`Brute-force: expected 10 results, got ${bruteRows.length}`)
-    if (hnswRows.length !== 10) throw new Error(`HNSW: expected 10 results, got ${hnswRows.length}`)
-
-    const speedup = bruteMs / Math.max(hnswMs, 1)
-
-    // HNSW should be faster than brute-force
-    if (hnswMs > bruteMs)
-      throw new Error(`HNSW (${hnswMs}ms) should be faster than brute-force (${bruteMs}ms)`)
-
-    console.debug('=== Brute-force vs HNSW (5000x384 vectors) ===')
-    console.debug(`  Brute-force: ${bruteMs}ms`)
-    console.debug(`  HNSW:        ${hnswMs}ms`)
-    console.debug(`  Speedup:     ${speedup.toFixed(1)}x`)
+    search(db, sql)
+    db.executeSync("CREATE INDEX idx ON embeddings USING HNSW (vec) WITH (metric = 'cosine')")
+    searchWithIndex(db, sql)
   } finally {
     db.close()
   }
+}
+
+// Test 10: HNSW finds what brute force finds
+TestRegistry.registerTest('HNSW Index (vss)', 'HNSW finds the brute-force results', async () => {
+  const ids = (db: Database, sql: string) =>
+    db
+      .executeSync(sql)
+      .toRows()
+      .map((row) => Number(row.id))
+
+  let expected: number[] = []
+  compareWithBruteForce(
+    (db, sql) => {
+      expected = ids(db, sql)
+      if (expected.length !== 10) throw new Error(`Expected 10 results, got ${expected.length}`)
+    },
+    (db, sql) => {
+      const plan = JSON.stringify(db.executeSync(`EXPLAIN ${sql}`).toRows())
+      if (!plan.includes('HNSW_INDEX_SCAN')) throw new Error('The query does not use the index')
+
+      // HNSW is approximate, so allow one miss. The nearest row must match.
+      const actual = ids(db, sql)
+      const found = expected.filter((id) => actual.includes(id)).length
+      if (actual[0] !== expected[0] || found < 9) {
+        throw new Error(`Expected ids ${expected.join(', ')}, got ${actual.join(', ')}`)
+      }
+      console.debug(`HNSW found ${found} of the 10 nearest rows`)
+    }
+  )
+})
+
+// A benchmark, not a test: at this size the two are close enough for noise to decide.
+TestRegistry.registerTest(BENCHMARK_CATEGORY, 'Brute-force vs HNSW — 5K vectors', async () => {
+  const medianMs = (db: Database, sql: string) => {
+    const times = Array.from({ length: 5 }, () => {
+      const start = performance.now()
+      db.executeSync(sql)
+      return performance.now() - start
+    })
+    return times.sort((a, b) => a - b)[2].toFixed(1)
+  }
+  compareWithBruteForce(
+    (db, sql) => console.debug(`Brute-force: ${medianMs(db, sql)}ms (median of 5)`),
+    (db, sql) => console.debug(`HNSW: ${medianMs(db, sql)}ms (median of 5)`)
+  )
 })
