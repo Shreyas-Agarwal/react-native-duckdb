@@ -1,0 +1,15 @@
+# Generated or vendored
+duckdb/
+package/lib/
+package/nitrogen/generated/
+package/plugin/build/
+package/vendor/
+bun.lock
+
+# Native projects, and prose we format by hand
+example/android/
+example/ios/
+*.md
+
+# Bundled sample data
+example/src/data/*.json
