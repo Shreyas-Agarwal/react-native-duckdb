@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://www.npmjs.com/package/react-native-duckdb"><img src="https://img.shields.io/npm/v/react-native-duckdb.svg" alt="npm version" /></a>
-  <a href="https://github.com/pranshuchittora/react-native-duckdb/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/platform-iOS%20%7C%20Android-lightgrey.svg" alt="Platform" />
   <img src="https://img.shields.io/badge/DuckDB-v1.4.4-FFF100.svg" alt="DuckDB Version" />
 </p>
@@ -319,7 +319,9 @@ We're at the beginning of something massive. A single developer with the right t
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
+
+Original library by Pranshu Chittora; this fork is maintained by Shreyas Agarwal. Both copyright notices are kept in the licence.
 
 ---
 

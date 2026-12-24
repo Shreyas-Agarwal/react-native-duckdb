@@ -75,6 +75,9 @@
     "url": "https://github.com/pranshuchittora/react-native-duckdb/issues"
   },
   "author": "Pranshu Chittora",
+  "contributors": [
+    "Shreyas Agarwal (https://github.com/Shreyas-Agarwal)"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=18"
