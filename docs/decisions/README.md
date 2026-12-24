@@ -1,0 +1,10 @@
+# Decision records
+
+Short records of choices that shape this project: the context, the options, what was decided and what follows from it.
+
+A record under discussion is an open pull request. Merging it accepts the decision. A decision that changes later gets a new record, and the old one is marked as superseded.
+
+| Record | Decision | Date |
+|---|---|---|
+| [0001](0001-package-manager-and-layout.md) | Keep Bun workspaces and the `package/` layout | 24/12/2026 |
+| [0002](0002-duckdb-upgrade-path.md) | Port to the C API on DuckDB 1.4.4, then upgrade to 2.0; follow LTS releases | 24/12/2026 |
