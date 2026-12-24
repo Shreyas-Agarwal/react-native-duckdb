@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://www.npmjs.com/package/react-native-duckdb"><img src="https://img.shields.io/npm/v/react-native-duckdb.svg" alt="npm version" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
+  <a href="#license"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg" alt="License: MIT OR Apache-2.0" /></a>
   <img src="https://img.shields.io/badge/platform-iOS%20%7C%20Android-lightgrey.svg" alt="Platform" />
   <img src="https://img.shields.io/badge/DuckDB-v1.4.4-FFF100.svg" alt="DuckDB Version" />
 </p>
@@ -319,9 +319,18 @@ We're at the beginning of something massive. A single developer with the right t
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+The original library by Pranshu Chittora is licensed under the [MIT License](LICENSE-MIT).
 
-Original library by Pranshu Chittora; this fork is maintained by Shreyas Agarwal. Both copyright notices are kept in the licence.
+Work in this fork, maintained by Shreyas Agarwal, is licensed under either of
+
+- [Apache License, Version 2.0](LICENSE-APACHE)
+- [MIT License](LICENSE-MIT)
+
+at your option. Taking the MIT option covers the whole library; with the Apache-2.0 option, the original code stays under MIT, whose notice is kept in `LICENSE-MIT`.
+
+### Contribution
+
+Unless you explicitly state otherwise, any contribution you intentionally submit for inclusion in this project, as defined in the Apache-2.0 license, is dual-licensed as above, without any additional terms or conditions.
 
 ---
 
