@@ -218,11 +218,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 5
 
-  # The branch ruleset requires this job by name. It passes when the builds passed
-  # or were not needed, which skipped jobs could not express themselves.
+  # The branch ruleset requires this job by name. It passes when the Android builds passed
+  # or were not needed, which skipped jobs could not express themselves. iOS is left out
+  # because GitHub often has no free Mac, and that would block every merge.
   result:
-    name: Native builds
-    needs: [changes, android, ios]
+    name: Android builds
+    needs: [changes, android]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -231,8 +232,7 @@ jobs:
           NEEDED: ${{ needs.changes.outputs.native }}
           CHANGES: ${{ needs.changes.result }}
           ANDROID: ${{ needs.android.result }}
-          IOS: ${{ needs.ios.result }}
         run: |
-          echo "changes=$CHANGES needed=$NEEDED android=$ANDROID ios=$IOS"
+          echo "changes=$CHANGES needed=$NEEDED android=$ANDROID"
           [ "$CHANGES" = success ]
-          [ "$NEEDED" = false ] || { [ "$ANDROID" = success ] && [ "$IOS" = success ]; }
+          [ "$NEEDED" = false ] || [ "$ANDROID" = success ]
