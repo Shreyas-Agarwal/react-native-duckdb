@@ -68,6 +68,7 @@ CI runs these on every pull request:
 Changes to native code or behaviour also need the on-device suite:
 
 - **On-device tests:** the real test suite runs inside the example app. Open the **Tests** tab and run the categories your change touches, on every platform it affects. The tests live in `example/src/tests/`.
+- **On-device tests, without tapping:** with the example app installed on a running Android emulator or phone, or an iOS simulator, run `bun run --cwd example test:device android` (or `ios`). It writes `results.json` and the device log to `example/device-test-results/`. A debug build needs Metro running (`bun run --cwd example start`), unless it was built with `-PembedBundle`. Add `--internet` for the tests that use other people's servers, and `--benchmarks` for the benchmarks.
 
 CI does not build the native code or run the on-device suite yet ([#12](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/12), [#41](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/41)). Until it does, say in your pull request what you ran and where.
 

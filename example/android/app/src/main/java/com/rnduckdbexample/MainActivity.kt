@@ -16,5 +16,11 @@ class MainActivity : ReactActivity() {
   override fun getMainComponentName(): String = "RNDuckDBExample"
 
   override fun createReactActivityDelegate(): ReactActivityDelegate =
-      DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)
+      object : DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled) {
+        // Set by example/device-tests/run.mjs to run the test suite.
+        override fun getLaunchOptions(): Bundle? =
+            intent.getStringExtra("testServer")?.let { server ->
+              Bundle().apply { putString("testServer", server) }
+            }
+      }
 }

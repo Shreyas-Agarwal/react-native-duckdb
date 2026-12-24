@@ -8,6 +8,7 @@
     "android": "react-native run-android",
     "pods": "cd ios && bundle exec pod install",
     "bundle-install": "cd ios && bundle install",
+    "test:device": "node device-tests/run.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

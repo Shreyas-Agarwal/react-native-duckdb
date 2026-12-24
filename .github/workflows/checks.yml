@@ -39,6 +39,9 @@ jobs:
       - name: Unit tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun run test
+      - name: Device test runner
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node --test 'example/device-tests/*.test.mjs'
       - name: Build the library
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun run --cwd package build

@@ -23,9 +23,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     window = UIWindow(frame: UIScreen.main.bounds)
 
+    // Set by example/device-tests/run.mjs to run the test suite. iOS makes a launch
+    // argument "-testServer <url>" available as a user default.
+    let testServer = UserDefaults.standard.string(forKey: "testServer")
+
     factory.startReactNative(
       withModuleName: "RNDuckDBExample",
       in: window,
+      initialProperties: testServer.map { ["testServer": $0] },
       launchOptions: launchOptions
     )
 

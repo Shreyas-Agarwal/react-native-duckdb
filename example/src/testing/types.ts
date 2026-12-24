@@ -3,6 +3,7 @@ export type TestStatus = 'idle' | 'running' | 'pass' | 'fail'
 export interface TestCase {
   name: string
   category: string
+  needsInternet?: boolean
   run: () => Promise<void>
 }
 
