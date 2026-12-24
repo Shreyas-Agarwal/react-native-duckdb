@@ -33,6 +33,8 @@ Option 2.
 | Weekly, and on demand | The suite on the oldest and newest testable versions from [0003](0003-supported-versions.md), plus tests that use the internet |
 | Before every release | The suite on a real Android phone and a real iPhone |
 
+**Update, 25/12/2026:** iOS runs nightly and on demand instead of on every pull request. GitHub often has no free Mac, and cancels the job after 15 minutes in the queue. A pull request that changes iOS code needs an iOS run started by hand.
+
 **How the suite runs in CI**
 
 - The example app gets a test mode: started with a flag, it runs every test without any tapping and writes the results as JSON.
