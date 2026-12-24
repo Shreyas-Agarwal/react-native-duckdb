@@ -64,24 +64,31 @@ TestRegistry.registerTest('Appender', 'appendColumns columnar — 3 columns', as
   }
 })
 
-TestRegistry.registerTest('Appender', 'appendColumns length validation — throws on mismatch', async () => {
-  const db = HybridDuckDB.open(':memory:', {})
-  try {
-    db.executeSync('CREATE TABLE app_col_val (id INTEGER, name VARCHAR)')
-    const appender = db.createAppender('app_col_val')
-    let threw = false
+TestRegistry.registerTest(
+  'Appender',
+  'appendColumns length validation — throws on mismatch',
+  async () => {
+    const db = HybridDuckDB.open(':memory:', {})
     try {
-      appender.appendColumns([[1, 2, 3], ['a', 'b']])
-    } catch (e: any) {
-      threw = true
-      console.debug(`appendColumns validation threw: ${e.message}`)
+      db.executeSync('CREATE TABLE app_col_val (id INTEGER, name VARCHAR)')
+      const appender = db.createAppender('app_col_val')
+      let threw = false
+      try {
+        appender.appendColumns([
+          [1, 2, 3],
+          ['a', 'b'],
+        ])
+      } catch (e: any) {
+        threw = true
+        console.debug(`appendColumns validation threw: ${e.message}`)
+      }
+      if (!threw) throw new Error('Expected appendColumns to throw on mismatched lengths')
+      appender.close()
+    } finally {
+      db.close()
     }
-    if (!threw) throw new Error('Expected appendColumns to throw on mismatched lengths')
-    appender.close()
-  } finally {
-    db.close()
   }
-})
+)
 
 TestRegistry.registerTest('Appender', 'flush manual — data visible mid-stream', async () => {
   const db = HybridDuckDB.open(':memory:', {})
@@ -148,27 +155,32 @@ TestRegistry.registerTest('Appender', 'withAppender wrapper — auto-close lifec
   }
 })
 
-TestRegistry.registerTest('Appender', 'withAppender error handling — wraps in DuckDBError', async () => {
-  const db = HybridDuckDB.open(':memory:', {})
-  try {
-    db.executeSync('CREATE TABLE app_err (id INTEGER)')
-    let caught: any = null
+TestRegistry.registerTest(
+  'Appender',
+  'withAppender error handling — wraps in DuckDBError',
+  async () => {
+    const db = HybridDuckDB.open(':memory:', {})
     try {
-      await withAppender(db, 'app_err', (app) => {
-        app.appendRow([1])
-        app.appendRow([2])
-        throw new Error('intentional error')
-      })
-    } catch (e) {
-      caught = e
+      db.executeSync('CREATE TABLE app_err (id INTEGER)')
+      let caught: any = null
+      try {
+        await withAppender(db, 'app_err', (app) => {
+          app.appendRow([1])
+          app.appendRow([2])
+          throw new Error('intentional error')
+        })
+      } catch (e) {
+        caught = e
+      }
+      if (!caught) throw new Error('Expected withAppender to throw')
+      console.debug(`withAppender error: ${caught.constructor.name}: ${caught.message}`)
+      if (!(caught instanceof DuckDBError))
+        throw new Error(`Expected DuckDBError, got ${caught.constructor.name}`)
+    } finally {
+      db.close()
     }
-    if (!caught) throw new Error('Expected withAppender to throw')
-    console.debug(`withAppender error: ${caught.constructor.name}: ${caught.message}`)
-    if (!(caught instanceof DuckDBError)) throw new Error(`Expected DuckDBError, got ${caught.constructor.name}`)
-  } finally {
-    db.close()
   }
-})
+)
 
 TestRegistry.registerTest('Appender', 'Appender to non-existent table — throws', async () => {
   const db = HybridDuckDB.open(':memory:', {})
@@ -186,21 +198,26 @@ TestRegistry.registerTest('Appender', 'Appender to non-existent table — throws
   }
 })
 
-TestRegistry.registerTest('Appender', 'Type coercion — string values to integer columns', async () => {
-  const db = HybridDuckDB.open(':memory:', {})
-  try {
-    db.executeSync('CREATE TABLE app_coerce (id INTEGER, val DOUBLE)')
-    const appender = db.createAppender('app_coerce')
-    appender.appendRow(['1', '3.14'])
-    appender.appendRow(['2', '2.718'])
-    appender.close()
-    const result = db.executeSync('SELECT * FROM app_coerce ORDER BY id')
-    const rows = result.toRows()
-    console.debug(`coercion: ${JSON.stringify(rows)}`)
-    if (rows.length !== 2) throw new Error(`Expected 2 rows, got ${rows.length}`)
-    if (rows[0].id !== 1) throw new Error(`Expected id=1, got ${rows[0].id}`)
-    if (Math.abs((rows[0].val as number) - 3.14) > 0.01) throw new Error(`Expected val≈3.14, got ${rows[0].val}`)
-  } finally {
-    db.close()
+TestRegistry.registerTest(
+  'Appender',
+  'Type coercion — string values to integer columns',
+  async () => {
+    const db = HybridDuckDB.open(':memory:', {})
+    try {
+      db.executeSync('CREATE TABLE app_coerce (id INTEGER, val DOUBLE)')
+      const appender = db.createAppender('app_coerce')
+      appender.appendRow(['1', '3.14'])
+      appender.appendRow(['2', '2.718'])
+      appender.close()
+      const result = db.executeSync('SELECT * FROM app_coerce ORDER BY id')
+      const rows = result.toRows()
+      console.debug(`coercion: ${JSON.stringify(rows)}`)
+      if (rows.length !== 2) throw new Error(`Expected 2 rows, got ${rows.length}`)
+      if (rows[0].id !== 1) throw new Error(`Expected id=1, got ${rows[0].id}`)
+      if (Math.abs((rows[0].val as number) - 3.14) > 0.01)
+        throw new Error(`Expected val≈3.14, got ${rows[0].val}`)
+    } finally {
+      db.close()
+    }
   }
-})
+)

@@ -31,10 +31,6 @@ export type {
 } from './types'
 export { DuckDBError } from './DuckDBError'
 export { createWrappedDatabase, executeTransaction } from './transaction'
-export type {
-  WrappedDatabase,
-  TransactionContext,
-  TransactionInfo,
-} from './transaction'
+export type { WrappedDatabase, TransactionContext, TransactionInfo } from './transaction'
 export { streamChunks } from './streaming'
 export { withAppender } from './appender'

@@ -1,11 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react'
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  StyleSheet,
-} from 'react-native'
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native'
 import { HybridDuckDB } from 'react-native-duckdb'
 import type { Database } from 'react-native-duckdb'
 import { ResultTable } from '../components/ResultTable'
@@ -23,7 +17,11 @@ interface StepState {
 }
 
 const STEPS = [
-  { id: 1, title: 'Create Databases', desc: 'Create sales and inventory databases with sample data' },
+  {
+    id: 1,
+    title: 'Create Databases',
+    desc: 'Create sales and inventory databases with sample data',
+  },
   { id: 2, title: 'Attach', desc: 'Attach both databases and list available databases' },
   { id: 3, title: 'Cross-Database Query', desc: 'JOIN data across databases' },
   { id: 4, title: 'Detach', desc: 'Detach databases and verify cleanup' },
@@ -61,13 +59,15 @@ export function AttachDatabaseScreen() {
     const db = HybridDuckDB.open(':memory:', {})
     dbRef.current = db
     return () => {
-      try { db.close() } catch (_) {}
+      try {
+        db.close()
+      } catch (_) {}
       dbRef.current = null
     }
   }, [])
 
   const updateStep = useCallback((index: number, update: Partial<StepState>) => {
-    setSteps(prev => {
+    setSteps((prev) => {
       const next = [...prev]
       next[index] = { ...next[index], ...update }
       return next
@@ -75,7 +75,7 @@ export function AttachDatabaseScreen() {
   }, [])
 
   const unlockNext = useCallback((currentIndex: number) => {
-    setSteps(prev => {
+    setSteps((prev) => {
       const next = [...prev]
       if (currentIndex + 1 < next.length) {
         next[currentIndex + 1] = { ...next[currentIndex + 1], status: 'ready' }
@@ -129,7 +129,7 @@ export function AttachDatabaseScreen() {
       const result = await db.execute('SHOW DATABASES')
       const records = result.toRows()
       const cols = result.columnNames
-      const rows = records.map(r => cols.map(c => r[c]))
+      const rows = records.map((r) => cols.map((c) => r[c]))
 
       updateStep(1, {
         status: 'done',
@@ -154,7 +154,7 @@ ORDER BY s.product`
       const result = await db.execute(sql)
       const records = result.toRows()
       const cols = result.columnNames
-      const rows = records.map(r => cols.map(c => r[c]))
+      const rows = records.map((r) => cols.map((c) => r[c]))
 
       updateStep(2, {
         status: 'done',
@@ -178,7 +178,7 @@ ORDER BY s.product`
       const result = await db.execute('SHOW DATABASES')
       const records = result.toRows()
       const cols = result.columnNames
-      const rows = records.map(r => cols.map(c => r[c]))
+      const rows = records.map((r) => cols.map((c) => r[c]))
 
       updateStep(3, {
         status: 'done',
@@ -196,8 +196,12 @@ ORDER BY s.product`
   const handleReset = useCallback(async () => {
     const db = dbRef.current
     if (!db) return
-    try { await db.execute('DETACH sales_db') } catch (_) {}
-    try { await db.execute('DETACH inventory_db') } catch (_) {}
+    try {
+      await db.execute('DETACH sales_db')
+    } catch (_) {}
+    try {
+      await db.execute('DETACH inventory_db')
+    } catch (_) {}
     setSteps([
       { status: 'ready' },
       { status: 'locked' },
@@ -210,16 +214,15 @@ ORDER BY s.product`
 FROM sales_db.sales s
 JOIN inventory_db.inventory i ON s.product = i.product`
 
-  const completedCount = steps.filter(s => s.status === 'done').length
+  const completedCount = steps.filter((s) => s.status === 'done').length
 
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}>
+      contentContainerStyle={styles.content}
+    >
       <Text style={[styles.title, { color: colors.text }]}>Attach Database</Text>
-      <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-        Cross-database queries
-      </Text>
+      <Text style={[styles.subtitle, { color: colors.textSecondary }]}>Cross-database queries</Text>
 
       <View style={styles.progressRow}>
         {STEPS.map((_, i) => (
@@ -253,7 +256,8 @@ JOIN inventory_db.inventory i ON s.product = i.product`
                 borderColor: isLocked ? colors.border : brand.purple,
                 opacity: isLocked ? 0.5 : 1,
               },
-            ]}>
+            ]}
+          >
             <View style={styles.stepHeader}>
               <View style={[styles.stepBadge, { backgroundColor: brand.purple }]}>
                 <Text style={styles.stepBadgeText}>{step.id}</Text>
@@ -270,7 +274,8 @@ JOIN inventory_db.inventory i ON s.product = i.product`
             {state.status === 'ready' && (
               <TouchableOpacity
                 style={[styles.stepButton, { backgroundColor: brand.purple }]}
-                onPress={stepHandlers[i]}>
+                onPress={stepHandlers[i]}
+              >
                 <Text style={styles.stepButtonText}>Run Step {step.id}</Text>
               </TouchableOpacity>
             )}
@@ -304,7 +309,8 @@ JOIN inventory_db.inventory i ON s.product = i.product`
 
       <TouchableOpacity
         style={[styles.resetButton, { borderColor: colors.border }]}
-        onPress={handleReset}>
+        onPress={handleReset}
+      >
         <Text style={[styles.resetText, { color: colors.textSecondary }]}>Reset</Text>
       </TouchableOpacity>
     </ScrollView>

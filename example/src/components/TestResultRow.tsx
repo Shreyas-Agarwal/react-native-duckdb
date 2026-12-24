@@ -15,24 +15,27 @@ export function TestResultRow({ result }: Props) {
   const isRunning = result.status === 'running'
 
   const rowBg = isPassing
-    ? (isDark ? '#00C77018' : '#E8F5E9')
+    ? isDark
+      ? '#00C77018'
+      : '#E8F5E9'
     : isFailing
-      ? (isDark ? '#F8514918' : '#FFEBEE')
+      ? isDark
+        ? '#F8514918'
+        : '#FFEBEE'
       : undefined
 
   return (
-    <TouchableOpacity
-      onPress={() => setExpanded(!expanded)}
-      activeOpacity={0.7}>
-      <View
-        style={[
-          styles.row,
-          { borderBottomColor: colors.border, backgroundColor: rowBg },
-        ]}>
+    <TouchableOpacity onPress={() => setExpanded(!expanded)} activeOpacity={0.7}>
+      <View style={[styles.row, { borderBottomColor: colors.border, backgroundColor: rowBg }]}>
         <View style={styles.indicator}>
-          <Text style={[styles.indicatorText, {
-            color: isPassing ? brand.green : isFailing ? colors.error : colors.textSecondary,
-          }]}>
+          <Text
+            style={[
+              styles.indicatorText,
+              {
+                color: isPassing ? brand.green : isFailing ? colors.error : colors.textSecondary,
+              },
+            ]}
+          >
             {isPassing ? '✓' : isFailing ? '✗' : isRunning ? '⟳' : '○'}
           </Text>
         </View>
@@ -40,17 +43,19 @@ export function TestResultRow({ result }: Props) {
           {result.name}
         </Text>
         {result.durationMs !== undefined && (
-          <Text style={[styles.duration, { color: colors.textSecondary }]}>{result.durationMs}ms</Text>
+          <Text style={[styles.duration, { color: colors.textSecondary }]}>
+            {result.durationMs}ms
+          </Text>
         )}
         {(result.logs.length > 0 || result.error) && (
-          <Text style={[styles.chevron, { color: colors.textSecondary }]}>{expanded ? '▼' : '▶'}</Text>
+          <Text style={[styles.chevron, { color: colors.textSecondary }]}>
+            {expanded ? '▼' : '▶'}
+          </Text>
         )}
       </View>
       {expanded && (result.logs.length > 0 || result.error) && (
         <View style={styles.logPanel}>
-          {result.error && (
-            <Text style={styles.errorText}>Error: {result.error}</Text>
-          )}
+          {result.error && <Text style={styles.errorText}>Error: {result.error}</Text>}
           {result.logs.map((log, i) => (
             <Text key={i} style={styles.logText}>
               {log}

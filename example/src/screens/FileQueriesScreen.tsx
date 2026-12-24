@@ -106,19 +106,20 @@ export function FileQueriesScreen() {
     return fileName
   }, [])
 
-  const loadSampleQuery = useCallback((file: BundledFile) => {
-    // For books.json which we know exists, create a working query
-    // by loading the data into a temp table first
-    if (file.name === 'books.json') {
-      setQuery(
-        "SELECT id, title, author, language FROM books_data LIMIT 50;"
-      )
-    } else {
-      const path = getFilePath(file.name)
-      setQuery(file.sampleQuery.replace('{path}', path))
-    }
-    setError(null)
-  }, [getFilePath])
+  const loadSampleQuery = useCallback(
+    (file: BundledFile) => {
+      // For books.json which we know exists, create a working query
+      // by loading the data into a temp table first
+      if (file.name === 'books.json') {
+        setQuery('SELECT id, title, author, language FROM books_data LIMIT 50;')
+      } else {
+        const path = getFilePath(file.name)
+        setQuery(file.sampleQuery.replace('{path}', path))
+      }
+      setError(null)
+    },
+    [getFilePath]
+  )
 
   const ensureBooksTable = useCallback(async (db: ReturnType<typeof HybridDuckDB.open>) => {
     try {
@@ -190,7 +191,8 @@ export function FileQueriesScreen() {
     <KeyboardAwareScrollView
       bottomOffset={50}
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.scrollContent}>
+      contentContainerStyle={styles.scrollContent}
+    >
       {/* Header */}
       <View style={styles.headerSection}>
         <View style={[styles.accentBar, { backgroundColor: ACCENT }]} />
@@ -208,20 +210,12 @@ export function FileQueriesScreen() {
         {BUNDLED_FILES.map((file) => {
           const badge = TYPE_BADGE_COLORS[file.type]
           return (
-            <View
-              key={file.name}
-              style={[styles.fileCard, { borderColor: colors.border }]}>
+            <View key={file.name} style={[styles.fileCard, { borderColor: colors.border }]}>
               <View style={styles.fileHeader}>
-                <MaterialCommunityIcons
-                  name={file.icon as any}
-                  size={24}
-                  color={ACCENT}
-                />
+                <MaterialCommunityIcons name={file.icon as any} size={24} color={ACCENT} />
                 <View style={styles.fileInfo}>
                   <View style={styles.fileNameRow}>
-                    <Text style={[styles.fileName, { color: colors.text }]}>
-                      {file.name}
-                    </Text>
+                    <Text style={[styles.fileName, { color: colors.text }]}>{file.name}</Text>
                     <View style={[styles.typeBadge, { backgroundColor: badge.bg }]}>
                       <Text style={[styles.typeBadgeText, { color: badge.text }]}>
                         {file.type.toUpperCase()}
@@ -236,15 +230,20 @@ export function FileQueriesScreen() {
               <View style={styles.fileActions}>
                 <TouchableOpacity
                   style={[styles.fileButton, { borderColor: colors.border }]}
-                  onPress={() => viewSchema(file)}>
+                  onPress={() => viewSchema(file)}
+                >
                   <MaterialCommunityIcons name="table-eye" size={14} color={colors.textSecondary} />
                   <Text style={[styles.fileButtonText, { color: colors.textSecondary }]}>
                     {activeSchema === file.name ? 'Hide Schema' : 'View Schema'}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.fileButton, { borderColor: ACCENT + '60', backgroundColor: ACCENT + '10' }]}
-                  onPress={() => loadSampleQuery(file)}>
+                  style={[
+                    styles.fileButton,
+                    { borderColor: ACCENT + '60', backgroundColor: ACCENT + '10' },
+                  ]}
+                  onPress={() => loadSampleQuery(file)}
+                >
                   <MaterialCommunityIcons name="code-tags" size={14} color={ACCENT} />
                   <Text style={[styles.fileButtonText, { color: ACCENT }]}>Sample Query</Text>
                 </TouchableOpacity>
@@ -262,7 +261,12 @@ export function FileQueriesScreen() {
       {/* Query Editor */}
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <Text style={[styles.cardTitle, { color: colors.text }]}>Query</Text>
-        <View style={[styles.editorWrap, { borderColor: colors.border, backgroundColor: colors.background }]}>
+        <View
+          style={[
+            styles.editorWrap,
+            { borderColor: colors.border, backgroundColor: colors.background },
+          ]}
+        >
           <Text style={styles.promptChar}>D</Text>
           <View style={styles.editorInner}>
             <TextInput
@@ -283,9 +287,13 @@ export function FileQueriesScreen() {
           </View>
         </View>
         <TouchableOpacity
-          style={[styles.runButton, { backgroundColor: ACCENT, opacity: isLoading || !query.trim() ? 0.6 : 1 }]}
+          style={[
+            styles.runButton,
+            { backgroundColor: ACCENT, opacity: isLoading || !query.trim() ? 0.6 : 1 },
+          ]}
           onPress={runQuery}
-          disabled={isLoading || !query.trim()}>
+          disabled={isLoading || !query.trim()}
+        >
           {isLoading ? (
             <ActivityIndicator size="small" color="#fff" />
           ) : (
@@ -307,7 +315,9 @@ export function FileQueriesScreen() {
 
       {/* Results */}
       {rows.length > 0 && (
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View
+          style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        >
           <View style={styles.cardHeader}>
             <Text style={[styles.cardTitle, { color: colors.text }]}>Results</Text>
             <Text style={[styles.resultCount, { color: colors.textSecondary }]}>

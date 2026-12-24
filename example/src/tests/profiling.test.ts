@@ -1,42 +1,51 @@
 import { TestRegistry } from '../testing/TestRegistry'
 import { HybridDuckDB } from 'react-native-duckdb'
 
-TestRegistry.registerTest('Query Profiling', 'getProfilingInfo returns valid JSON after profiling enabled', async () => {
-  const db = HybridDuckDB.open(':memory:', {})
-  try {
-    db.executeSync("PRAGMA enable_profiling = 'json'")
-    db.executeSync("PRAGMA profiling_output = ''")
-    db.executeSync('SELECT * FROM (SELECT 42) t1, (SELECT 33) t2')
-    const info = db.getProfilingInfo()
-    console.debug(`profiling info length: ${info.length}`)
-    if (!info || info.length === 0) throw new Error('Expected non-empty profiling info')
-    const parsed = JSON.parse(info)
-    console.debug(`profiling parsed keys: ${Object.keys(parsed).join(', ')}`)
-    if (!parsed.children) throw new Error('Expected parsed profiling JSON to have "children" key (operator tree)')
-  } finally {
-    db.close()
-  }
-})
-
-TestRegistry.registerTest('Query Profiling', 'getProfilingInfo throws when profiling not enabled', async () => {
-  const db = HybridDuckDB.open(':memory:', {})
-  try {
-    let threw = false
+TestRegistry.registerTest(
+  'Query Profiling',
+  'getProfilingInfo returns valid JSON after profiling enabled',
+  async () => {
+    const db = HybridDuckDB.open(':memory:', {})
     try {
-      db.getProfilingInfo()
-    } catch (e: any) {
-      threw = true
-      const msg = String(e.message || e).toLowerCase()
-      console.debug(`profiling not enabled error: ${msg}`)
-      if (!msg.includes('profil')) {
-        throw new Error(`Expected error about profiling, got: ${msg}`, { cause: e })
-      }
+      db.executeSync("PRAGMA enable_profiling = 'json'")
+      db.executeSync("PRAGMA profiling_output = ''")
+      db.executeSync('SELECT * FROM (SELECT 42) t1, (SELECT 33) t2')
+      const info = db.getProfilingInfo()
+      console.debug(`profiling info length: ${info.length}`)
+      if (!info || info.length === 0) throw new Error('Expected non-empty profiling info')
+      const parsed = JSON.parse(info)
+      console.debug(`profiling parsed keys: ${Object.keys(parsed).join(', ')}`)
+      if (!parsed.children)
+        throw new Error('Expected parsed profiling JSON to have "children" key (operator tree)')
+    } finally {
+      db.close()
     }
-    if (!threw) throw new Error('Expected getProfilingInfo to throw when profiling not enabled')
-  } finally {
-    db.close()
   }
-})
+)
+
+TestRegistry.registerTest(
+  'Query Profiling',
+  'getProfilingInfo throws when profiling not enabled',
+  async () => {
+    const db = HybridDuckDB.open(':memory:', {})
+    try {
+      let threw = false
+      try {
+        db.getProfilingInfo()
+      } catch (e: any) {
+        threw = true
+        const msg = String(e.message || e).toLowerCase()
+        console.debug(`profiling not enabled error: ${msg}`)
+        if (!msg.includes('profil')) {
+          throw new Error(`Expected error about profiling, got: ${msg}`, { cause: e })
+        }
+      }
+      if (!threw) throw new Error('Expected getProfilingInfo to throw when profiling not enabled')
+    } finally {
+      db.close()
+    }
+  }
+)
 
 TestRegistry.registerTest('Query Profiling', 'getProfilingInfo after disable throws', async () => {
   const db = HybridDuckDB.open(':memory:', {})

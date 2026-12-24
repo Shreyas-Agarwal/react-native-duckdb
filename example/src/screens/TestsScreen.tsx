@@ -80,13 +80,23 @@ export function TestsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+      <View
+        style={[
+          styles.header,
+          { backgroundColor: colors.surface, borderBottomColor: colors.border },
+        ]}
+      >
         <View style={styles.topRow}>
           <Text style={[styles.title, { color: colors.text }]}>Test Suite</Text>
           <TouchableOpacity
             onPress={runAll}
-            style={[styles.runAllButton, { backgroundColor: brand.yellow }, isRunningAll && styles.runAllDisabled]}
-            disabled={isRunningAll}>
+            style={[
+              styles.runAllButton,
+              { backgroundColor: brand.yellow },
+              isRunningAll && styles.runAllDisabled,
+            ]}
+            disabled={isRunningAll}
+          >
             <Text style={[styles.runAllText, { color: '#1F2328' }]}>
               {isRunningAll ? 'Running...' : 'Run All'}
             </Text>
@@ -107,7 +117,9 @@ export function TestsScreen() {
             <View style={styles.summary}>
               <Text style={[styles.passText, { color: brand.green }]}>{totalPass} passed</Text>
               <Text style={[styles.failText, { color: colors.error }]}>{totalFail} failed</Text>
-              <Text style={[styles.durationText, { color: colors.textSecondary }]}>{totalDuration}ms</Text>
+              <Text style={[styles.durationText, { color: colors.textSecondary }]}>
+                {totalDuration}ms
+              </Text>
             </View>
           )}
         </View>
@@ -124,7 +136,9 @@ export function TestsScreen() {
           />
         ))}
         {categories.length === 0 && (
-          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No test categories registered</Text>
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+            No test categories registered
+          </Text>
         )}
       </ScrollView>
     </View>

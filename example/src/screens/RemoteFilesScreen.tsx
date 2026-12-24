@@ -86,28 +86,27 @@ export function RemoteFilesScreen() {
     return () => {
       cancelled = true
       if (dbRef.current) {
-        try { dbRef.current.close() } catch (_) {}
+        try {
+          dbRef.current.close()
+        } catch (_) {}
         dbRef.current = null
       }
     }
   }, [])
 
-  const updateUrl = useCallback(
-    (newUrl: string, type?: FileType) => {
-      setUrl(newUrl)
-      const detected = type ?? detectFileType(newUrl)
-      if (detected) {
-        setFileType(detected)
-        const fn = READER_FN[detected]
-        setQuery(`SELECT * FROM ${fn}('${newUrl}') LIMIT 100;`)
-      }
-      setError(null)
-      setSchemaColumns([])
-      setSchemaRows([])
-      setShowSchema(false)
-    },
-    []
-  )
+  const updateUrl = useCallback((newUrl: string, type?: FileType) => {
+    setUrl(newUrl)
+    const detected = type ?? detectFileType(newUrl)
+    if (detected) {
+      setFileType(detected)
+      const fn = READER_FN[detected]
+      setQuery(`SELECT * FROM ${fn}('${newUrl}') LIMIT 100;`)
+    }
+    setError(null)
+    setSchemaColumns([])
+    setSchemaRows([])
+    setShowSchema(false)
+  }, [])
 
   const describeSchema = useCallback(async () => {
     const db = dbRef.current
@@ -168,16 +167,22 @@ export function RemoteFilesScreen() {
 
   const typeBadgeColor = (t: FileType) => {
     switch (t) {
-      case 'parquet': return '#E3F2FD'
-      case 'csv': return '#E8F5E9'
-      case 'json': return '#FFF3E0'
+      case 'parquet':
+        return '#E3F2FD'
+      case 'csv':
+        return '#E8F5E9'
+      case 'json':
+        return '#FFF3E0'
     }
   }
   const typeBadgeTextColor = (t: FileType) => {
     switch (t) {
-      case 'parquet': return '#1565C0'
-      case 'csv': return '#2E7D32'
-      case 'json': return '#E65100'
+      case 'parquet':
+        return '#1565C0'
+      case 'csv':
+        return '#2E7D32'
+      case 'json':
+        return '#E65100'
     }
   }
 
@@ -185,7 +190,8 @@ export function RemoteFilesScreen() {
     <KeyboardAwareScrollView
       bottomOffset={50}
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.scrollContent}>
+      contentContainerStyle={styles.scrollContent}
+    >
       {/* Header */}
       <View style={styles.headerSection}>
         <View style={[styles.accentBar, { backgroundColor: ACCENT }]} />
@@ -198,7 +204,9 @@ export function RemoteFilesScreen() {
       </View>
 
       {isExtLoading && (
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View
+          style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        >
           <ActivityIndicator color={ACCENT} />
           <Text style={[styles.infoText, { color: colors.textSecondary }]}>
             Loading httpfs extension...
@@ -209,7 +217,12 @@ export function RemoteFilesScreen() {
       {/* URL Input */}
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <Text style={[styles.cardTitle, { color: colors.text }]}>URL</Text>
-        <View style={[styles.inputWrap, { borderColor: colors.border, backgroundColor: colors.background }]}>
+        <View
+          style={[
+            styles.inputWrap,
+            { borderColor: colors.border, backgroundColor: colors.background },
+          ]}
+        >
           <MaterialCommunityIcons name="link" size={18} color={colors.textSecondary} />
           <TextInput
             style={[styles.urlInput, { color: colors.text }]}
@@ -241,12 +254,14 @@ export function RemoteFilesScreen() {
                 if (url.trim()) {
                   setQuery(`SELECT * FROM ${READER_FN[t]}('${url}') LIMIT 100;`)
                 }
-              }}>
+              }}
+            >
               <Text
                 style={[
                   styles.typeBadgeText,
                   { color: fileType === t ? typeBadgeTextColor(t) : colors.textSecondary },
-                ]}>
+                ]}
+              >
                 {t.toUpperCase()}
               </Text>
             </TouchableOpacity>
@@ -260,7 +275,8 @@ export function RemoteFilesScreen() {
             <TouchableOpacity
               key={ex.label}
               style={[styles.chip, { borderColor: ACCENT + '60', backgroundColor: ACCENT + '10' }]}
-              onPress={() => updateUrl(ex.url, ex.type)}>
+              onPress={() => updateUrl(ex.url, ex.type)}
+            >
               <Text style={[styles.chipText, { color: ACCENT }]}>{ex.label}</Text>
             </TouchableOpacity>
           ))}
@@ -269,13 +285,16 @@ export function RemoteFilesScreen() {
 
       {/* Schema Explorer */}
       {url.trim() !== '' && (
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View
+          style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        >
           <View style={styles.cardHeader}>
             <Text style={[styles.cardTitle, { color: colors.text }]}>Schema</Text>
             <TouchableOpacity
               style={[styles.describeButton, { backgroundColor: ACCENT + '20' }]}
               onPress={describeSchema}
-              disabled={isLoading}>
+              disabled={isLoading}
+            >
               <MaterialCommunityIcons name="table-search" size={16} color={ACCENT} />
               <Text style={[styles.describeButtonText, { color: ACCENT }]}>Describe</Text>
             </TouchableOpacity>
@@ -289,7 +308,12 @@ export function RemoteFilesScreen() {
       {/* Query Editor */}
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <Text style={[styles.cardTitle, { color: colors.text }]}>Query</Text>
-        <View style={[styles.editorWrap, { borderColor: colors.border, backgroundColor: colors.background }]}>
+        <View
+          style={[
+            styles.editorWrap,
+            { borderColor: colors.border, backgroundColor: colors.background },
+          ]}
+        >
           <Text style={styles.promptChar}>D</Text>
           <View style={styles.editorInner}>
             <TextInput
@@ -310,9 +334,13 @@ export function RemoteFilesScreen() {
           </View>
         </View>
         <TouchableOpacity
-          style={[styles.runButton, { backgroundColor: ACCENT, opacity: isLoading || !query.trim() ? 0.6 : 1 }]}
+          style={[
+            styles.runButton,
+            { backgroundColor: ACCENT, opacity: isLoading || !query.trim() ? 0.6 : 1 },
+          ]}
           onPress={runQuery}
-          disabled={isLoading || !query.trim()}>
+          disabled={isLoading || !query.trim()}
+        >
           {isLoading ? (
             <ActivityIndicator size="small" color="#fff" />
           ) : (
@@ -329,7 +357,10 @@ export function RemoteFilesScreen() {
         <View style={[styles.errorCard, { borderColor: colors.error + '40' }]}>
           <MaterialCommunityIcons name="alert-circle" size={20} color={colors.error} />
           <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
-          <TouchableOpacity onPress={runQuery} style={[styles.retryButton, { borderColor: colors.error }]}>
+          <TouchableOpacity
+            onPress={runQuery}
+            style={[styles.retryButton, { borderColor: colors.error }]}
+          >
             <Text style={[styles.retryText, { color: colors.error }]}>Retry</Text>
           </TouchableOpacity>
         </View>
@@ -337,7 +368,9 @@ export function RemoteFilesScreen() {
 
       {/* Results */}
       {rows.length > 0 && (
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View
+          style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        >
           <View style={styles.cardHeader}>
             <Text style={[styles.cardTitle, { color: colors.text }]}>Results</Text>
             <Text style={[styles.resultCount, { color: colors.textSecondary }]}>

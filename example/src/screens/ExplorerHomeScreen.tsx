@@ -86,7 +86,8 @@ export function ExplorerHomeScreen() {
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}>
+      contentContainerStyle={styles.content}
+    >
       <View style={styles.grid}>
         {FEATURES.map((feature) => (
           <TouchableOpacity
@@ -100,7 +101,8 @@ export function ExplorerHomeScreen() {
               },
             ]}
             activeOpacity={0.7}
-            onPress={() => navigation.navigate(feature.screen)}>
+            onPress={() => navigation.navigate(feature.screen)}
+          >
             <MaterialCommunityIcons
               name={feature.icon}
               size={28}

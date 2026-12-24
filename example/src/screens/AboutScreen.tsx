@@ -24,12 +24,13 @@ function getRNVersion(): string {
 }
 
 function getIsNewArch(): boolean {
-  return (global as any).__turboModuleProxy != null ||
-    (global as any).nativeFabricUIManager != null
+  return (global as any).__turboModuleProxy != null || (global as any).nativeFabricUIManager != null
 }
 
 function getArchLabel(): string {
-  return getIsNewArch() ? 'New Architecture (Fabric + TurboModules)' : 'Legacy Architecture (Bridge)'
+  return getIsNewArch()
+    ? 'New Architecture (Fabric + TurboModules)'
+    : 'Legacy Architecture (Bridge)'
 }
 
 const LOGO_SVG = `<svg width="230" height="205" viewBox="0 0 230 205" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -53,9 +54,24 @@ const ISSUES_URL = 'https://github.com/pranshuchittora/react-native-duckdb/issue
 const PKG_VERSION = '0.1.0'
 
 const EXTENSIONS = [
-  { name: 'httpfs', icon: 'cloud-download-outline', color: brand.blue, desc: 'Query remote Parquet, CSV & JSON over HTTP/S3' },
-  { name: 'fts', icon: 'text-search', color: brand.green, desc: 'Full-text search with BM25 ranking' },
-  { name: 'vss', icon: 'vector-combine', color: brand.purple, desc: 'Vector similarity search with HNSW indexes' },
+  {
+    name: 'httpfs',
+    icon: 'cloud-download-outline',
+    color: brand.blue,
+    desc: 'Query remote Parquet, CSV & JSON over HTTP/S3',
+  },
+  {
+    name: 'fts',
+    icon: 'text-search',
+    color: brand.green,
+    desc: 'Full-text search with BM25 ranking',
+  },
+  {
+    name: 'vss',
+    icon: 'vector-combine',
+    color: brand.purple,
+    desc: 'Vector similarity search with HNSW indexes',
+  },
 ]
 
 const LINKS = [
@@ -102,8 +118,8 @@ export function AboutScreen() {
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}>
-
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+    >
       {/* Header */}
       <View style={styles.header}>
         <SvgXml xml={LOGO_SVG} width={80} height={72} />
@@ -118,9 +134,13 @@ export function AboutScreen() {
 
       {/* Star prompt */}
       <TouchableOpacity
-        style={[styles.starBanner, { backgroundColor: isDark ? '#1C1C00' : '#FFFDE0', borderColor: brand.yellow }]}
+        style={[
+          styles.starBanner,
+          { backgroundColor: isDark ? '#1C1C00' : '#FFFDE0', borderColor: brand.yellow },
+        ]}
         activeOpacity={0.7}
-        onPress={() => openLink(REPO_URL)}>
+        onPress={() => openLink(REPO_URL)}
+      >
         <MaterialCommunityIcons name="star-outline" size={22} color={brand.yellow} />
         <Text style={[styles.starText, { color: colors.text }]}>
           If you find this useful, give us a star on GitHub!
@@ -191,16 +211,17 @@ export function AboutScreen() {
             <MaterialCommunityIcons name="lightning-bolt" size={20} color={brand.orange} />
             <Text style={[styles.versionKey, { color: colors.text }]}>Bridge</Text>
           </View>
-          <Text style={[styles.versionValue, { color: brand.orange }]}>
-            Nitro Modules (JSI)
-          </Text>
+          <Text style={[styles.versionValue, { color: brand.orange }]}>Nitro Modules (JSI)</Text>
         </View>
       </View>
-      <View style={[styles.archBanner, { backgroundColor: isDark ? '#0A1A10' : '#E8F8EE', borderColor: brand.green }]}>
+      <View
+        style={[
+          styles.archBanner,
+          { backgroundColor: isDark ? '#0A1A10' : '#E8F8EE', borderColor: brand.green },
+        ]}
+      >
         <MaterialCommunityIcons name="check-decagram" size={18} color={brand.green} />
-        <Text style={[styles.archText, { color: colors.text }]}>
-          {getArchLabel()}
-        </Text>
+        <Text style={[styles.archText, { color: colors.text }]}>{getArchLabel()}</Text>
       </View>
 
       {/* Storage Paths */}
@@ -264,7 +285,10 @@ export function AboutScreen() {
       {/* Extensions */}
       <Text style={[styles.sectionTitle, { color: colors.text }]}>Extensions in Example App</Text>
       {EXTENSIONS.map((ext) => (
-        <View key={ext.name} style={[styles.extCard, { backgroundColor: colors.surface, borderLeftColor: ext.color }]}>
+        <View
+          key={ext.name}
+          style={[styles.extCard, { backgroundColor: colors.surface, borderLeftColor: ext.color }]}
+        >
           <View style={styles.extHeader}>
             <MaterialCommunityIcons name={ext.icon} size={22} color={ext.color} />
             <Text style={[styles.extName, { color: colors.text }]}>{ext.name}</Text>
@@ -279,7 +303,11 @@ export function AboutScreen() {
         {LINKS.map((link, i) => (
           <React.Fragment key={link.url}>
             {i > 0 && <View style={[styles.divider, { backgroundColor: colors.border }]} />}
-            <TouchableOpacity style={styles.linkRow} activeOpacity={0.6} onPress={() => openLink(link.url)}>
+            <TouchableOpacity
+              style={styles.linkRow}
+              activeOpacity={0.6}
+              onPress={() => openLink(link.url)}
+            >
               <MaterialCommunityIcons name={link.icon} size={20} color={brand.blue} />
               <Text style={[styles.linkLabel, { color: colors.text }]}>{link.label}</Text>
               <MaterialCommunityIcons name="open-in-new" size={16} color={colors.textSecondary} />
@@ -293,12 +321,15 @@ export function AboutScreen() {
       <View style={[styles.card, { backgroundColor: colors.surface }]}>
         <TouchableOpacity
           activeOpacity={0.7}
-          onPress={() => openLink('https://github.com/pranshuchittora')}>
+          onPress={() => openLink('https://github.com/pranshuchittora')}
+        >
           <View style={styles.authorRow}>
             <MaterialCommunityIcons name="account-circle-outline" size={36} color={brand.purple} />
             <View style={styles.authorInfo}>
               <Text style={[styles.authorName, { color: colors.text }]}>Pranshu Chittora</Text>
-              <Text style={[styles.authorHandle, { color: colors.textSecondary }]}>@pranshuchittora</Text>
+              <Text style={[styles.authorHandle, { color: colors.textSecondary }]}>
+                @pranshuchittora
+              </Text>
             </View>
             <MaterialCommunityIcons name="github" size={20} color={colors.textSecondary} />
           </View>
@@ -309,14 +340,22 @@ export function AboutScreen() {
           onPress={() => {
             const subject = encodeURIComponent('DuckDB Explorer - Feedback')
             const body = encodeURIComponent(
-              `\n\n---\nApp: DuckDB Explorer v${PKG_VERSION}\nDuckDB: ${duckdbVersion ?? 'unknown'}\nRN: ${getRNVersion()}\nPlatform: ${Platform.OS} ${Platform.Version}\nArch: ${getIsNewArch() ? 'New' : 'Legacy'}\nBridge: Nitro Modules (JSI)`,
+              `\n\n---\nApp: DuckDB Explorer v${PKG_VERSION}\nDuckDB: ${duckdbVersion ?? 'unknown'}\nRN: ${getRNVersion()}\nPlatform: ${Platform.OS} ${Platform.Version}\nArch: ${getIsNewArch() ? 'New' : 'Legacy'}\nBridge: Nitro Modules (JSI)`
             )
             void openLink(`mailto:pranshuchittora17@gmail.com?subject=${subject}&body=${body}`)
-          }}>
+          }}
+        >
           <View style={styles.authorRow}>
-            <MaterialCommunityIcons name="email-outline" size={22} color={brand.blue} style={{ marginLeft: 7, marginRight: 7 }} />
+            <MaterialCommunityIcons
+              name="email-outline"
+              size={22}
+              color={brand.blue}
+              style={{ marginLeft: 7, marginRight: 7 }}
+            />
             <View style={styles.authorInfo}>
-              <Text style={[styles.authorEmail, { color: brand.blue }]}>pranshuchittora17@gmail.com</Text>
+              <Text style={[styles.authorEmail, { color: brand.blue }]}>
+                pranshuchittora17@gmail.com
+              </Text>
             </View>
             <MaterialCommunityIcons name="open-in-new" size={16} color={colors.textSecondary} />
           </View>
@@ -332,7 +371,6 @@ export function AboutScreen() {
           Powered by Nitro Modules for native C++ bindings
         </Text>
       </View>
-
     </ScrollView>
   )
 }
@@ -342,7 +380,13 @@ const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 40 },
   header: { alignItems: 'center', marginBottom: 20, paddingTop: 8 },
   title: { fontSize: 22, fontWeight: '700', marginTop: 10 },
-  tagline: { fontSize: 15, fontWeight: '600', marginTop: 6, textAlign: 'center', fontStyle: 'italic' },
+  tagline: {
+    fontSize: 15,
+    fontWeight: '600',
+    marginTop: 6,
+    textAlign: 'center',
+    fontStyle: 'italic',
+  },
   subtitle: { fontSize: 13, marginTop: 4, textAlign: 'center' },
   starBanner: {
     flexDirection: 'row',
@@ -356,11 +400,22 @@ const styles = StyleSheet.create({
   starText: { flex: 1, fontSize: 14, fontWeight: '500' },
   sectionTitle: { fontSize: 16, fontWeight: '700', marginBottom: 10 },
   card: { borderRadius: 10, padding: 14, marginBottom: 20 },
-  versionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
+  versionRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 6,
+  },
   versionLabel: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   versionKey: { fontSize: 14, fontWeight: '500' },
   versionValue: { fontSize: 14, fontWeight: '700', fontFamily: 'monospace' },
-  pathValue: { fontSize: 11, fontFamily: 'monospace', marginTop: -2, marginBottom: 6, paddingHorizontal: 4 },
+  pathValue: {
+    fontSize: 11,
+    fontFamily: 'monospace',
+    marginTop: -2,
+    marginBottom: 6,
+    paddingHorizontal: 4,
+  },
   queryHint: { marginTop: 6, paddingTop: 8, opacity: 0.7 },
   divider: { height: 1, marginVertical: 6 },
   archBanner: {

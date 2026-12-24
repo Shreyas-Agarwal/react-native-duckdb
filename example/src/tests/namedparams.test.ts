@@ -4,7 +4,10 @@ import { HybridDuckDB } from 'react-native-duckdb'
 TestRegistry.registerTest('Named Parameters', 'Basic named params — executeSyncNamed', async () => {
   const db = HybridDuckDB.open(':memory:', {})
   try {
-    const result = db.executeSyncNamed('SELECT $name AS name, $age AS age', { name: 'Alice', age: 30 })
+    const result = db.executeSyncNamed('SELECT $name AS name, $age AS age', {
+      name: 'Alice',
+      age: 30,
+    })
     const rows = result.toRows()
     console.debug(`named sync: ${JSON.stringify(rows[0])}`)
     if (rows[0].name !== 'Alice') throw new Error(`Expected name='Alice', got ${rows[0].name}`)
@@ -17,7 +20,10 @@ TestRegistry.registerTest('Named Parameters', 'Basic named params — executeSyn
 TestRegistry.registerTest('Named Parameters', 'Named params — executeNamed (async)', async () => {
   const db = HybridDuckDB.open(':memory:', {})
   try {
-    const result = await db.executeNamed('SELECT $name AS name, $age AS age', { name: 'Bob', age: 25 })
+    const result = await db.executeNamed('SELECT $name AS name, $age AS age', {
+      name: 'Bob',
+      age: 25,
+    })
     const rows = result.toRows()
     console.debug(`named async: ${JSON.stringify(rows[0])}`)
     if (rows[0].name !== 'Bob') throw new Error(`Expected name='Bob', got ${rows[0].name}`)
@@ -51,12 +57,17 @@ TestRegistry.registerTest('Named Parameters', 'Named params with all types', asy
       { bool: true, num: 3.14, str: 'hello', big: BigInt('9007199254740993'), nil: null }
     )
     const rows = result.toRows()
-    console.debug(`named all types: b=${rows[0].b}(${typeof rows[0].b}), n=${rows[0].n}(${typeof rows[0].n}), s=${rows[0].s}(${typeof rows[0].s}), bi=${rows[0].bi}(${typeof rows[0].bi}), nl=${rows[0].nl}`)
+    console.debug(
+      `named all types: b=${rows[0].b}(${typeof rows[0].b}), n=${rows[0].n}(${typeof rows[0].n}), s=${rows[0].s}(${typeof rows[0].s}), bi=${rows[0].bi}(${typeof rows[0].bi}), nl=${rows[0].nl}`
+    )
     if (rows[0].b !== true) throw new Error(`Expected b=true, got ${rows[0].b}`)
-    if (Math.abs((rows[0].n as number) - 3.14) > 0.001) throw new Error(`Expected n≈3.14, got ${rows[0].n}`)
+    if (Math.abs((rows[0].n as number) - 3.14) > 0.001)
+      throw new Error(`Expected n≈3.14, got ${rows[0].n}`)
     if (rows[0].s !== 'hello') throw new Error(`Expected s='hello', got ${rows[0].s}`)
-    if (typeof rows[0].bi !== 'bigint') throw new Error(`Expected bi to be bigint, got ${typeof rows[0].bi}`)
-    if (rows[0].bi !== BigInt('9007199254740993')) throw new Error(`Expected bi=9007199254740993n, got ${rows[0].bi}`)
+    if (typeof rows[0].bi !== 'bigint')
+      throw new Error(`Expected bi to be bigint, got ${typeof rows[0].bi}`)
+    if (rows[0].bi !== BigInt('9007199254740993'))
+      throw new Error(`Expected bi=9007199254740993n, got ${rows[0].bi}`)
     if (rows[0].nl !== null) throw new Error(`Expected nl=null, got ${rows[0].nl}`)
   } finally {
     db.close()

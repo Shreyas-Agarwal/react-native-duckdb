@@ -27,16 +27,16 @@ export function QueryStatusBar({ executionTimeMs, rowCount, error }: Props) {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View
+      style={[styles.container, { backgroundColor: colors.surface, borderColor: colors.border }]}
+    >
       {executionTimeMs != null && (
         <Text style={[styles.item, { color: colors.textSecondary }]}>
           {formatTime(executionTimeMs)}
         </Text>
       )}
       {rowCount != null && (
-        <Text style={[styles.item, { color: colors.textSecondary }]}>
-          {rowCount} rows
-        </Text>
+        <Text style={[styles.item, { color: colors.textSecondary }]}>{rowCount} rows</Text>
       )}
     </View>
   )

@@ -19,8 +19,8 @@ export interface SavedQuery {
 }
 
 export function initQueryStore(db: DB) {
-  db.executeSync("CREATE SEQUENCE IF NOT EXISTS _qh_seq START 1")
-  db.executeSync("CREATE SEQUENCE IF NOT EXISTS _sq_seq START 1")
+  db.executeSync('CREATE SEQUENCE IF NOT EXISTS _qh_seq START 1')
+  db.executeSync('CREATE SEQUENCE IF NOT EXISTS _sq_seq START 1')
   db.executeSync(`
     CREATE TABLE IF NOT EXISTS _query_history (
       id INTEGER PRIMARY KEY DEFAULT nextval('_qh_seq'),
@@ -41,18 +41,12 @@ export function initQueryStore(db: DB) {
   `)
 }
 
-export function saveToHistory(
-  db: DB,
-  sql: string,
-  timeMs: number,
-  rows: number,
-  error?: string,
-) {
+export function saveToHistory(db: DB, sql: string, timeMs: number, rows: number, error?: string) {
   const escapedSql = sql.replace(/'/g, "''")
   const errorVal = error ? `'${error.replace(/'/g, "''")}'` : 'NULL'
   db.executeSync(
     `INSERT INTO _query_history (sql, execution_time_ms, row_count, error)
-     VALUES ('${escapedSql}', ${timeMs}, ${rows}, ${errorVal})`,
+     VALUES ('${escapedSql}', ${timeMs}, ${rows}, ${errorVal})`
   )
 }
 
@@ -60,7 +54,7 @@ export function getHistory(db: DB, limit = 100): HistoryEntry[] {
   const result = db.executeSync(
     `SELECT id, sql, execution_time_ms, row_count, error,
             created_at::VARCHAR as created_at
-     FROM _query_history ORDER BY created_at DESC LIMIT ${limit}`,
+     FROM _query_history ORDER BY created_at DESC LIMIT ${limit}`
   )
   return result.toRows() as unknown as HistoryEntry[]
 }
@@ -70,14 +64,14 @@ export function saveQuery(db: DB, name: string, sql: string) {
   const escapedSql = sql.replace(/'/g, "''")
   db.executeSync(
     `INSERT INTO _saved_queries (name, sql)
-     VALUES ('${escapedName}', '${escapedSql}')`,
+     VALUES ('${escapedName}', '${escapedSql}')`
   )
 }
 
 export function getSavedQueries(db: DB): SavedQuery[] {
   const result = db.executeSync(
     `SELECT id, name, sql, created_at::VARCHAR as created_at
-     FROM _saved_queries ORDER BY created_at DESC`,
+     FROM _saved_queries ORDER BY created_at DESC`
   )
   return result.toRows() as unknown as SavedQuery[]
 }

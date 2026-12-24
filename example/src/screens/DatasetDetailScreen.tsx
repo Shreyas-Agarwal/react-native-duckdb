@@ -60,13 +60,19 @@ export function DatasetDetailScreen() {
     void (async () => {
       const db = HybridDuckDB.open(':memory:', {})
       dbRef.current = db
-      try { await db.execute('LOAD httpfs') } catch {}
+      try {
+        await db.execute('LOAD httpfs')
+      } catch {}
       if (!cancelled) setDbReady(true)
     })()
 
     return () => {
       cancelled = true
-      if (dbRef.current) { try { dbRef.current.close() } catch {} }
+      if (dbRef.current) {
+        try {
+          dbRef.current.close()
+        } catch {}
+      }
     }
   }, [])
 
@@ -94,7 +100,9 @@ export function DatasetDetailScreen() {
       }
     })()
 
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [dataset.parquetPath, dbReady])
 
   const executeQuery = useCallback(async (sql: string) => {
@@ -110,7 +118,7 @@ export function DatasetDetailScreen() {
 
       const cols = result.columnNames
       const records = result.toRows()
-      const tableRows = records.map((r: Record<string, any>) => cols.map(c => r[c]))
+      const tableRows = records.map((r: Record<string, any>) => cols.map((c) => r[c]))
 
       setRows(tableRows)
       setRowCount(tableRows.length)
@@ -131,18 +139,21 @@ export function DatasetDetailScreen() {
     }
   }, [])
 
-  const handleChipPress = useCallback((idx: number) => {
-    const query = dataset.sampleQueries[idx]
-    if (!query) return
-    const resolved = resolveQuery(query.sql, dataset.parquetPath)
-    setCurrentQuery(resolved)
-    setActiveChip(idx)
-    setColumns([])
-    setRows([])
-    setRowCount(0)
-    setExecTimeMs(undefined)
-    setQueryError(undefined)
-  }, [dataset])
+  const handleChipPress = useCallback(
+    (idx: number) => {
+      const query = dataset.sampleQueries[idx]
+      if (!query) return
+      const resolved = resolveQuery(query.sql, dataset.parquetPath)
+      setCurrentQuery(resolved)
+      setActiveChip(idx)
+      setColumns([])
+      setRows([])
+      setRowCount(0)
+      setExecTimeMs(undefined)
+      setQueryError(undefined)
+    },
+    [dataset]
+  )
 
   const handleExecute = useCallback(async () => {
     if (currentQuery.trim()) {
@@ -151,10 +162,16 @@ export function DatasetDetailScreen() {
     }
   }, [currentQuery, executeQuery])
 
-  const formatColor = FORMAT_COLORS[dataset.format] ?? { bg: brand.yellow + '33', text: brand.yellow }
+  const formatColor = FORMAT_COLORS[dataset.format] ?? {
+    bg: brand.yellow + '33',
+    text: brand.yellow,
+  }
 
   return (
-    <KeyboardAwareScrollView bottomOffset={50} style={[styles.container, { backgroundColor: colors.background }]}>
+    <KeyboardAwareScrollView
+      bottomOffset={50}
+      style={[styles.container, { backgroundColor: colors.background }]}
+    >
       {/* Header */}
       <View style={styles.section}>
         <View style={styles.headerRow}>
@@ -166,7 +183,9 @@ export function DatasetDetailScreen() {
             </Text>
           </View>
         </View>
-        <Text style={[styles.description, { color: colors.textSecondary }]}>{dataset.description}</Text>
+        <Text style={[styles.description, { color: colors.textSecondary }]}>
+          {dataset.description}
+        </Text>
         {dataset.source === 'trending' && (
           <View style={styles.metaRow}>
             {dataset.author && (
@@ -179,7 +198,8 @@ export function DatasetDetailScreen() {
                 <View style={styles.metaStatRow}>
                   <MaterialCommunityIcons name="heart" size={12} color={colors.textSecondary} />
                   <Text style={[styles.metaStat, { color: colors.textSecondary }]}>
-                    {' '}{dataset.likes.toLocaleString()}
+                    {' '}
+                    {dataset.likes.toLocaleString()}
                   </Text>
                 </View>
               )}
@@ -187,7 +207,8 @@ export function DatasetDetailScreen() {
                 <View style={styles.metaStatRow}>
                   <MaterialCommunityIcons name="download" size={12} color={colors.textSecondary} />
                   <Text style={[styles.metaStat, { color: colors.textSecondary }]}>
-                    {' '}{dataset.downloads.toLocaleString()}
+                    {' '}
+                    {dataset.downloads.toLocaleString()}
                   </Text>
                 </View>
               )}
@@ -195,19 +216,28 @@ export function DatasetDetailScreen() {
           </View>
         )}
         <TouchableOpacity onPress={() => Clipboard.setString(dataset.parquetPath)}>
-          <Text style={[styles.pathText, { color: colors.textSecondary, backgroundColor: colors.surfaceAlt }]}>
+          <Text
+            style={[
+              styles.pathText,
+              { color: colors.textSecondary, backgroundColor: colors.surfaceAlt },
+            ]}
+          >
             {dataset.parquetPath}
           </Text>
         </TouchableOpacity>
         {dataset.rowEstimate !== 'Unknown' && (
-          <Text style={[styles.rowEstimate, { color: colors.textSecondary }]}>{dataset.rowEstimate}</Text>
+          <Text style={[styles.rowEstimate, { color: colors.textSecondary }]}>
+            {dataset.rowEstimate}
+          </Text>
         )}
       </View>
 
       {/* Schema */}
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Schema</Text>
-        {schemaLoading && <ActivityIndicator size="small" color={brand.yellow} style={{ marginTop: 8 }} />}
+        {schemaLoading && (
+          <ActivityIndicator size="small" color={brand.yellow} style={{ marginTop: 8 }} />
+        )}
         {schemaError && (
           <View style={[styles.errorBox, { borderColor: colors.error }]}>
             <Text style={[styles.errorText, { color: colors.error }]}>{schemaError}</Text>
@@ -223,25 +253,52 @@ export function DatasetDetailScreen() {
         )}
         {schema && (
           <View style={[styles.schemaTable, { borderColor: colors.border }]}>
-            <View style={[styles.schemaHeaderRow, { backgroundColor: colors.surfaceAlt, borderBottomColor: colors.border }]}>
-              <Text style={[styles.schemaCell, styles.schemaCellName, { color: colors.text }]}>Column</Text>
-              <Text style={[styles.schemaCell, styles.schemaCellType, { color: colors.text }]}>Type</Text>
-              <Text style={[styles.schemaCell, styles.schemaCellNull, { color: colors.text }]}>Null</Text>
+            <View
+              style={[
+                styles.schemaHeaderRow,
+                { backgroundColor: colors.surfaceAlt, borderBottomColor: colors.border },
+              ]}
+            >
+              <Text style={[styles.schemaCell, styles.schemaCellName, { color: colors.text }]}>
+                Column
+              </Text>
+              <Text style={[styles.schemaCell, styles.schemaCellType, { color: colors.text }]}>
+                Type
+              </Text>
+              <Text style={[styles.schemaCell, styles.schemaCellNull, { color: colors.text }]}>
+                Null
+              </Text>
             </View>
             {schema.map((col, i) => (
               <View
                 key={col.column_name}
-                style={[styles.schemaRow, {
-                  backgroundColor: i % 2 === 0 ? colors.surface : colors.surfaceAlt,
-                  borderBottomColor: colors.border,
-                }]}>
-                <Text style={[styles.schemaCell, styles.schemaCellName, { color: colors.text }]} numberOfLines={1}>
+                style={[
+                  styles.schemaRow,
+                  {
+                    backgroundColor: i % 2 === 0 ? colors.surface : colors.surfaceAlt,
+                    borderBottomColor: colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[styles.schemaCell, styles.schemaCellName, { color: colors.text }]}
+                  numberOfLines={1}
+                >
                   {col.column_name}
                 </Text>
-                <Text style={[styles.schemaCell, styles.schemaCellType, { color: brand.purple }]} numberOfLines={1}>
+                <Text
+                  style={[styles.schemaCell, styles.schemaCellType, { color: brand.purple }]}
+                  numberOfLines={1}
+                >
                   {col.column_type}
                 </Text>
-                <Text style={[styles.schemaCell, styles.schemaCellNull, { color: colors.textSecondary }]}>
+                <Text
+                  style={[
+                    styles.schemaCell,
+                    styles.schemaCellNull,
+                    { color: colors.textSecondary },
+                  ]}
+                >
                   {col.null}
                 </Text>
               </View>
@@ -261,15 +318,19 @@ export function DatasetDetailScreen() {
                 style={[
                   styles.queryChip,
                   {
-                    backgroundColor: activeChip === i ? (isDark ? brand.yellow : '#FFF9C4') : colors.surface,
+                    backgroundColor:
+                      activeChip === i ? (isDark ? brand.yellow : '#FFF9C4') : colors.surface,
                     borderColor: activeChip === i ? brand.yellow : colors.border,
                   },
                 ]}
-                onPress={() => handleChipPress(i)}>
-                <Text style={[
-                  styles.queryChipText,
-                  { color: activeChip === i ? '#1F2328' : colors.textSecondary },
-                ]}>
+                onPress={() => handleChipPress(i)}
+              >
+                <Text
+                  style={[
+                    styles.queryChipText,
+                    { color: activeChip === i ? '#1F2328' : colors.textSecondary },
+                  ]}
+                >
                   {q.name}
                 </Text>
               </TouchableOpacity>
@@ -281,7 +342,12 @@ export function DatasetDetailScreen() {
       {/* Query Editor */}
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Query</Text>
-        <View style={[styles.editorContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View
+          style={[
+            styles.editorContainer,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
           <Text style={[styles.promptChar, { color: brand.yellow }]}>D</Text>
           <View style={styles.editorWrapper}>
             <TextInput
@@ -302,9 +368,13 @@ export function DatasetDetailScreen() {
           </View>
         </View>
         <TouchableOpacity
-          style={[styles.executeBtn, { backgroundColor: brand.yellow, opacity: executing ? 0.6 : 1 }]}
+          style={[
+            styles.executeBtn,
+            { backgroundColor: brand.yellow, opacity: executing ? 0.6 : 1 },
+          ]}
           onPress={handleExecute}
-          disabled={executing || !currentQuery.trim()}>
+          disabled={executing || !currentQuery.trim()}
+        >
           {executing ? (
             <ActivityIndicator size="small" color="#1F2328" />
           ) : (

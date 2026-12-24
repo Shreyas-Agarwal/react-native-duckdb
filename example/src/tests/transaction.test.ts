@@ -1,9 +1,5 @@
 import { TestRegistry } from '../testing/TestRegistry'
-import {
-  HybridDuckDB,
-  DuckDBError,
-  createWrappedDatabase,
-} from 'react-native-duckdb'
+import { HybridDuckDB, DuckDBError, createWrappedDatabase } from 'react-native-duckdb'
 
 // ── Transactions ──
 
@@ -47,81 +43,101 @@ TestRegistry.registerTest('Transactions', 'Transaction rollback reverts data', a
   }
 })
 
-TestRegistry.registerTest('Transactions', 'Auto-rollback on error preserves DuckDBError', async () => {
-  const db = createWrappedDatabase(HybridDuckDB.open(':memory:', {}))
-  try {
-    db.executeSync('CREATE TABLE t (id INTEGER)')
-    let caught: any = null
+TestRegistry.registerTest(
+  'Transactions',
+  'Auto-rollback on error preserves DuckDBError',
+  async () => {
+    const db = createWrappedDatabase(HybridDuckDB.open(':memory:', {}))
     try {
-      await db.transaction(async (tx) => {
-        tx.executeSync('INVALID SQL SYNTAX HERE')
-      })
-    } catch (e) {
-      caught = e
-    }
-    if (!caught) throw new Error('Expected transaction to throw')
-    console.debug(`auto-rollback error: ${caught.constructor.name}, transaction: ${JSON.stringify(caught.transaction)}`)
-    if (!(caught instanceof DuckDBError)) throw new Error(`Expected DuckDBError, got ${caught.constructor.name}`)
-    if (!caught.transaction) throw new Error('Expected error.transaction to be set')
-    if (caught.transaction.rolledBack !== true) throw new Error(`Expected rolledBack=true, got ${caught.transaction.rolledBack}`)
-    if (caught.transaction.depth !== 0) throw new Error(`Expected depth=0, got ${caught.transaction.depth}`)
-  } finally {
-    db.close()
-  }
-})
-
-TestRegistry.registerTest('Transactions', 'Transaction error context tracks statementsExecuted', async () => {
-  const db = createWrappedDatabase(HybridDuckDB.open(':memory:', {}))
-  try {
-    db.executeSync('CREATE TABLE t (id INTEGER, name VARCHAR)')
-    let caught: any = null
-    try {
-      await db.transaction(async (tx) => {
-        tx.executeSync("INSERT INTO t VALUES (1, 'a')")
-        tx.executeSync("INSERT INTO t VALUES (2, 'b')")
-        tx.executeSync("INSERT INTO t VALUES (3, 'c')")
-        throw new Error('intentional after 3 inserts')
-      })
-    } catch (e) {
-      caught = e
-    }
-    if (!caught) throw new Error('Expected transaction to throw')
-    console.debug(`statementsExecuted: ${caught.transaction?.statementsExecuted}`)
-    if (!caught.transaction || caught.transaction.statementsExecuted < 3) {
-      throw new Error(`Expected statementsExecuted >= 3, got ${caught.transaction?.statementsExecuted}`)
-    }
-  } finally {
-    db.close()
-  }
-})
-
-TestRegistry.registerTest('Transactions', 'Nested transaction throws (DuckDB has no SAVEPOINT)', async () => {
-  const db = createWrappedDatabase(HybridDuckDB.open(':memory:', {}))
-  try {
-    db.executeSync('CREATE TABLE t (id INTEGER, name VARCHAR)')
-    let threw = false
-    try {
-      await db.transaction(async (tx) => {
-        tx.executeSync("INSERT INTO t VALUES (1, 'alice')")
-        await tx.transaction(async (nested) => {
-          nested.executeSync("INSERT INTO t VALUES (2, 'bob')")
+      db.executeSync('CREATE TABLE t (id INTEGER)')
+      let caught: any = null
+      try {
+        await db.transaction(async (tx) => {
+          tx.executeSync('INVALID SQL SYNTAX HERE')
         })
-      })
-    } catch (e: any) {
-      threw = true
-      console.debug(`nested tx error: ${e.message}`)
-      if (!e.message.includes('Nested transactions are not supported')) {
-        throw new Error(`Expected nested transaction error, got: ${e.message}`, { cause: e })
+      } catch (e) {
+        caught = e
       }
+      if (!caught) throw new Error('Expected transaction to throw')
+      console.debug(
+        `auto-rollback error: ${caught.constructor.name}, transaction: ${JSON.stringify(caught.transaction)}`
+      )
+      if (!(caught instanceof DuckDBError))
+        throw new Error(`Expected DuckDBError, got ${caught.constructor.name}`)
+      if (!caught.transaction) throw new Error('Expected error.transaction to be set')
+      if (caught.transaction.rolledBack !== true)
+        throw new Error(`Expected rolledBack=true, got ${caught.transaction.rolledBack}`)
+      if (caught.transaction.depth !== 0)
+        throw new Error(`Expected depth=0, got ${caught.transaction.depth}`)
+    } finally {
+      db.close()
     }
-    if (!threw) throw new Error('Expected nested transaction to throw')
-    // outer transaction should have been rolled back
-    const result = db.executeSync('SELECT * FROM t')
-    if (result.rowCount !== 0) throw new Error(`Expected 0 rows after rollback, got ${result.rowCount}`)
-  } finally {
-    db.close()
   }
-})
+)
+
+TestRegistry.registerTest(
+  'Transactions',
+  'Transaction error context tracks statementsExecuted',
+  async () => {
+    const db = createWrappedDatabase(HybridDuckDB.open(':memory:', {}))
+    try {
+      db.executeSync('CREATE TABLE t (id INTEGER, name VARCHAR)')
+      let caught: any = null
+      try {
+        await db.transaction(async (tx) => {
+          tx.executeSync("INSERT INTO t VALUES (1, 'a')")
+          tx.executeSync("INSERT INTO t VALUES (2, 'b')")
+          tx.executeSync("INSERT INTO t VALUES (3, 'c')")
+          throw new Error('intentional after 3 inserts')
+        })
+      } catch (e) {
+        caught = e
+      }
+      if (!caught) throw new Error('Expected transaction to throw')
+      console.debug(`statementsExecuted: ${caught.transaction?.statementsExecuted}`)
+      if (!caught.transaction || caught.transaction.statementsExecuted < 3) {
+        throw new Error(
+          `Expected statementsExecuted >= 3, got ${caught.transaction?.statementsExecuted}`
+        )
+      }
+    } finally {
+      db.close()
+    }
+  }
+)
+
+TestRegistry.registerTest(
+  'Transactions',
+  'Nested transaction throws (DuckDB has no SAVEPOINT)',
+  async () => {
+    const db = createWrappedDatabase(HybridDuckDB.open(':memory:', {}))
+    try {
+      db.executeSync('CREATE TABLE t (id INTEGER, name VARCHAR)')
+      let threw = false
+      try {
+        await db.transaction(async (tx) => {
+          tx.executeSync("INSERT INTO t VALUES (1, 'alice')")
+          await tx.transaction(async (nested) => {
+            nested.executeSync("INSERT INTO t VALUES (2, 'bob')")
+          })
+        })
+      } catch (e: any) {
+        threw = true
+        console.debug(`nested tx error: ${e.message}`)
+        if (!e.message.includes('Nested transactions are not supported')) {
+          throw new Error(`Expected nested transaction error, got: ${e.message}`, { cause: e })
+        }
+      }
+      if (!threw) throw new Error('Expected nested transaction to throw')
+      // outer transaction should have been rolled back
+      const result = db.executeSync('SELECT * FROM t')
+      if (result.rowCount !== 0)
+        throw new Error(`Expected 0 rows after rollback, got ${result.rowCount}`)
+    } finally {
+      db.close()
+    }
+  }
+)
 
 // ── Batch Execution ──
 
@@ -135,7 +151,8 @@ TestRegistry.registerTest('Batch Execution', 'Batch execute — multiple inserts
       { query: "INSERT INTO t VALUES (3, 'c')" },
     ])
     console.debug(`batch rowsAffected: ${result.rowsAffected}`)
-    if (result.rowsAffected !== 3) throw new Error(`Expected rowsAffected=3, got ${result.rowsAffected}`)
+    if (result.rowsAffected !== 3)
+      throw new Error(`Expected rowsAffected=3, got ${result.rowsAffected}`)
     const sel = db.executeSync('SELECT * FROM t ORDER BY id')
     if (sel.rowCount !== 3) throw new Error(`Expected 3 rows, got ${sel.rowCount}`)
   } finally {
@@ -152,7 +169,8 @@ TestRegistry.registerTest('Batch Execution', 'Batch execute — parameterized co
       { query: 'INSERT INTO t VALUES (?, ?)', params: [2, 'y'] },
     ])
     console.debug(`param batch rowsAffected: ${result.rowsAffected}`)
-    if (result.rowsAffected !== 2) throw new Error(`Expected rowsAffected=2, got ${result.rowsAffected}`)
+    if (result.rowsAffected !== 2)
+      throw new Error(`Expected rowsAffected=2, got ${result.rowsAffected}`)
     const sel = db.executeSync('SELECT * FROM t ORDER BY id')
     const rows = sel.toRows()
     if (rows[0].name !== 'x') throw new Error(`Expected 'x', got ${rows[0].name}`)
@@ -190,31 +208,35 @@ TestRegistry.registerTest('Batch Execution', 'Batch execute async', async () => 
   const db = HybridDuckDB.open(':memory:', {})
   try {
     db.executeSync('CREATE TABLE t (id INTEGER, name VARCHAR)')
-    const result = await db.executeBatch([
-      { query: "INSERT INTO t VALUES (1, 'a')" },
-    ])
+    const result = await db.executeBatch([{ query: "INSERT INTO t VALUES (1, 'a')" }])
     console.debug(`async batch rowsAffected: ${result.rowsAffected}`)
-    if (result.rowsAffected !== 1) throw new Error(`Expected rowsAffected=1, got ${result.rowsAffected}`)
+    if (result.rowsAffected !== 1)
+      throw new Error(`Expected rowsAffected=1, got ${result.rowsAffected}`)
   } finally {
     db.close()
   }
 })
 
-TestRegistry.registerTest('Batch Execution', 'Batch execute — SELECT silently ignored', async () => {
-  const db = HybridDuckDB.open(':memory:', {})
-  try {
-    db.executeSync('CREATE TABLE t (id INTEGER, name VARCHAR)')
-    db.executeSync("INSERT INTO t VALUES (1, 'a')")
-    const result = db.executeBatchSync([
-      { query: 'SELECT * FROM t' },
-      { query: "INSERT INTO t VALUES (2, 'b')" },
-    ])
-    console.debug(`batch with SELECT rowsAffected: ${result.rowsAffected}`)
-    if (result.rowsAffected !== 1) throw new Error(`Expected rowsAffected=1, got ${result.rowsAffected}`)
-  } finally {
-    db.close()
+TestRegistry.registerTest(
+  'Batch Execution',
+  'Batch execute — SELECT silently ignored',
+  async () => {
+    const db = HybridDuckDB.open(':memory:', {})
+    try {
+      db.executeSync('CREATE TABLE t (id INTEGER, name VARCHAR)')
+      db.executeSync("INSERT INTO t VALUES (1, 'a')")
+      const result = db.executeBatchSync([
+        { query: 'SELECT * FROM t' },
+        { query: "INSERT INTO t VALUES (2, 'b')" },
+      ])
+      console.debug(`batch with SELECT rowsAffected: ${result.rowsAffected}`)
+      if (result.rowsAffected !== 1)
+        throw new Error(`Expected rowsAffected=1, got ${result.rowsAffected}`)
+    } finally {
+      db.close()
+    }
   }
-})
+)
 
 // ── Multi-Database ──
 
@@ -302,63 +324,80 @@ TestRegistry.registerTest('Multi-Database', 'Attach with readOnly option', async
 
 // ── Connection Management ──
 
-TestRegistry.registerTest('Connection Management', 'connect() creates independent connection', async () => {
-  const db = HybridDuckDB.open(':memory:', {})
-  try {
+TestRegistry.registerTest(
+  'Connection Management',
+  'connect() creates independent connection',
+  async () => {
+    const db = HybridDuckDB.open(':memory:', {})
+    try {
+      const conn = db.connect()
+      const result = conn.executeSync('SELECT 42 as val')
+      const rows = result.toRows()
+      if (rows[0].val !== 42) throw new Error(`Expected val=42, got ${rows[0].val}`)
+      const info = db.connections()
+      console.debug(`connections after connect: ${JSON.stringify(info)}`)
+      if (info.count !== 1) throw new Error(`Expected count=1, got ${info.count}`)
+      conn.close()
+      const info2 = db.connections()
+      console.debug(`connections after conn.close: ${JSON.stringify(info2)}`)
+      if (info2.count !== 0) throw new Error(`Expected count=0 after close, got ${info2.count}`)
+    } finally {
+      db.close()
+    }
+  }
+)
+
+TestRegistry.registerTest(
+  'Connection Management',
+  'close() throws with open connections',
+  async () => {
+    const db = HybridDuckDB.open(':memory:', {})
     const conn = db.connect()
-    const result = conn.executeSync('SELECT 42 as val')
-    const rows = result.toRows()
-    if (rows[0].val !== 42) throw new Error(`Expected val=42, got ${rows[0].val}`)
-    const info = db.connections()
-    console.debug(`connections after connect: ${JSON.stringify(info)}`)
-    if (info.count !== 1) throw new Error(`Expected count=1, got ${info.count}`)
+    let threw = false
+    try {
+      db.close()
+    } catch (e) {
+      threw = true
+      console.debug(`close with open conn threw: ${e}`)
+    }
+    if (!threw) throw new Error('Expected close() to throw with open connections')
     conn.close()
-    const info2 = db.connections()
-    console.debug(`connections after conn.close: ${JSON.stringify(info2)}`)
-    if (info2.count !== 0) throw new Error(`Expected count=0 after close, got ${info2.count}`)
-  } finally {
     db.close()
   }
-})
+)
 
-TestRegistry.registerTest('Connection Management', 'close() throws with open connections', async () => {
-  const db = HybridDuckDB.open(':memory:', {})
-  const conn = db.connect()
-  let threw = false
-  try {
-    db.close()
-  } catch (e) {
-    threw = true
-    console.debug(`close with open conn threw: ${e}`)
+TestRegistry.registerTest(
+  'Connection Management',
+  'close({ force: true }) succeeds despite open connections',
+  async () => {
+    const db = HybridDuckDB.open(':memory:', {})
+    db.connect()
+    db.connect()
+    db.close({ force: true })
+    console.debug(`after force close isOpen: ${db.isOpen}`)
+    if (db.isOpen) throw new Error('Expected isOpen=false after force close')
   }
-  if (!threw) throw new Error('Expected close() to throw with open connections')
-  conn.close()
-  db.close()
-})
+)
 
-TestRegistry.registerTest('Connection Management', 'close({ force: true }) succeeds despite open connections', async () => {
-  const db = HybridDuckDB.open(':memory:', {})
-  db.connect()
-  db.connect()
-  db.close({ force: true })
-  console.debug(`after force close isOpen: ${db.isOpen}`)
-  if (db.isOpen) throw new Error('Expected isOpen=false after force close')
-})
-
-TestRegistry.registerTest('Connection Management', 'closeConnections() kills all connections', async () => {
-  const db = HybridDuckDB.open(':memory:', {})
-  try {
-    db.connect()
-    db.connect()
-    db.connect()
-    const before = db.connections()
-    console.debug(`connections before closeAll: ${before.count}`)
-    if (before.count !== 3) throw new Error(`Expected 3 connections, got ${before.count}`)
-    db.closeConnections()
-    const after = db.connections()
-    console.debug(`connections after closeAll: ${after.count}`)
-    if (after.count !== 0) throw new Error(`Expected 0 connections after closeAll, got ${after.count}`)
-  } finally {
-    db.close()
+TestRegistry.registerTest(
+  'Connection Management',
+  'closeConnections() kills all connections',
+  async () => {
+    const db = HybridDuckDB.open(':memory:', {})
+    try {
+      db.connect()
+      db.connect()
+      db.connect()
+      const before = db.connections()
+      console.debug(`connections before closeAll: ${before.count}`)
+      if (before.count !== 3) throw new Error(`Expected 3 connections, got ${before.count}`)
+      db.closeConnections()
+      const after = db.connections()
+      console.debug(`connections after closeAll: ${after.count}`)
+      if (after.count !== 0)
+        throw new Error(`Expected 0 connections after closeAll, got ${after.count}`)
+    } finally {
+      db.close()
+    }
   }
-})
+)

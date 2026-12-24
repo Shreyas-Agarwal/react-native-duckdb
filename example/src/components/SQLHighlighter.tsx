@@ -14,19 +14,102 @@ interface Token {
 }
 
 const SQL_KEYWORDS = new Set([
-  'SELECT', 'FROM', 'WHERE', 'INSERT', 'UPDATE', 'DELETE', 'CREATE', 'DROP',
-  'ALTER', 'JOIN', 'ON', 'AS', 'AND', 'OR', 'NOT', 'IN', 'LIKE', 'ORDER',
-  'BY', 'GROUP', 'HAVING', 'LIMIT', 'OFFSET', 'UNION', 'WITH', 'DISTINCT',
-  'CASE', 'WHEN', 'THEN', 'ELSE', 'END', 'IS', 'NULL', 'TRUE', 'FALSE',
-  'BETWEEN', 'EXISTS', 'SET', 'VALUES', 'INTO', 'TABLE', 'INDEX', 'VIEW',
-  'PRIMARY', 'KEY', 'FOREIGN', 'REFERENCES', 'CONSTRAINT', 'DEFAULT',
-  'CHECK', 'UNIQUE', 'CASCADE', 'LOAD', 'INSTALL', 'DESCRIBE', 'EXPLAIN',
-  'COPY', 'EXPORT', 'IMPORT', 'BEGIN', 'COMMIT', 'ROLLBACK', 'GRANT',
-  'REVOKE', 'PRAGMA', 'ATTACH', 'DETACH', 'LEFT', 'RIGHT', 'INNER',
-  'OUTER', 'CROSS', 'NATURAL', 'FULL', 'ASC', 'DESC', 'ALL', 'ANY',
-  'SOME', 'TOP', 'RECURSIVE', 'IF', 'REPLACE', 'TEMPORARY', 'TEMP',
-  'TYPE', 'USING', 'OVER', 'PARTITION', 'ROWS', 'RANGE', 'PRECEDING',
-  'FOLLOWING', 'UNBOUNDED', 'CURRENT', 'ROW',
+  'SELECT',
+  'FROM',
+  'WHERE',
+  'INSERT',
+  'UPDATE',
+  'DELETE',
+  'CREATE',
+  'DROP',
+  'ALTER',
+  'JOIN',
+  'ON',
+  'AS',
+  'AND',
+  'OR',
+  'NOT',
+  'IN',
+  'LIKE',
+  'ORDER',
+  'BY',
+  'GROUP',
+  'HAVING',
+  'LIMIT',
+  'OFFSET',
+  'UNION',
+  'WITH',
+  'DISTINCT',
+  'CASE',
+  'WHEN',
+  'THEN',
+  'ELSE',
+  'END',
+  'IS',
+  'NULL',
+  'TRUE',
+  'FALSE',
+  'BETWEEN',
+  'EXISTS',
+  'SET',
+  'VALUES',
+  'INTO',
+  'TABLE',
+  'INDEX',
+  'VIEW',
+  'PRIMARY',
+  'KEY',
+  'FOREIGN',
+  'REFERENCES',
+  'CONSTRAINT',
+  'DEFAULT',
+  'CHECK',
+  'UNIQUE',
+  'CASCADE',
+  'LOAD',
+  'INSTALL',
+  'DESCRIBE',
+  'EXPLAIN',
+  'COPY',
+  'EXPORT',
+  'IMPORT',
+  'BEGIN',
+  'COMMIT',
+  'ROLLBACK',
+  'GRANT',
+  'REVOKE',
+  'PRAGMA',
+  'ATTACH',
+  'DETACH',
+  'LEFT',
+  'RIGHT',
+  'INNER',
+  'OUTER',
+  'CROSS',
+  'NATURAL',
+  'FULL',
+  'ASC',
+  'DESC',
+  'ALL',
+  'ANY',
+  'SOME',
+  'TOP',
+  'RECURSIVE',
+  'IF',
+  'REPLACE',
+  'TEMPORARY',
+  'TEMP',
+  'TYPE',
+  'USING',
+  'OVER',
+  'PARTITION',
+  'ROWS',
+  'RANGE',
+  'PRECEDING',
+  'FOLLOWING',
+  'UNBOUNDED',
+  'CURRENT',
+  'ROW',
 ])
 
 const OPERATOR_CHARS = new Set(['=', '<', '>', '+', '-', '*', '/', '|', '!'])
@@ -58,8 +141,14 @@ function tokenize(sql: string): Token[] {
     if (sql[i] === "'") {
       let j = i + 1
       while (j < sql.length) {
-        if (sql[j] === "'" && sql[j + 1] === "'") { j += 2; continue }
-        if (sql[j] === "'") { j++; break }
+        if (sql[j] === "'" && sql[j + 1] === "'") {
+          j += 2
+          continue
+        }
+        if (sql[j] === "'") {
+          j++
+          break
+        }
         j++
       }
       tokens.push({ type: 'string', value: sql.slice(i, j) })
@@ -107,7 +196,13 @@ function tokenize(sql: string): Token[] {
 
     // Whitespace and other characters
     let j = i
-    while (j < sql.length && !/[a-zA-Z_\d'"=<>+\-*/|!.]/.test(sql[j]) && sql[j] !== '-' && sql[j] !== '/') j++
+    while (
+      j < sql.length &&
+      !/[a-zA-Z_\d'"=<>+\-*/|!.]/.test(sql[j]) &&
+      sql[j] !== '-' &&
+      sql[j] !== '/'
+    )
+      j++
     if (j === i) j++
     tokens.push({ type: 'text', value: sql.slice(i, j) })
     i = j

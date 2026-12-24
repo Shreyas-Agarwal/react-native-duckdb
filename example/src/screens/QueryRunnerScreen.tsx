@@ -53,8 +53,6 @@ const EXAMPLE_QUERIES = [
   },
 ]
 
-
-
 interface QueryResult {
   columns: string[]
   rows: any[][]
@@ -110,7 +108,7 @@ export function QueryRunnerScreen({ navigation, route }: Props) {
 
     const start = Date.now()
     try {
-      const statements = sql.split(';').filter(s => s.trim())
+      const statements = sql.split(';').filter((s) => s.trim())
       let lastResult: Awaited<ReturnType<typeof dbRef.current.execute>> | null = null
 
       for (const stmt of statements) {
@@ -124,20 +122,24 @@ export function QueryRunnerScreen({ navigation, route }: Props) {
         const rowObjects = lastResult.toRows()
         const totalRows = rowObjects.length
 
-        const rows = rowObjects.map(row =>
-          columnNames.map(col => (row as Record<string, unknown>)[col]),
+        const rows = rowObjects.map((row) =>
+          columnNames.map((col) => (row as Record<string, unknown>)[col])
         )
 
         setResult({ columns: columnNames, rows, totalRows, executionTimeMs: elapsed })
 
         if (storeDbRef.current) {
-          try { saveToHistory(storeDbRef.current, sql, elapsed, totalRows) } catch {}
+          try {
+            saveToHistory(storeDbRef.current, sql, elapsed, totalRows)
+          } catch {}
         }
       } else {
         const elapsed2 = Date.now() - start
         setResult({ columns: [], rows: [], totalRows: 0, executionTimeMs: elapsed2 })
         if (storeDbRef.current) {
-          try { saveToHistory(storeDbRef.current, sql, elapsed2, 0) } catch {}
+          try {
+            saveToHistory(storeDbRef.current, sql, elapsed2, 0)
+          } catch {}
         }
       }
     } catch (e: any) {
@@ -145,7 +147,9 @@ export function QueryRunnerScreen({ navigation, route }: Props) {
       const msg = e?.message || String(e)
       setError(msg)
       if (storeDbRef.current) {
-        try { saveToHistory(storeDbRef.current, sql, elapsed, 0, msg) } catch {}
+        try {
+          saveToHistory(storeDbRef.current, sql, elapsed, 0, msg)
+        } catch {}
       }
     } finally {
       setExecuting(false)
@@ -165,35 +169,64 @@ export function QueryRunnerScreen({ navigation, route }: Props) {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
-      <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.border, paddingTop: insets.top + 12 }]}>
+      <View
+        style={[
+          styles.header,
+          {
+            backgroundColor: colors.surface,
+            borderBottomColor: colors.border,
+            paddingTop: insets.top + 12,
+          },
+        ]}
+      >
         <Text style={[styles.headerTitle, { color: colors.text }]}>Query Runner</Text>
         <View style={styles.headerActions}>
           <TouchableOpacity
             style={styles.headerButton}
-            onPress={() => navigation.navigate('QueryHistory')}>
+            onPress={() => navigation.navigate('QueryHistory')}
+          >
             <MaterialCommunityIcons name="history" size={22} color={colors.textSecondary} />
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.headerButton}
-            onPress={() => { loadSavedQueries(); setShowSaved(!showSaved) }}>
-            <MaterialCommunityIcons name="bookmark-outline" size={22} color={colors.textSecondary} />
+            onPress={() => {
+              loadSavedQueries()
+              setShowSaved(!showSaved)
+            }}
+          >
+            <MaterialCommunityIcons
+              name="bookmark-outline"
+              size={22}
+              color={colors.textSecondary}
+            />
           </TouchableOpacity>
         </View>
       </View>
 
       {/* Saved queries dropdown */}
       {showSaved && (
-        <View style={[styles.dropdown, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View
+          style={[styles.dropdown, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        >
           {savedQueries.length === 0 ? (
-            <Text style={[styles.dropdownEmpty, { color: colors.textSecondary }]}>No saved queries</Text>
+            <Text style={[styles.dropdownEmpty, { color: colors.textSecondary }]}>
+              No saved queries
+            </Text>
           ) : (
-            savedQueries.map(q => (
+            savedQueries.map((q) => (
               <TouchableOpacity
                 key={q.id}
                 style={[styles.dropdownItem, { borderBottomColor: colors.border }]}
-                onPress={() => { setSql(q.sql); setShowSaved(false) }}>
+                onPress={() => {
+                  setSql(q.sql)
+                  setShowSaved(false)
+                }}
+              >
                 <Text style={[styles.dropdownLabel, { color: colors.text }]}>{q.name}</Text>
-                <Text style={[styles.dropdownSql, { color: colors.textSecondary }]} numberOfLines={1}>
+                <Text
+                  style={[styles.dropdownSql, { color: colors.textSecondary }]}
+                  numberOfLines={1}
+                >
                   {q.sql}
                 </Text>
               </TouchableOpacity>
@@ -202,9 +235,18 @@ export function QueryRunnerScreen({ navigation, route }: Props) {
         </View>
       )}
 
-      <KeyboardAwareScrollView bottomOffset={50} style={styles.body} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScrollView
+        bottomOffset={50}
+        style={styles.body}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* SQL Editor */}
-        <View style={[styles.editorContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View
+          style={[
+            styles.editorContainer,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
           <Text style={[styles.promptChar, { color: brand.yellow }]}>D</Text>
           <View style={styles.editorWrapper}>
             <TextInput
@@ -234,7 +276,8 @@ export function QueryRunnerScreen({ navigation, route }: Props) {
         <View style={styles.actionBar}>
           <TouchableOpacity
             style={[styles.examplesButton, { borderColor: colors.border }]}
-            onPress={() => setShowExamples(!showExamples)}>
+            onPress={() => setShowExamples(!showExamples)}
+          >
             <MaterialCommunityIcons name="code-braces" size={16} color={colors.textSecondary} />
             <Text style={[styles.examplesText, { color: colors.textSecondary }]}>Examples</Text>
             <MaterialCommunityIcons
@@ -246,12 +289,20 @@ export function QueryRunnerScreen({ navigation, route }: Props) {
 
           <View style={styles.actionRight}>
             <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
-              <MaterialCommunityIcons name="bookmark-plus-outline" size={20} color={colors.textSecondary} />
+              <MaterialCommunityIcons
+                name="bookmark-plus-outline"
+                size={20}
+                color={colors.textSecondary}
+              />
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.runButton, { backgroundColor: brand.yellow, opacity: executing ? 0.6 : 1 }]}
+              style={[
+                styles.runButton,
+                { backgroundColor: brand.yellow, opacity: executing ? 0.6 : 1 },
+              ]}
               onPress={executeQuery}
-              disabled={executing || !sql.trim()}>
+              disabled={executing || !sql.trim()}
+            >
               {executing ? (
                 <ActivityIndicator size="small" color="#000" />
               ) : (
@@ -266,14 +317,32 @@ export function QueryRunnerScreen({ navigation, route }: Props) {
 
         {/* Examples dropdown */}
         {showExamples && (
-          <View style={[styles.examplesDropdown, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View
+            style={[
+              styles.examplesDropdown,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
             {EXAMPLE_QUERIES.map((eq, i) => (
               <TouchableOpacity
                 key={i}
-                style={[styles.exampleItem, i < EXAMPLE_QUERIES.length - 1 && { borderBottomColor: colors.border, borderBottomWidth: 1 }]}
-                onPress={() => { setSql(eq.sql); setShowExamples(false) }}>
+                style={[
+                  styles.exampleItem,
+                  i < EXAMPLE_QUERIES.length - 1 && {
+                    borderBottomColor: colors.border,
+                    borderBottomWidth: 1,
+                  },
+                ]}
+                onPress={() => {
+                  setSql(eq.sql)
+                  setShowExamples(false)
+                }}
+              >
                 <Text style={[styles.exampleLabel, { color: brand.purple }]}>{eq.label}</Text>
-                <Text style={[styles.exampleSql, { color: colors.textSecondary }]} numberOfLines={1}>
+                <Text
+                  style={[styles.exampleSql, { color: colors.textSecondary }]}
+                  numberOfLines={1}
+                >
                   {eq.sql}
                 </Text>
               </TouchableOpacity>
@@ -294,7 +363,15 @@ export function QueryRunnerScreen({ navigation, route }: Props) {
 
         {/* Error card */}
         {error && (
-          <View style={[styles.errorCard, { backgroundColor: isDark ? '#3D1518' : '#FEE2E2', borderColor: isDark ? '#6B2126' : '#FECACA' }]}>
+          <View
+            style={[
+              styles.errorCard,
+              {
+                backgroundColor: isDark ? '#3D1518' : '#FEE2E2',
+                borderColor: isDark ? '#6B2126' : '#FECACA',
+              },
+            ]}
+          >
             <MaterialCommunityIcons name="alert-circle" size={16} color={colors.error} />
             <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
           </View>
@@ -305,16 +382,34 @@ export function QueryRunnerScreen({ navigation, route }: Props) {
           <View style={styles.resultArea}>
             <View style={styles.viewToggle}>
               <TouchableOpacity
-                style={[styles.toggleButton, viewMode === 'table' && { backgroundColor: colors.surfaceAlt }]}
-                onPress={() => setViewMode('table')}>
-                <Text style={[styles.toggleText, { color: viewMode === 'table' ? colors.text : colors.textSecondary }]}>
+                style={[
+                  styles.toggleButton,
+                  viewMode === 'table' && { backgroundColor: colors.surfaceAlt },
+                ]}
+                onPress={() => setViewMode('table')}
+              >
+                <Text
+                  style={[
+                    styles.toggleText,
+                    { color: viewMode === 'table' ? colors.text : colors.textSecondary },
+                  ]}
+                >
                   Table
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.toggleButton, viewMode === 'json' && { backgroundColor: colors.surfaceAlt }]}
-                onPress={() => setViewMode('json')}>
-                <Text style={[styles.toggleText, { color: viewMode === 'json' ? colors.text : colors.textSecondary }]}>
+                style={[
+                  styles.toggleButton,
+                  viewMode === 'json' && { backgroundColor: colors.surfaceAlt },
+                ]}
+                onPress={() => setViewMode('json')}
+              >
+                <Text
+                  style={[
+                    styles.toggleText,
+                    { color: viewMode === 'json' ? colors.text : colors.textSecondary },
+                  ]}
+                >
                   JSON
                 </Text>
               </TouchableOpacity>
@@ -328,15 +423,19 @@ export function QueryRunnerScreen({ navigation, route }: Props) {
               />
             ) : (
               <ScrollView
-                style={[styles.jsonView, { backgroundColor: colors.surface, borderColor: colors.border }]}
-                nestedScrollEnabled>
+                style={[
+                  styles.jsonView,
+                  { backgroundColor: colors.surface, borderColor: colors.border },
+                ]}
+                nestedScrollEnabled
+              >
                 <Text style={[styles.jsonText, { color: colors.text }]}>
                   {JSON.stringify(
-                    result.rows.map(row =>
-                      Object.fromEntries(result.columns.map((col, i) => [col, row[i]])),
+                    result.rows.map((row) =>
+                      Object.fromEntries(result.columns.map((col, i) => [col, row[i]]))
                     ),
                     null,
-                    2,
+                    2
                   )}
                 </Text>
               </ScrollView>
@@ -346,7 +445,12 @@ export function QueryRunnerScreen({ navigation, route }: Props) {
 
         {/* Empty result */}
         {result && !error && result.columns.length === 0 && (
-          <View style={[styles.emptyResult, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View
+            style={[
+              styles.emptyResult,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
             <MaterialCommunityIcons name="check-circle-outline" size={24} color={brand.green} />
             <Text style={[styles.emptyText, { color: colors.text }]}>
               Query executed successfully

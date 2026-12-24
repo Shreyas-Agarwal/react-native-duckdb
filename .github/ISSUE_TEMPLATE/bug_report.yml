@@ -1,6 +1,6 @@
 name: Bug report
 description: Something in the library does not work as documented.
-labels: ["type: bug"]
+labels: ['type: bug']
 body:
   - type: markdown
     attributes:

@@ -39,22 +39,42 @@ function SkeletonCard({ colors }: { colors: any }) {
       Animated.sequence([
         Animated.timing(opacity, { toValue: 0.7, duration: 800, useNativeDriver: true }),
         Animated.timing(opacity, { toValue: 0.3, duration: 800, useNativeDriver: true }),
-      ]),
+      ])
     )
     anim.start()
     return () => anim.stop()
   }, [opacity])
 
   return (
-    <Animated.View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, opacity }]}>
+    <Animated.View
+      style={[
+        styles.card,
+        { backgroundColor: colors.surface, borderColor: colors.border, opacity },
+      ]}
+    >
       <View style={styles.cardHeader}>
         <View style={[styles.skeletonCircle, { backgroundColor: colors.surfaceAlt }]} />
         <View style={{ flex: 1, gap: 6 }}>
-          <View style={[styles.skeletonBar, { width: '60%', height: 14, backgroundColor: colors.surfaceAlt }]} />
-          <View style={[styles.skeletonBar, { width: '90%', height: 10, backgroundColor: colors.surfaceAlt }]} />
+          <View
+            style={[
+              styles.skeletonBar,
+              { width: '60%', height: 14, backgroundColor: colors.surfaceAlt },
+            ]}
+          />
+          <View
+            style={[
+              styles.skeletonBar,
+              { width: '90%', height: 10, backgroundColor: colors.surfaceAlt },
+            ]}
+          />
         </View>
       </View>
-      <View style={[styles.skeletonBar, { width: '40%', height: 10, backgroundColor: colors.surfaceAlt, marginTop: 8 }]} />
+      <View
+        style={[
+          styles.skeletonBar,
+          { width: '40%', height: 10, backgroundColor: colors.surfaceAlt, marginTop: 8 },
+        ]}
+      />
     </Animated.View>
   )
 }
@@ -65,32 +85,43 @@ export function DatasetExplorerScreen() {
   const navigation = useNavigation<NavProp>()
   const [search, setSearch] = useState('')
   const [activeTab, setActiveTab] = useState<TabType>('Trending')
-  const [selectedFormat, setSelectedFormat] = useState<typeof FORMAT_CATEGORIES[number]>('All')
+  const [selectedFormat, setSelectedFormat] = useState<(typeof FORMAT_CATEGORIES)[number]>('All')
   const [loading, setLoading] = useState(!httpfsLoaded)
   const [httpfsError, setHttpfsError] = useState<string | null>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [debouncedSearch, setDebouncedSearch] = useState('')
 
   const [trendingByFormat, setTrendingByFormat] = useState<Record<DatasetFormat, Dataset[]>>({
-    parquet: [], csv: [], json: [],
+    parquet: [],
+    csv: [],
+    json: [],
   })
   const [trendingLoading, setTrendingLoading] = useState(true)
   const [hasMoreByFormat, setHasMoreByFormat] = useState<Record<DatasetFormat, boolean>>({
-    parquet: false, csv: false, json: false,
+    parquet: false,
+    csv: false,
+    json: false,
   })
   const [offsetByFormat, setOffsetByFormat] = useState<Record<DatasetFormat, number>>({
-    parquet: 0, csv: 0, json: 0,
+    parquet: 0,
+    csv: 0,
+    json: 0,
   })
   const [loadingMore, setLoadingMore] = useState(false)
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current)
     debounceRef.current = setTimeout(() => setDebouncedSearch(search), 300)
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current) }
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current)
+    }
   }, [search])
 
   const loadHttpfs = useCallback(async () => {
-    if (httpfsLoaded) { setLoading(false); return }
+    if (httpfsLoaded) {
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setHttpfsError(null)
     try {
@@ -110,7 +141,9 @@ export function DatasetExplorerScreen() {
     }
   }, [])
 
-  useEffect(() => { void loadHttpfs() }, [loadHttpfs])
+  useEffect(() => {
+    void loadHttpfs()
+  }, [loadHttpfs])
 
   // Fetch trending datasets on mount
   useEffect(() => {
@@ -126,18 +159,28 @@ export function DatasetExplorerScreen() {
         if (cancelled) return
         setTrendingByFormat({ parquet: pq.datasets, csv: csv.datasets, json: js.datasets })
         setHasMoreByFormat({ parquet: pq.hasMore, csv: csv.hasMore, json: js.hasMore })
-        setOffsetByFormat({ parquet: pq.datasets.length, csv: csv.datasets.length, json: js.datasets.length })
+        setOffsetByFormat({
+          parquet: pq.datasets.length,
+          csv: csv.datasets.length,
+          json: js.datasets.length,
+        })
       } catch {
         // Silent fallback — trending stays empty, curated shows
       } finally {
         if (!cancelled) setTrendingLoading(false)
       }
     })()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   const hasTrendingData = useMemo(() => {
-    return trendingByFormat.parquet.length > 0 || trendingByFormat.csv.length > 0 || trendingByFormat.json.length > 0
+    return (
+      trendingByFormat.parquet.length > 0 ||
+      trendingByFormat.csv.length > 0 ||
+      trendingByFormat.json.length > 0
+    )
   }, [trendingByFormat])
 
   // If API failed (no trending data after load), auto-switch to curated
@@ -153,24 +196,28 @@ export function DatasetExplorerScreen() {
   }, [debouncedSearch])
 
   const filteredData = useMemo(() => {
-    const allTrending = selectedFormat === 'All'
-      ? [...trendingByFormat.parquet, ...trendingByFormat.csv, ...trendingByFormat.json]
-          .sort((a, b) => (b.trendingScore ?? 0) - (a.trendingScore ?? 0))
-      : trendingByFormat[selectedFormat.toLowerCase() as DatasetFormat] ?? []
+    const allTrending =
+      selectedFormat === 'All'
+        ? [...trendingByFormat.parquet, ...trendingByFormat.csv, ...trendingByFormat.json].sort(
+            (a, b) => (b.trendingScore ?? 0) - (a.trendingScore ?? 0)
+          )
+        : (trendingByFormat[selectedFormat.toLowerCase() as DatasetFormat] ?? [])
 
-    const allCurated = selectedFormat === 'All'
-      ? CURATED_DATASETS
-      : CURATED_DATASETS.filter(d => d.format === selectedFormat.toLowerCase())
+    const allCurated =
+      selectedFormat === 'All'
+        ? CURATED_DATASETS
+        : CURATED_DATASETS.filter((d) => d.format === selectedFormat.toLowerCase())
 
     const source = activeTab === 'Trending' ? allTrending : allCurated
 
     if (!debouncedSearch.trim() || isCustomPath) return source
     const q = debouncedSearch.toLowerCase()
-    return source.filter(d =>
-      d.name.toLowerCase().includes(q) ||
-      d.description.toLowerCase().includes(q) ||
-      (d.author?.toLowerCase().includes(q) ?? false) ||
-      d.repo.toLowerCase().includes(q),
+    return source.filter(
+      (d) =>
+        d.name.toLowerCase().includes(q) ||
+        d.description.toLowerCase().includes(q) ||
+        (d.author?.toLowerCase().includes(q) ?? false) ||
+        d.repo.toLowerCase().includes(q)
     )
   }, [activeTab, selectedFormat, trendingByFormat, debouncedSearch, isCustomPath])
 
@@ -189,16 +236,19 @@ export function DatasetExplorerScreen() {
       if (selectedFormat === 'All') {
         const formats: DatasetFormat[] = ['parquet', 'csv', 'json']
         const results = await Promise.all(
-          formats.map(fmt =>
+          formats.map((fmt) =>
             hasMoreByFormat[fmt]
-              ? fetchTrendingDatasets(fmt, offsetByFormat[fmt]).catch(() => ({ datasets: [], hasMore: false }))
-              : Promise.resolve({ datasets: [] as Dataset[], hasMore: false }),
-          ),
+              ? fetchTrendingDatasets(fmt, offsetByFormat[fmt]).catch(() => ({
+                  datasets: [],
+                  hasMore: false,
+                }))
+              : Promise.resolve({ datasets: [] as Dataset[], hasMore: false })
+          )
         )
-        setTrendingByFormat(prev => {
+        setTrendingByFormat((prev) => {
           const dedup = (existing: Dataset[], incoming: Dataset[]) => {
-            const ids = new Set(existing.map(d => d.id))
-            return [...existing, ...incoming.filter(d => !ids.has(d.id))]
+            const ids = new Set(existing.map((d) => d.id))
+            return [...existing, ...incoming.filter((d) => !ids.has(d.id))]
           }
           return {
             parquet: dedup(prev.parquet, results[0].datasets),
@@ -211,7 +261,7 @@ export function DatasetExplorerScreen() {
           csv: results[1].hasMore,
           json: results[2].hasMore,
         })
-        setOffsetByFormat(prev => ({
+        setOffsetByFormat((prev) => ({
           parquet: prev.parquet + results[0].datasets.length,
           csv: prev.csv + results[1].datasets.length,
           json: prev.json + results[2].datasets.length,
@@ -219,12 +269,15 @@ export function DatasetExplorerScreen() {
       } else {
         const fmt = selectedFormat.toLowerCase() as DatasetFormat
         const result = await fetchTrendingDatasets(fmt, offsetByFormat[fmt])
-        setTrendingByFormat(prev => {
-          const ids = new Set(prev[fmt].map(d => d.id))
-          return { ...prev, [fmt]: [...prev[fmt], ...result.datasets.filter(d => !ids.has(d.id))] }
+        setTrendingByFormat((prev) => {
+          const ids = new Set(prev[fmt].map((d) => d.id))
+          return {
+            ...prev,
+            [fmt]: [...prev[fmt], ...result.datasets.filter((d) => !ids.has(d.id))],
+          }
         })
-        setHasMoreByFormat(prev => ({ ...prev, [fmt]: result.hasMore }))
-        setOffsetByFormat(prev => ({ ...prev, [fmt]: prev[fmt] + result.datasets.length }))
+        setHasMoreByFormat((prev) => ({ ...prev, [fmt]: result.hasMore }))
+        setOffsetByFormat((prev) => ({ ...prev, [fmt]: prev[fmt] + result.datasets.length }))
       }
     } catch {
       // Silent fail on load more
@@ -233,14 +286,21 @@ export function DatasetExplorerScreen() {
     }
   }, [selectedFormat, hasMoreByFormat, offsetByFormat, loadingMore])
 
-  const navigateToDataset = useCallback((dataset: Dataset) => {
-    navigation.navigate('DatasetDetail', { dataset })
-  }, [navigation])
+  const navigateToDataset = useCallback(
+    (dataset: Dataset) => {
+      navigation.navigate('DatasetDetail', { dataset })
+    },
+    [navigation]
+  )
 
   const openCustomPath = useCallback(() => {
     const trimmed = debouncedSearch.trim()
     const path = trimmed.startsWith('hf://') ? trimmed : `hf://datasets/${trimmed}`
-    const fmt = path.endsWith('.csv') ? 'csv' as const : path.endsWith('.json') || path.endsWith('.jsonl') ? 'json' as const : 'parquet' as const
+    const fmt = path.endsWith('.csv')
+      ? ('csv' as const)
+      : path.endsWith('.json') || path.endsWith('.jsonl')
+        ? ('json' as const)
+        : ('parquet' as const)
     const custom: Dataset = {
       id: 'custom',
       name: 'Custom Dataset',
@@ -259,92 +319,137 @@ export function DatasetExplorerScreen() {
     navigation.navigate('DatasetDetail', { dataset: custom })
   }, [debouncedSearch, navigation])
 
-  const renderFormatChip = useCallback((cat: typeof FORMAT_CATEGORIES[number]) => {
-    const isSelected = cat === selectedFormat
-    const formatKey = cat.toLowerCase() as DatasetFormat
-    const chipColor = cat === 'All'
-      ? { bg: brand.yellow, text: '#1F2328' }
-      : FORMAT_COLORS[formatKey]
-        ? { bg: FORMAT_COLORS[formatKey].bg.replace('33', ''), text: FORMAT_COLORS[formatKey].text }
-        : { bg: brand.yellow, text: '#1F2328' }
+  const renderFormatChip = useCallback(
+    (cat: (typeof FORMAT_CATEGORIES)[number]) => {
+      const isSelected = cat === selectedFormat
+      const formatKey = cat.toLowerCase() as DatasetFormat
+      const chipColor =
+        cat === 'All'
+          ? { bg: brand.yellow, text: '#1F2328' }
+          : FORMAT_COLORS[formatKey]
+            ? {
+                bg: FORMAT_COLORS[formatKey].bg.replace('33', ''),
+                text: FORMAT_COLORS[formatKey].text,
+              }
+            : { bg: brand.yellow, text: '#1F2328' }
 
-    return (
-      <TouchableOpacity
-        key={cat}
-        style={[
-          styles.chip,
-          {
-            backgroundColor: isSelected ? (cat === 'All' ? (isDark ? brand.yellow : '#FFF9C4') : FORMAT_COLORS[formatKey]?.bg ?? colors.surface) : colors.surface,
-            borderColor: isSelected ? (cat === 'All' ? brand.yellow : chipColor.text) : colors.border,
-          },
-        ]}
-        onPress={() => setSelectedFormat(cat)}>
-        <Text style={[
-          styles.chipText,
-          { color: isSelected ? (cat === 'All' ? '#1F2328' : chipColor.text) : colors.textSecondary },
-        ]}>
-          {cat}
-        </Text>
-      </TouchableOpacity>
-    )
-  }, [selectedFormat, isDark, brand, colors])
+      return (
+        <TouchableOpacity
+          key={cat}
+          style={[
+            styles.chip,
+            {
+              backgroundColor: isSelected
+                ? cat === 'All'
+                  ? isDark
+                    ? brand.yellow
+                    : '#FFF9C4'
+                  : (FORMAT_COLORS[formatKey]?.bg ?? colors.surface)
+                : colors.surface,
+              borderColor: isSelected
+                ? cat === 'All'
+                  ? brand.yellow
+                  : chipColor.text
+                : colors.border,
+            },
+          ]}
+          onPress={() => setSelectedFormat(cat)}
+        >
+          <Text
+            style={[
+              styles.chipText,
+              {
+                color: isSelected
+                  ? cat === 'All'
+                    ? '#1F2328'
+                    : chipColor.text
+                  : colors.textSecondary,
+              },
+            ]}
+          >
+            {cat}
+          </Text>
+        </TouchableOpacity>
+      )
+    },
+    [selectedFormat, isDark, brand, colors]
+  )
 
-  const renderDataset: ListRenderItem<Dataset> = useCallback(({ item }) => {
-    const fmt = FORMAT_COLORS[item.format]
-    return (
-      <TouchableOpacity
-        style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
-        activeOpacity={0.7}
-        onPress={() => navigateToDataset(item)}>
-        <View style={styles.cardHeader}>
-          <MaterialCommunityIcons name={item.icon} size={24} color={colors.textSecondary} style={styles.cardIcon} />
-          <View style={styles.cardTitleArea}>
-            <Text style={[styles.cardName, { color: colors.text }]} numberOfLines={1}>
-              {item.name}
-            </Text>
-            {fmt && (
-              <View style={[styles.badge, { backgroundColor: fmt.bg }]}>
-                <Text style={[styles.badgeText, { color: fmt.text }]}>
-                  {item.format.toUpperCase()}
-                </Text>
-              </View>
-            )}
-          </View>
-        </View>
-        <Text style={[styles.cardDesc, { color: colors.textSecondary }]} numberOfLines={2}>
-          {item.description}
-        </Text>
-        {item.source === 'trending' ? (
-          <View style={styles.cardMeta}>
-            {item.author && (
-              <Text style={[styles.cardMetaText, { color: colors.textSecondary }]}>
-                by {item.author}
+  const renderDataset: ListRenderItem<Dataset> = useCallback(
+    ({ item }) => {
+      const fmt = FORMAT_COLORS[item.format]
+      return (
+        <TouchableOpacity
+          style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          activeOpacity={0.7}
+          onPress={() => navigateToDataset(item)}
+        >
+          <View style={styles.cardHeader}>
+            <MaterialCommunityIcons
+              name={item.icon}
+              size={24}
+              color={colors.textSecondary}
+              style={styles.cardIcon}
+            />
+            <View style={styles.cardTitleArea}>
+              <Text style={[styles.cardName, { color: colors.text }]} numberOfLines={1}>
+                {item.name}
               </Text>
-            )}
-            <View style={styles.metaIcons}>
-              <MaterialCommunityIcons name="heart" size={12} color={colors.textSecondary} />
-              <Text style={[styles.cardMetaText, { color: colors.textSecondary }]}> {item.likes ?? 0}</Text>
-              <Text style={[styles.cardMetaText, { color: colors.textSecondary }]}>{'  '}</Text>
-              <MaterialCommunityIcons name="download" size={12} color={colors.textSecondary} />
-              <Text style={[styles.cardMetaText, { color: colors.textSecondary }]}> {(item.downloads ?? 0).toLocaleString()}</Text>
+              {fmt && (
+                <View style={[styles.badge, { backgroundColor: fmt.bg }]}>
+                  <Text style={[styles.badgeText, { color: fmt.text }]}>
+                    {item.format.toUpperCase()}
+                  </Text>
+                </View>
+              )}
             </View>
           </View>
-        ) : (
-          <Text style={[styles.cardRows, { color: colors.textSecondary }]}>
-            {item.rowEstimate}
+          <Text style={[styles.cardDesc, { color: colors.textSecondary }]} numberOfLines={2}>
+            {item.description}
           </Text>
-        )}
-      </TouchableOpacity>
-    )
-  }, [colors, navigateToDataset])
+          {item.source === 'trending' ? (
+            <View style={styles.cardMeta}>
+              {item.author && (
+                <Text style={[styles.cardMetaText, { color: colors.textSecondary }]}>
+                  by {item.author}
+                </Text>
+              )}
+              <View style={styles.metaIcons}>
+                <MaterialCommunityIcons name="heart" size={12} color={colors.textSecondary} />
+                <Text style={[styles.cardMetaText, { color: colors.textSecondary }]}>
+                  {' '}
+                  {item.likes ?? 0}
+                </Text>
+                <Text style={[styles.cardMetaText, { color: colors.textSecondary }]}>{'  '}</Text>
+                <MaterialCommunityIcons name="download" size={12} color={colors.textSecondary} />
+                <Text style={[styles.cardMetaText, { color: colors.textSecondary }]}>
+                  {' '}
+                  {(item.downloads ?? 0).toLocaleString()}
+                </Text>
+              </View>
+            </View>
+          ) : (
+            <Text style={[styles.cardRows, { color: colors.textSecondary }]}>
+              {item.rowEstimate}
+            </Text>
+          )}
+        </TouchableOpacity>
+      )
+    },
+    [colors, navigateToDataset]
+  )
 
   const renderFooter = useCallback(() => {
     if (!hasMoreForCurrentFormat) return null
     return (
       <TouchableOpacity
-        style={[styles.loadMoreBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        style={[
+          styles.loadMoreBtn,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+        ]}
         onPress={loadMore}
-        disabled={loadingMore}>
+        disabled={loadingMore}
+      >
         {loadingMore ? (
           <ActivityIndicator size="small" color={brand.yellow} />
         ) : (
@@ -358,7 +463,9 @@ export function DatasetExplorerScreen() {
     if (activeTab === 'Trending' && trendingLoading) {
       return (
         <View style={styles.skeletonContainer}>
-          {[0, 1, 2, 3].map(i => <SkeletonCard key={i} colors={colors} />)}
+          {[0, 1, 2, 3].map((i) => (
+            <SkeletonCard key={i} colors={colors} />
+          ))}
         </View>
       )
     }
@@ -367,7 +474,8 @@ export function DatasetExplorerScreen() {
     return (
       <View style={styles.empty}>
         <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-          No {tabLabel}{formatLabel} datasets found
+          No {tabLabel}
+          {formatLabel} datasets found
         </Text>
         <Text style={[styles.emptyHint, { color: colors.textSecondary }]}>
           Try entering an hf:// path for a custom dataset
@@ -394,7 +502,8 @@ export function DatasetExplorerScreen() {
         <Text style={[styles.errorMsg, { color: colors.textSecondary }]}>{httpfsError}</Text>
         <TouchableOpacity
           style={[styles.retryBtn, { backgroundColor: brand.yellow }]}
-          onPress={loadHttpfs}>
+          onPress={loadHttpfs}
+        >
           <Text style={styles.retryText}>Retry</Text>
         </TouchableOpacity>
       </View>
@@ -410,7 +519,9 @@ export function DatasetExplorerScreen() {
         </Text>
       </View>
 
-      <View style={[styles.searchRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View
+        style={[styles.searchRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
+      >
         <TextInput
           style={[styles.searchInput, { color: colors.text }]}
           placeholder="Search datasets or enter hf:// path..."
@@ -424,22 +535,27 @@ export function DatasetExplorerScreen() {
 
       {/* Segmented Control — hidden when API failed */}
       {(hasTrendingData || trendingLoading) && (
-        <View style={[styles.segmentContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          {(['Trending', 'Curated'] as TabType[]).map(tab => {
+        <View
+          style={[
+            styles.segmentContainer,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          {(['Trending', 'Curated'] as TabType[]).map((tab) => {
             const isActive = tab === activeTab
             return (
               <TouchableOpacity
                 key={tab}
-                style={[
-                  styles.segmentPill,
-                  isActive && { backgroundColor: brand.yellow },
-                ]}
-                onPress={() => setActiveTab(tab)}>
-                <Text style={[
-                  styles.segmentText,
-                  { color: isActive ? '#1F2328' : colors.textSecondary },
-                  isActive && { fontWeight: '700' },
-                ]}>
+                style={[styles.segmentPill, isActive && { backgroundColor: brand.yellow }]}
+                onPress={() => setActiveTab(tab)}
+              >
+                <Text
+                  style={[
+                    styles.segmentText,
+                    { color: isActive ? '#1F2328' : colors.textSecondary },
+                    isActive && { fontWeight: '700' },
+                  ]}
+                >
                   {tab}
                 </Text>
               </TouchableOpacity>
@@ -449,15 +565,22 @@ export function DatasetExplorerScreen() {
       )}
 
       {/* Format chips */}
-      <View style={styles.chipRow}>
-        {FORMAT_CATEGORIES.map(cat => renderFormatChip(cat))}
-      </View>
+      <View style={styles.chipRow}>{FORMAT_CATEGORIES.map((cat) => renderFormatChip(cat))}</View>
 
       {isCustomPath && (
         <TouchableOpacity
-          style={[styles.customCard, { backgroundColor: colors.surface, borderColor: brand.yellow }]}
-          onPress={openCustomPath}>
-          <MaterialCommunityIcons name="package-variant" size={24} color={brand.yellow} style={styles.customIcon} />
+          style={[
+            styles.customCard,
+            { backgroundColor: colors.surface, borderColor: brand.yellow },
+          ]}
+          onPress={openCustomPath}
+        >
+          <MaterialCommunityIcons
+            name="package-variant"
+            size={24}
+            color={brand.yellow}
+            style={styles.customIcon}
+          />
           <View style={{ flex: 1 }}>
             <Text style={[styles.customTitle, { color: colors.text }]}>Open Custom Dataset</Text>
             <Text style={[styles.customPath, { color: colors.textSecondary }]} numberOfLines={1}>
@@ -470,7 +593,7 @@ export function DatasetExplorerScreen() {
       <FlatList
         data={activeTab === 'Trending' && trendingLoading ? [] : filteredData}
         renderItem={renderDataset}
-        keyExtractor={item => item.id}
+        keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
         ListEmptyComponent={renderEmpty}
         ListFooterComponent={renderFooter}
@@ -540,7 +663,12 @@ const styles = StyleSheet.create({
   badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 },
   badgeText: { fontSize: 10, fontWeight: '700', textTransform: 'uppercase' },
   cardDesc: { fontSize: 13, lineHeight: 18, marginBottom: 4 },
-  cardMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 2 },
+  cardMeta: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 2,
+  },
   metaIcons: { flexDirection: 'row', alignItems: 'center' },
   cardMetaText: { fontSize: 11 },
   cardRows: { fontSize: 11, fontStyle: 'italic' },
