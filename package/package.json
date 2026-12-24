@@ -32,6 +32,8 @@
     "app.plugin.js",
     "plugin",
     "RNDuckDB.podspec",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
     "!lib/typescript/example",
     "!android/build",
     "!android/.cxx",
@@ -75,7 +77,10 @@
     "url": "https://github.com/pranshuchittora/react-native-duckdb/issues"
   },
   "author": "Pranshu Chittora",
-  "license": "MIT",
+  "contributors": [
+    "Shreyas Agarwal (https://github.com/Shreyas-Agarwal)"
+  ],
+  "license": "MIT OR Apache-2.0",
   "engines": {
     "node": ">=18"
   },
