@@ -1,0 +1,67 @@
+name: Bug report
+description: Something in the library does not work as documented.
+labels: ["type: bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Native bugs often depend on the platform, OS version and build setup, so please fill in every field you can.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: The smallest SQL and JavaScript that shows the problem.
+      render: ts
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Android
+        - iOS
+        - Both
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS version and device
+      description: For example "Android 14, Pixel 7" or "iOS 18.2 simulator, iPhone 16".
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Library, DuckDB, React Native and Nitro versions
+      description: Library version or commit, DuckDB version, React Native version, react-native-nitro-modules version.
+    validations:
+      required: true
+  - type: dropdown
+    id: workflow
+    attributes:
+      label: Project setup
+      options:
+        - Expo (config plugin)
+        - Bare React Native
+    validations:
+      required: true
+  - type: input
+    id: extensions
+    attributes:
+      label: DuckDB extensions configured
+      description: The extension list from your package.json or app.json.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Error messages, native crash logs (logcat or Xcode console) or build output.
+      render: shell

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/Shreyas-Agarwal/react-native-duckdb/security/advisories/new
+    about: Report privately. Please do not open a public issue.
+  - name: Question about DuckDB SQL
+    url: https://duckdb.org/docs/
+    about: For how DuckDB SQL or an extension behaves, start with DuckDB's documentation.
