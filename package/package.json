@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "description": "The analytical database for React Native — OLAP queries, full-text search, vector similarity search, and remote data on iOS and Android with native C++ performance",
   "main": "./lib/commonjs/index.js",
-  "module": "./lib/module/index",
-  "types": "./lib/typescript/module/index.d.ts",
+  "module": "./lib/module/index.js",
+  "types": "./lib/typescript/commonjs/index.d.ts",
   "source": "./src/index",
   "react-native": "./src/index",
   "exports": {
@@ -18,7 +18,8 @@
         "default": "./lib/commonjs/index.js"
       }
     },
-    "./app.plugin.js": "./app.plugin.js"
+    "./app.plugin.js": "./app.plugin.js",
+    "./package.json": "./package.json"
   },
   "files": [
     "src",
