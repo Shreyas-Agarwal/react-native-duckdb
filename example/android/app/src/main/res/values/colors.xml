@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="splash_background">#0D1117</color>
+    <color name="icon_background">#F0702F</color>
+    <!-- The app's background, from src/theme/colors.ts. The dark one is in values-night. -->
+    <color name="app_background">#FFFFFF</color>
+    <bool name="light_theme">true</bool>
 </resources>

@@ -105,12 +105,12 @@ export function TestsScreen() {
             onPress={runAll}
             style={[
               styles.runAllButton,
-              { backgroundColor: brand.yellow },
+              { backgroundColor: brand.fill },
               isRunningAll && styles.runAllDisabled,
             ]}
             disabled={isRunningAll}
           >
-            <Text style={[styles.runAllText, { color: '#1F2328' }]}>
+            <Text style={[styles.runAllText, { color: brand.onFill }]}>
               {isRunningAll ? 'Running...' : 'Run All'}
             </Text>
           </TouchableOpacity>
@@ -120,7 +120,7 @@ export function TestsScreen() {
             <Switch
               value={includeBenchmarks}
               onValueChange={setIncludeBenchmarks}
-              trackColor={{ false: colors.border, true: brand.yellow }}
+              trackColor={{ false: colors.border, true: brand.fill }}
               thumbColor="#fff"
               style={styles.switch}
             />
@@ -236,7 +236,6 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   runAllText: {
-    color: '#fff',
     fontSize: 14,
     fontWeight: '600',
   },

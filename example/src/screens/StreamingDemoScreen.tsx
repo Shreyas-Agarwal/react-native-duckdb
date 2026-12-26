@@ -171,7 +171,7 @@ export function StreamingDemoScreen() {
           onPress={handleStream}
           disabled={status === 'streaming' || status === 'generating'}
         >
-          <Text style={styles.buttonText}>
+          <Text style={[styles.buttonText, { color: brand.on }]}>
             {status === 'generating' ? 'Generating...' : 'Generate & Stream'}
           </Text>
         </TouchableOpacity>
@@ -180,7 +180,7 @@ export function StreamingDemoScreen() {
             style={[styles.button, { backgroundColor: brand.orange }]}
             onPress={handleCancel}
           >
-            <Text style={styles.buttonText}>Cancel</Text>
+            <Text style={[styles.buttonText, { color: brand.on }]}>Cancel</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 8,
   },
-  buttonText: { color: '#fff', fontSize: 15, fontWeight: '600' },
+  buttonText: { fontSize: 15, fontWeight: '600' },
   statusRow: {
     flexDirection: 'row',
     alignItems: 'center',

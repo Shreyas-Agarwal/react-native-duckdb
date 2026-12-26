@@ -19,7 +19,7 @@ import { useTheme } from '../theme'
 import {
   CURATED_DATASETS,
   FORMAT_CATEGORIES,
-  FORMAT_COLORS,
+  FORMAT_ACCENTS,
   fetchTrendingDatasets,
   type Dataset,
   type DatasetFormat,
@@ -80,7 +80,7 @@ function SkeletonCard({ colors }: { colors: any }) {
 }
 
 export function DatasetExplorerScreen() {
-  const { colors, brand, isDark } = useTheme()
+  const { colors, brand } = useTheme()
   const insets = useSafeAreaInsets()
   const navigation = useNavigation<NavProp>()
   const [search, setSearch] = useState('')
@@ -322,36 +322,20 @@ export function DatasetExplorerScreen() {
   const renderFormatChip = useCallback(
     (cat: (typeof FORMAT_CATEGORIES)[number]) => {
       const isSelected = cat === selectedFormat
-      const formatKey = cat.toLowerCase() as DatasetFormat
-      const chipColor =
-        cat === 'All'
-          ? { bg: brand.yellow, text: '#1F2328' }
-          : FORMAT_COLORS[formatKey]
-            ? {
-                bg: FORMAT_COLORS[formatKey].bg.replace('33', ''),
-                text: FORMAT_COLORS[formatKey].text,
-              }
-            : { bg: brand.yellow, text: '#1F2328' }
+      const accent =
+        cat === 'All' ? null : brand[FORMAT_ACCENTS[cat.toLowerCase() as DatasetFormat]]
 
       return (
         <TouchableOpacity
           key={cat}
           style={[
             styles.chip,
-            {
-              backgroundColor: isSelected
-                ? cat === 'All'
-                  ? isDark
-                    ? brand.yellow
-                    : '#FFF9C4'
-                  : (FORMAT_COLORS[formatKey]?.bg ?? colors.surface)
-                : colors.surface,
-              borderColor: isSelected
-                ? cat === 'All'
-                  ? brand.yellow
-                  : chipColor.text
-                : colors.border,
-            },
+            isSelected
+              ? {
+                  backgroundColor: accent ? accent + '22' : brand.fill,
+                  borderColor: accent ?? brand.fill,
+                }
+              : { backgroundColor: colors.surface, borderColor: colors.border },
           ]}
           onPress={() => setSelectedFormat(cat)}
         >
@@ -359,11 +343,7 @@ export function DatasetExplorerScreen() {
             style={[
               styles.chipText,
               {
-                color: isSelected
-                  ? cat === 'All'
-                    ? '#1F2328'
-                    : chipColor.text
-                  : colors.textSecondary,
+                color: isSelected ? (accent ?? brand.onFill) : colors.textSecondary,
               },
             ]}
           >
@@ -372,12 +352,12 @@ export function DatasetExplorerScreen() {
         </TouchableOpacity>
       )
     },
-    [selectedFormat, isDark, brand, colors]
+    [selectedFormat, brand, colors]
   )
 
   const renderDataset: ListRenderItem<Dataset> = useCallback(
     ({ item }) => {
-      const fmt = FORMAT_COLORS[item.format]
+      const formatColor = brand[FORMAT_ACCENTS[item.format]]
       return (
         <TouchableOpacity
           style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
@@ -395,9 +375,9 @@ export function DatasetExplorerScreen() {
               <Text style={[styles.cardName, { color: colors.text }]} numberOfLines={1}>
                 {item.name}
               </Text>
-              {fmt && (
-                <View style={[styles.badge, { backgroundColor: fmt.bg }]}>
-                  <Text style={[styles.badgeText, { color: fmt.text }]}>
+              {formatColor && (
+                <View style={[styles.badge, { backgroundColor: formatColor + '22' }]}>
+                  <Text style={[styles.badgeText, { color: formatColor }]}>
                     {item.format.toUpperCase()}
                   </Text>
                 </View>
@@ -436,7 +416,7 @@ export function DatasetExplorerScreen() {
         </TouchableOpacity>
       )
     },
-    [colors, navigateToDataset]
+    [brand, colors, navigateToDataset]
   )
 
   const renderFooter = useCallback(() => {
@@ -451,9 +431,9 @@ export function DatasetExplorerScreen() {
         disabled={loadingMore}
       >
         {loadingMore ? (
-          <ActivityIndicator size="small" color={brand.yellow} />
+          <ActivityIndicator size="small" color={brand.orange} />
         ) : (
-          <Text style={[styles.loadMoreText, { color: brand.yellow }]}>Load More</Text>
+          <Text style={[styles.loadMoreText, { color: brand.orange }]}>Load More</Text>
         )}
       </TouchableOpacity>
     )
@@ -487,7 +467,7 @@ export function DatasetExplorerScreen() {
   if (loading) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background, paddingTop: insets.top }]}>
-        <ActivityIndicator size="large" color={brand.yellow} />
+        <ActivityIndicator size="large" color={brand.orange} />
         <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
           Loading httpfs extension...
         </Text>
@@ -501,10 +481,10 @@ export function DatasetExplorerScreen() {
         <Text style={[styles.errorTitle, { color: colors.error }]}>Extension Error</Text>
         <Text style={[styles.errorMsg, { color: colors.textSecondary }]}>{httpfsError}</Text>
         <TouchableOpacity
-          style={[styles.retryBtn, { backgroundColor: brand.yellow }]}
+          style={[styles.retryBtn, { backgroundColor: brand.fill }]}
           onPress={loadHttpfs}
         >
-          <Text style={styles.retryText}>Retry</Text>
+          <Text style={[styles.retryText, { color: brand.onFill }]}>Retry</Text>
         </TouchableOpacity>
       </View>
     )
@@ -546,13 +526,13 @@ export function DatasetExplorerScreen() {
             return (
               <TouchableOpacity
                 key={tab}
-                style={[styles.segmentPill, isActive && { backgroundColor: brand.yellow }]}
+                style={[styles.segmentPill, isActive && { backgroundColor: brand.fill }]}
                 onPress={() => setActiveTab(tab)}
               >
                 <Text
                   style={[
                     styles.segmentText,
-                    { color: isActive ? '#1F2328' : colors.textSecondary },
+                    { color: isActive ? brand.onFill : colors.textSecondary },
                     isActive && { fontWeight: '700' },
                   ]}
                 >
@@ -571,14 +551,14 @@ export function DatasetExplorerScreen() {
         <TouchableOpacity
           style={[
             styles.customCard,
-            { backgroundColor: colors.surface, borderColor: brand.yellow },
+            { backgroundColor: colors.surface, borderColor: brand.orange },
           ]}
           onPress={openCustomPath}
         >
           <MaterialCommunityIcons
             name="package-variant"
             size={24}
-            color={brand.yellow}
+            color={brand.orange}
             style={styles.customIcon}
           />
           <View style={{ flex: 1 }}>
@@ -698,7 +678,7 @@ const styles = StyleSheet.create({
   errorTitle: { fontSize: 18, fontWeight: '700', marginBottom: 8 },
   errorMsg: { fontSize: 14, textAlign: 'center', marginBottom: 16, paddingHorizontal: 24 },
   retryBtn: { paddingHorizontal: 24, paddingVertical: 10, borderRadius: 8 },
-  retryText: { color: '#1F2328', fontSize: 14, fontWeight: '600' },
+  retryText: { fontSize: 14, fontWeight: '600' },
   empty: { alignItems: 'center', paddingTop: 40 },
   emptyText: { fontSize: 16, fontWeight: '600' },
   emptyHint: { fontSize: 13, marginTop: 8 },

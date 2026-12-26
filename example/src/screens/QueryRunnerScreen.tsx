@@ -61,7 +61,7 @@ interface QueryResult {
 }
 
 export function QueryRunnerScreen({ navigation, route }: Props) {
-  const { colors, brand, isDark } = useTheme()
+  const { colors, brand } = useTheme()
   const insets = useSafeAreaInsets()
   const [sql, setSql] = useState('')
   const [result, setResult] = useState<QueryResult | null>(null)
@@ -247,7 +247,7 @@ export function QueryRunnerScreen({ navigation, route }: Props) {
             { backgroundColor: colors.surface, borderColor: colors.border },
           ]}
         >
-          <Text style={[styles.promptChar, { color: brand.yellow }]}>D</Text>
+          <Text style={[styles.promptChar, { color: brand.orange }]}>D</Text>
           <View style={styles.editorWrapper}>
             <TextInput
               style={[styles.editor, { color: 'transparent' }]}
@@ -298,17 +298,17 @@ export function QueryRunnerScreen({ navigation, route }: Props) {
             <TouchableOpacity
               style={[
                 styles.runButton,
-                { backgroundColor: brand.yellow, opacity: executing ? 0.6 : 1 },
+                { backgroundColor: brand.fill, opacity: executing ? 0.6 : 1 },
               ]}
               onPress={executeQuery}
               disabled={executing || !sql.trim()}
             >
               {executing ? (
-                <ActivityIndicator size="small" color="#000" />
+                <ActivityIndicator size="small" color={brand.onFill} />
               ) : (
                 <>
-                  <MaterialCommunityIcons name="play" size={18} color="#000" />
-                  <Text style={styles.runText}>Run</Text>
+                  <MaterialCommunityIcons name="play" size={18} color={brand.onFill} />
+                  <Text style={[styles.runText, { color: brand.onFill }]}>Run</Text>
                 </>
               )}
             </TouchableOpacity>
@@ -367,8 +367,8 @@ export function QueryRunnerScreen({ navigation, route }: Props) {
             style={[
               styles.errorCard,
               {
-                backgroundColor: isDark ? '#3D1518' : '#FEE2E2',
-                borderColor: isDark ? '#6B2126' : '#FECACA',
+                backgroundColor: colors.error + '18',
+                borderColor: colors.error + '60',
               },
             ]}
           >
@@ -601,7 +601,6 @@ const styles = StyleSheet.create({
   runText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#000',
   },
   examplesDropdown: {
     borderWidth: 1,

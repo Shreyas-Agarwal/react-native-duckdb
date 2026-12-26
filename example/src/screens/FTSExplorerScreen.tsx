@@ -16,12 +16,11 @@ import { SQLHighlighter } from '../components/SQLHighlighter'
 import { QueryStatusBar } from '../components/StatusBar'
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 
-const ACCENT = '#00C770'
-
 type SearchMode = 'match' | 'prefix' | 'phrase'
 
 export function FTSExplorerScreen() {
-  const { colors } = useTheme()
+  const { colors, brand } = useTheme()
+  const accent = brand.green
   const [searchQuery, setSearchQuery] = useState('')
   const [searchMode, setSearchMode] = useState<SearchMode>('match')
   const [columns, setColumns] = useState<string[]>([])
@@ -180,7 +179,7 @@ ORDER BY score DESC`
     >
       {/* Header */}
       <View style={styles.headerSection}>
-        <View style={[styles.accentBar, { backgroundColor: ACCENT }]} />
+        <View style={[styles.accentBar, { backgroundColor: accent }]} />
         <View style={styles.headerText}>
           <Text style={[styles.title, { color: colors.text }]}>Full-Text Search</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
@@ -196,21 +195,21 @@ ORDER BY score DESC`
           <View
             style={[
               styles.statusBadge,
-              { backgroundColor: isReady ? ACCENT + '20' : colors.surfaceAlt },
+              { backgroundColor: isReady ? accent + '20' : colors.surfaceAlt },
             ]}
           >
             <View
               style={[
                 styles.statusDot,
-                { backgroundColor: isReady ? ACCENT : colors.textSecondary },
+                { backgroundColor: isReady ? accent : colors.textSecondary },
               ]}
             />
-            <Text style={[styles.statusText, { color: isReady ? ACCENT : colors.textSecondary }]}>
+            <Text style={[styles.statusText, { color: isReady ? accent : colors.textSecondary }]}>
               {isInitializing ? 'Initializing...' : isReady ? 'Ready' : 'Not initialized'}
             </Text>
           </View>
         </View>
-        {isInitializing && <ActivityIndicator color={ACCENT} style={styles.loader} />}
+        {isInitializing && <ActivityIndicator color={accent} style={styles.loader} />}
         <Text style={[styles.infoText, { color: colors.textSecondary }]}>
           {books.length} books loaded · stemmer: english
         </Text>
@@ -262,8 +261,8 @@ ORDER BY score DESC`
               style={[
                 styles.modeButton,
                 {
-                  backgroundColor: searchMode === mode ? ACCENT : 'transparent',
-                  borderColor: searchMode === mode ? ACCENT : colors.border,
+                  backgroundColor: searchMode === mode ? accent : 'transparent',
+                  borderColor: searchMode === mode ? accent : colors.border,
                 },
               ]}
               onPress={() => onModeChange(mode)}
@@ -271,7 +270,7 @@ ORDER BY score DESC`
               <Text
                 style={[
                   styles.modeText,
-                  { color: searchMode === mode ? '#fff' : colors.textSecondary },
+                  { color: searchMode === mode ? brand.on : colors.textSecondary },
                 ]}
               >
                 {mode.charAt(0).toUpperCase() + mode.slice(1)}
@@ -281,16 +280,16 @@ ORDER BY score DESC`
         </View>
 
         <TouchableOpacity
-          style={[styles.searchButton, { backgroundColor: ACCENT, opacity: isSearching ? 0.6 : 1 }]}
+          style={[styles.searchButton, { backgroundColor: accent, opacity: isSearching ? 0.6 : 1 }]}
           onPress={() => executeSearch(searchQuery, searchMode)}
           disabled={!isReady || isSearching}
         >
           {isSearching ? (
-            <ActivityIndicator size="small" color="#fff" />
+            <ActivityIndicator size="small" color={brand.on} />
           ) : (
             <>
-              <MaterialCommunityIcons name="magnify" size={18} color="#fff" />
-              <Text style={styles.searchButtonText}>Search</Text>
+              <MaterialCommunityIcons name="magnify" size={18} color={brand.on} />
+              <Text style={[styles.searchButtonText, { color: brand.on }]}>Search</Text>
             </>
           )}
         </TouchableOpacity>
@@ -466,7 +465,6 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   searchButtonText: {
-    color: '#fff',
     fontSize: 15,
     fontWeight: '600',
   },

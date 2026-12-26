@@ -19,7 +19,7 @@ import { ResultTable } from '../components/ResultTable'
 import { SQLHighlighter } from '../components/SQLHighlighter'
 import { QueryStatusBar } from '../components/StatusBar'
 import type { DatasetStackParamList } from '../navigation/types'
-import { FORMAT_COLORS } from '../data/datasets'
+import { FORMAT_ACCENTS } from '../data/datasets'
 
 type DetailRoute = RouteProp<DatasetStackParamList, 'DatasetDetail'>
 
@@ -34,7 +34,7 @@ function resolveQuery(sql: string, parquetPath: string): string {
 }
 
 export function DatasetDetailScreen() {
-  const { colors, brand, isDark } = useTheme()
+  const { colors, brand } = useTheme()
   const route = useRoute<DetailRoute>()
   const { dataset } = route.params
 
@@ -162,10 +162,7 @@ export function DatasetDetailScreen() {
     }
   }, [currentQuery, executeQuery])
 
-  const formatColor = FORMAT_COLORS[dataset.format] ?? {
-    bg: brand.yellow + '33',
-    text: brand.yellow,
-  }
+  const formatColor = brand[FORMAT_ACCENTS[dataset.format]]
 
   return (
     <KeyboardAwareScrollView
@@ -177,8 +174,8 @@ export function DatasetDetailScreen() {
         <View style={styles.headerRow}>
           <MaterialCommunityIcons name={dataset.icon} size={22} color={colors.text} />
           <Text style={[styles.datasetName, { color: colors.text }]}>{dataset.name}</Text>
-          <View style={[styles.badge, { backgroundColor: formatColor.bg }]}>
-            <Text style={[styles.badgeText, { color: formatColor.text }]}>
+          <View style={[styles.badge, { backgroundColor: formatColor + '22' }]}>
+            <Text style={[styles.badgeText, { color: formatColor }]}>
               {dataset.format.toUpperCase()}
             </Text>
           </View>
@@ -236,7 +233,7 @@ export function DatasetDetailScreen() {
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Schema</Text>
         {schemaLoading && (
-          <ActivityIndicator size="small" color={brand.yellow} style={{ marginTop: 8 }} />
+          <ActivityIndicator size="small" color={brand.orange} style={{ marginTop: 8 }} />
         )}
         {schemaError && (
           <View style={[styles.errorBox, { borderColor: colors.error }]}>
@@ -318,9 +315,8 @@ export function DatasetDetailScreen() {
                 style={[
                   styles.queryChip,
                   {
-                    backgroundColor:
-                      activeChip === i ? (isDark ? brand.yellow : '#FFF9C4') : colors.surface,
-                    borderColor: activeChip === i ? brand.yellow : colors.border,
+                    backgroundColor: activeChip === i ? brand.fill : colors.surface,
+                    borderColor: activeChip === i ? brand.orange : colors.border,
                   },
                 ]}
                 onPress={() => handleChipPress(i)}
@@ -328,7 +324,7 @@ export function DatasetDetailScreen() {
                 <Text
                   style={[
                     styles.queryChipText,
-                    { color: activeChip === i ? '#1F2328' : colors.textSecondary },
+                    { color: activeChip === i ? brand.onFill : colors.textSecondary },
                   ]}
                 >
                   {q.name}
@@ -348,7 +344,7 @@ export function DatasetDetailScreen() {
             { backgroundColor: colors.surface, borderColor: colors.border },
           ]}
         >
-          <Text style={[styles.promptChar, { color: brand.yellow }]}>D</Text>
+          <Text style={[styles.promptChar, { color: brand.orange }]}>D</Text>
           <View style={styles.editorWrapper}>
             <TextInput
               style={[styles.editorInput, { color: 'transparent' }]}
@@ -368,17 +364,14 @@ export function DatasetDetailScreen() {
           </View>
         </View>
         <TouchableOpacity
-          style={[
-            styles.executeBtn,
-            { backgroundColor: brand.yellow, opacity: executing ? 0.6 : 1 },
-          ]}
+          style={[styles.executeBtn, { backgroundColor: brand.fill, opacity: executing ? 0.6 : 1 }]}
           onPress={handleExecute}
           disabled={executing || !currentQuery.trim()}
         >
           {executing ? (
-            <ActivityIndicator size="small" color="#1F2328" />
+            <ActivityIndicator size="small" color={brand.onFill} />
           ) : (
-            <Text style={styles.executeBtnText}>Execute</Text>
+            <Text style={[styles.executeBtnText, { color: brand.onFill }]}>Execute</Text>
           )}
         </TouchableOpacity>
       </View>
@@ -501,5 +494,5 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
   },
-  executeBtnText: { color: '#1F2328', fontSize: 15, fontWeight: '700' },
+  executeBtnText: { fontSize: 15, fontWeight: '700' },
 })

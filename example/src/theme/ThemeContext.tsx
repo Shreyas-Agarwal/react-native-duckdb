@@ -5,7 +5,9 @@ import {
   dark,
   syntaxLight,
   syntaxDark,
-  brand,
+  brandLight,
+  brandDark,
+  type Brand,
   type ColorPalette,
   type SyntaxColors,
 } from './colors'
@@ -13,14 +15,14 @@ import {
 interface ThemeValue {
   colors: ColorPalette
   syntax: SyntaxColors
-  brand: typeof brand
+  brand: Brand
   isDark: boolean
 }
 
 const ThemeContext = createContext<ThemeValue>({
   colors: light,
   syntax: syntaxLight,
-  brand,
+  brand: brandLight,
   isDark: false,
 })
 
@@ -32,7 +34,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     () => ({
       colors: isDark ? dark : light,
       syntax: isDark ? syntaxDark : syntaxLight,
-      brand,
+      brand: isDark ? brandDark : brandLight,
       isDark,
     }),
     [isDark]

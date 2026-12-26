@@ -135,7 +135,7 @@ export function AppenderBenchmarkScreen() {
               onPress={() => !isRunning && setSelectedRows(count)}
               disabled={isRunning}
             >
-              <Text style={[styles.segmentText, { color: active ? '#fff' : colors.text }]}>
+              <Text style={[styles.segmentText, { color: active ? brand.on : colors.text }]}>
                 {ROW_LABELS[i]}
               </Text>
             </TouchableOpacity>
@@ -148,7 +148,7 @@ export function AppenderBenchmarkScreen() {
         onPress={runBenchmark}
         disabled={isRunning}
       >
-        <Text style={styles.runButtonText}>
+        <Text style={[styles.runButtonText, { color: brand.on }]}>
           {isRunning
             ? `Running... (${phase === 'insert' ? 'INSERT loop' : 'Appender'})`
             : 'Run Benchmark'}
@@ -185,7 +185,7 @@ export function AppenderBenchmarkScreen() {
             </Text>
             {speedup && (
               <View style={[styles.speedupBadge, { backgroundColor: brand.orange }]}>
-                <Text style={styles.speedupText}>{speedup}x faster</Text>
+                <Text style={[styles.speedupText, { color: brand.on }]}>{speedup}x faster</Text>
               </View>
             )}
           </View>
@@ -226,7 +226,7 @@ export function AppenderBenchmarkScreen() {
             </Text>
           </View>
 
-          <View style={styles.rateRow}>
+          <View style={[styles.rateRow, { borderTopColor: colors.border }]}>
             <Text style={[styles.rateText, { color: colors.textSecondary }]}>
               INSERT:{' '}
               {Math.round((latestResult.rowCount / latestResult.insertMs) * 1000).toLocaleString()}{' '}
@@ -302,7 +302,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 16,
   },
-  runButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  runButtonText: { fontSize: 16, fontWeight: '700' },
   progressRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 12,
   },
-  speedupText: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  speedupText: { fontSize: 13, fontWeight: '700' },
   barSection: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -358,7 +358,6 @@ const styles = StyleSheet.create({
     marginTop: 8,
     paddingTop: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#ddd',
   },
   rateText: { fontSize: 11, fontFamily: 'monospace' },
   historySection: { marginTop: 8 },
