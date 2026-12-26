@@ -7,7 +7,5 @@ export interface StreamingResult extends HybridObject<{ ios: 'c++'; android: 'c+
   readonly columnNames: string[]
   readonly columnTypes: string[]
   fetchChunk(): Promise<QueryResult | undefined>
-  onChunk(callback: (chunk: QueryResult) => void): void
-  start(): Promise<void>
   close(): void
 }

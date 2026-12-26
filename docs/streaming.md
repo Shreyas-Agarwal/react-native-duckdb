@@ -21,9 +21,9 @@ const stream = await db.stream('SELECT * FROM large_table')
 | `columnNames` | `string[]` | Column name array |
 | `columnTypes` | `string[]` | Column type strings |
 
-### Pull-Based: fetchChunk()
+### fetchChunk()
 
-Call `fetchChunk()` in a loop. Returns `undefined` when all rows are consumed.
+Streaming is pull-based: DuckDB hands over the next chunk when you ask for it, so your code sets the pace. Call `fetchChunk()` in a loop, or use [`streamChunks()`](#streamchunks). Returns `undefined` when all rows are consumed.
 
 ```ts
 const stream = await db.stream('SELECT * FROM large_table')
@@ -36,21 +36,9 @@ while (true) {
 }
 ```
 
-### Push-Based: onChunk() + start()
+### Errors
 
-Register a callback with `onChunk()`, then call `start()`. The promise resolves when all chunks have been delivered.
-
-```ts
-const stream = await db.stream('SELECT * FROM large_table')
-const allRows: Record<string, any>[] = []
-stream.onChunk((chunk) => {
-  allRows.push(...chunk.toRows())
-})
-await stream.start()
-// allRows now contains everything
-```
-
-`onChunk()` must be called before `start()`.
+A query can fail after it has already returned rows. `fetchChunk()` then rejects, `streamChunks()` throws, and `isDone` stays `false`. Treat the rows you received as incomplete. Every later `fetchChunk()` rejects with the same error until you close the stream.
 
 ### Closing Early
 
