@@ -58,7 +58,7 @@ mise run android:setup   # once; asks you to accept Google's licences
 mise run android:test    # builds for the connected phone or emulator, then runs the tests
 ```
 
-Without a phone, run `mise run android:emulator` in another terminal first, or `mise run android:emulator 7` for Android 7, the oldest supported version. It uses an x86_64 image, so it needs an Intel or AMD computer. It takes about 3 GB of memory, next to what Gradle uses.
+Without a phone, run `mise run android:emulator` in another terminal first, or `mise run android:emulator 7` for Android 7, the oldest supported version. It uses an x86_64 image, so it needs an Intel or AMD computer. It takes up to 4 GB of memory, next to what Gradle uses.
 
 DuckDB is compiled only the first time. After that, Gradle rebuilds what changed, and ccache keeps DuckDB even after a clean build.
 

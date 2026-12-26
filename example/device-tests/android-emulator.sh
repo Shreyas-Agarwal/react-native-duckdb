@@ -44,12 +44,19 @@ if is_connected; then
   exit 1
 fi
 
+# avdmanager and the emulator choose different folders if XDG_CONFIG_HOME is set, as on GitHub's runners.
+export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
+mkdir -p "$ANDROID_AVD_HOME"
+
 name="duckdb-android-$1"
 emulator="$ANDROID_HOME/emulator/emulator"
 if [[ $'\n'$("$emulator" -list-avds 2> /dev/null || true)$'\n' != *$'\n'"$name"$'\n'* ]]; then
-  sdkmanager --sdk_root="$ANDROID_HOME" --install emulator 'cmdline-tools;latest' "$image"
   # avdmanager only finds images in the SDK that it is part of.
-  "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name "$name" --package "$image" <<< no
+  avdmanager="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+  packages=(emulator "$image")
+  [ -x "$avdmanager" ] || packages+=('cmdline-tools;latest')
+  sdkmanager --sdk_root="$ANDROID_HOME" --install "${packages[@]}"
+  "$avdmanager" create avd --name "$name" --package "$image" <<< no
 fi
 
 options=(-avd "$name" -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics)
