@@ -119,7 +119,7 @@ std::shared_ptr<HybridPreparedStatementSpec> HybridDatabase::prepare(
   if (stmt->HasError()) {
     throw std::runtime_error("[DuckDB] " + stmt->GetError());
   }
-  return std::make_shared<HybridPreparedStatement>(std::move(stmt), *_con);
+  return std::make_shared<HybridPreparedStatement>(std::move(stmt));
 }
 
 // --- Query cancellation ---
