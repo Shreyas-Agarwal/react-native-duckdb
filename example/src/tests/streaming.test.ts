@@ -197,3 +197,37 @@ TestRegistry.registerTest(
     }
   }
 )
+
+TestRegistry.registerTest('Streaming', 'Error partway through — fetchChunk rejects', async () => {
+  const db = HybridDuckDB.open(':memory:', {})
+  try {
+    // The failing row is far beyond what DuckDB buffers ahead, so the stream
+    // opens and delivers rows before the query fails.
+    const stream = await db.stream(
+      "SELECT CASE WHEN i < 1000000 THEN i ELSE error('late failure') END FROM range(1000001) t(i)"
+    )
+    let chunkCount = 0
+    const readToEnd = async () => {
+      while ((await stream.fetchChunk()) !== undefined) chunkCount++
+    }
+    const expectFailure = async (step: string) => {
+      try {
+        await readToEnd()
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        if (!message.includes('late failure'))
+          throw new Error(`${step}: ${message}`, { cause: error })
+        return
+      }
+      throw new Error(`${step}: stream ended without an error after ${chunkCount} chunks`)
+    }
+    await expectFailure('first read')
+    if (chunkCount === 0) throw new Error('Expected rows before the failure')
+    // A failed stream must never look finished.
+    await expectFailure('second read')
+    if (stream.isDone) throw new Error('Expected isDone=false on a failed stream')
+    stream.close()
+  } finally {
+    db.close()
+  }
+})
