@@ -171,7 +171,7 @@ function main() {
   const scriptDir = __dirname
   const duckdbPath = opts.duckdbPath
     ? path.resolve(opts.duckdbPath)
-    : path.resolve(scriptDir, '..', 'duckdb')
+    : path.resolve(scriptDir, '..', '..', 'duckdb')
 
   if (!fs.existsSync(path.join(duckdbPath, 'CMakeLists.txt'))) {
     console.error(`❌ react-native-duckdb: DuckDB source not found at ${duckdbPath}`)

@@ -41,7 +41,7 @@ jobs:
       - id: diff
         run: |
           files=$(git diff --name-only HEAD^1 HEAD)
-          pattern='^(duckdb$|scripts/|package/(android|cpp|nitrogen|src|vendor)/|package/(package\.json|nitro\.json|RNDuckDB\.podspec|react-native\.config\.js)$|example/(android|device-tests|src)/|example/(package\.json|app\.json|react-native\.config\.js|Gemfile.*|\.ruby-version)$|(package\.json|bun\.lock|bunfig\.toml|mise\.toml|\.gitmodules)$|\.github/workflows/android\.yml$)'
+          pattern='^(duckdb$|scripts/|package/(android|cpp|nitrogen|scripts|src|vendor)/|package/(package\.json|nitro\.json|RNDuckDB\.podspec|react-native\.config\.js)$|example/(android|device-tests|src)/|example/(package\.json|app\.json|react-native\.config\.js|Gemfile.*|\.ruby-version)$|(package\.json|bun\.lock|bunfig\.toml|mise\.toml|\.gitmodules)$|\.github/workflows/android\.yml$)'
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || grep -E "$pattern" <<< "$files"; then
             echo "native=true" >> "$GITHUB_OUTPUT"
           else
@@ -82,9 +82,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            vendor/openssl
-            vendor/curl
-          key: openssl-curl-android-${{ matrix.abi }}-${{ env.NDK_VERSION }}-${{ hashFiles('scripts/build-openssl-curl.sh') }}
+            package/vendor/openssl
+            package/vendor/curl
+          key: openssl-curl-android-${{ matrix.abi }}-${{ env.NDK_VERSION }}-${{ hashFiles('package/scripts/build-openssl-curl.sh') }}
       - name: Restore compiled code
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

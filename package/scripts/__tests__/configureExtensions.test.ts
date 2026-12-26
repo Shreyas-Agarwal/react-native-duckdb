@@ -1,13 +1,12 @@
-import assert from 'node:assert/strict'
+import { afterEach, beforeEach, expect, test } from '@jest/globals'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { afterEach, beforeEach, test } from 'node:test'
 
-const SCRIPT = path.join(import.meta.dirname, 'configure-extensions.js')
+const SCRIPT = path.join(__dirname, '..', 'configure-extensions.js')
 
-let dir
+let dir: string
 
 beforeEach(() => {
   dir = mkdtempSync(path.join(tmpdir(), 'configure-extensions-'))
@@ -17,21 +16,19 @@ beforeEach(() => {
 
 afterEach(() => rmSync(dir, { recursive: true }))
 
+type Source = { inPackageJson?: string[]; asArgument?: string }
+
 /** Runs the script for an app with these extensions in its package.json, or as an argument. */
-function configure({ inPackageJson, asArgument }) {
-  const pkg = { dependencies: { 'react-native-duckdb': '*' } }
+function configure({ inPackageJson, asArgument }: Source) {
+  const pkg: Record<string, unknown> = { dependencies: { 'react-native-duckdb': '*' } }
   if (inPackageJson) pkg['react-native-duckdb'] = { build: { extensions: inPackageJson } }
   writeFileSync(path.join(dir, 'package.json'), JSON.stringify(pkg))
 
   const args = [SCRIPT, '--duckdb-path', path.join(dir, 'duckdb'), '--app-root', dir]
   if (asArgument) args.push('--extensions', asArgument)
   const { status, stderr } = spawnSync(process.execPath, args, { encoding: 'utf8' })
-  if (status !== 0) return { status, stderr }
-
-  const cmake = readFileSync(
-    path.join(dir, 'duckdb', 'extension', 'extension_config_local.cmake'),
-    'utf8'
-  )
+  const output = path.join(dir, 'duckdb', 'extension', 'extension_config_local.cmake')
+  const cmake = status === 0 ? readFileSync(output, 'utf8') : ''
   return {
     status,
     stderr,
@@ -44,35 +41,35 @@ function configure({ inPackageJson, asArgument }) {
 test('adds core_functions to a list without it, and says so', () => {
   for (const source of [{ inPackageJson: ['parquet', 'json'] }, { asArgument: 'parquet,json' }]) {
     const result = configure(source)
-    assert.deepEqual(result.loaded, ['core_functions', 'parquet', 'json'])
-    assert.equal(result.skipped, '')
+    expect(result.loaded).toEqual(['core_functions', 'parquet', 'json'])
+    expect(result.skipped).toEqual('')
     // On stderr, because Gradle does not show what a CMake script prints to stdout.
-    assert.match(result.stderr, /Added core_functions/)
+    expect(result.stderr).toMatch(/Added core_functions/)
   }
 })
 
 test('gives the same build with and without core_functions in the list', () => {
   const without = configure({ inPackageJson: ['json'] })
   const named = configure({ inPackageJson: ['core_functions', 'json'] })
-  assert.equal(without.cmake, named.cmake)
-  assert.equal(named.stderr, '')
+  expect(without.cmake).toEqual(named.cmake)
+  expect(named.stderr).toEqual('')
 })
 
 test('includes only core_functions if nothing is configured, and says so', () => {
   for (const source of [{}, { inPackageJson: [] }]) {
     const result = configure(source)
-    assert.deepEqual(result.loaded, ['core_functions'])
-    assert.equal(result.skipped, 'parquet')
-    assert.match(result.stderr, /No extensions configured/)
+    expect(result.loaded).toEqual(['core_functions'])
+    expect(result.skipped).toEqual('parquet')
+    expect(result.stderr).toMatch(/No extensions configured/)
   }
 })
 
 test('still leaves out parquet if the list does not name it', () => {
-  assert.equal(configure({ inPackageJson: ['core_functions', 'icu'] }).skipped, 'parquet')
+  expect(configure({ inPackageJson: ['core_functions', 'icu'] }).skipped).toEqual('parquet')
 })
 
 test('stops on an unknown name', () => {
   const result = configure({ inPackageJson: ['parket'] })
-  assert.equal(result.status, 1)
-  assert.match(result.stderr, /Unknown extension 'parket'/)
+  expect(result.status).toEqual(1)
+  expect(result.stderr).toMatch(/Unknown extension 'parket'/)
 })

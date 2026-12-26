@@ -6,12 +6,11 @@ set -euo pipefail
 #   platform: ios | android
 #   arch: arm64, simulator-arm64 (iOS), arm64-v8a, x86_64 (Android)
 #
-# Output: vendor/openssl/{platform}-{arch}/ and vendor/curl/{platform}-{arch}/
+# Output, inside the package: vendor/openssl/{platform}-{arch}/ and vendor/curl/{platform}-{arch}/
 # Cached: skip rebuild if output exists with matching version marker.
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-VENDOR_DIR="${REPO_DIR}/vendor"
+VENDOR_DIR="$(cd "$SCRIPT_DIR/.." && pwd)/vendor"
 SRC_DIR="${VENDOR_DIR}/src"
 
 OPENSSL_VERSION="3.4.1"
