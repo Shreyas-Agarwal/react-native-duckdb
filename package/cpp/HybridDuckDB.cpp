@@ -1,5 +1,6 @@
 #include "HybridDuckDB.hpp"
 #include "HybridDatabase.hpp"
+#include "StoragePaths.hpp"
 #include "utils.hpp"
 #include "duckdb.hpp"
 #include <cstdio>
@@ -7,26 +8,21 @@
 
 namespace margelo::nitro::rnduckdb {
 
-std::string HybridDuckDB::docPath = "";
-std::string HybridDuckDB::documentsDir = "";
-std::string HybridDuckDB::libraryDir = "";
-std::string HybridDuckDB::databaseDir = "";
-std::string HybridDuckDB::externalDir = "";
-
 std::string HybridDuckDB::getVersion() {
   return std::string(duckdb::DuckDB::LibraryVersion());
 }
 
-std::string HybridDuckDB::getDocumentsPath() { return documentsDir; }
-std::string HybridDuckDB::getLibraryPath() { return libraryDir; }
-std::string HybridDuckDB::getDatabasePath() { return databaseDir; }
-std::string HybridDuckDB::getExternalStoragePath() { return externalDir; }
-std::string HybridDuckDB::getDefaultPath() { return docPath; }
+std::string HybridDuckDB::getDocumentsPath() { return storagePaths().documents; }
+std::string HybridDuckDB::getLibraryPath() { return storagePaths().library; }
+std::string HybridDuckDB::getDatabasePath() { return storagePaths().databases; }
+std::string HybridDuckDB::getExternalStoragePath() { return storagePaths().external; }
+std::string HybridDuckDB::getDefaultPath() { return storagePaths().documents; }
 
 std::shared_ptr<HybridDatabaseSpec> HybridDuckDB::open(
     const std::string& path,
     const std::unordered_map<std::string, std::string>& config) {
 
+  const auto& docPath = storagePaths().documents;
   duckdb::DBConfig dbConfig;
 
   // Mobile-safe defaults via SetOptionByName (validates against compile-time capabilities)
@@ -58,7 +54,7 @@ std::shared_ptr<HybridDatabaseSpec> HybridDuckDB::open(
 }
 
 void HybridDuckDB::deleteDatabase(const std::string& path) {
-  auto resolvedPath = resolvePath(docPath, path);
+  auto resolvedPath = resolvePath(storagePaths().documents, path);
 
   if (resolvedPath == ":memory:") {
     throw std::runtime_error("[DuckDB] Cannot delete in-memory database");
