@@ -2,7 +2,7 @@
 
 What this library consists of, which versions it uses, and where each version is set. The diagrams go from the outside in, like the [C4 model](https://c4model.com). The reasons behind the choices are in the [decision records](decisions/README.md). To change a diagram, edit its `.mmd` file in [assets/diagrams](assets/diagrams) and run `render.sh` there.
 
-State of 26/12/2026. Nothing is released yet, so [what works today](#7-what-we-support) and what the first release will support are different.
+State of 27/12/2026. Nothing is released yet, so [what works today](#7-what-we-support) and what the first release will support are different.
 
 - [1. The library and its surroundings](#1-the-library-and-its-surroundings)
 - [2. Inside an app](#2-inside-an-app)
@@ -44,11 +44,11 @@ DuckDB is compiled from source on the app developer's computer, so the first bui
 | | Question it answers | Value | Who decides |
 |---|---|---|---|
 | **Minimum** (`minSdk`) | What is the oldest phone that can install the app? | Android 7 (API 24) | We set the lowest possible value. An app can choose a higher one |
-| **Target** (`targetSdk`) | Which Android version's rules does the app follow? | Android 16 (API 36) in the example app | The app. Google Play requires a recent one |
-| **Compile** (`compileSdk`) | Which Android functions can the code use? | API 36 in the example app | The app. It has no effect on which phones work |
+| **Target** (`targetSdk`) | Which Android version's rules does the app follow? | Android 17 (API 37) in the example app | The app. Google Play requires a recent one |
+| **Compile** (`compileSdk`) | Which Android functions can the code use? | API 37 in the example app | The app. It has no effect on which phones work |
 | **Tested** | Where have we seen it work? | Android 7 and 17, see [0006](decisions/0006-android-test-versions.md) | We do, in CI |
 
-![Android 6 and older cannot install the app. Android 7 is the minimum and is tested. Android 8 to 15 are supported. Android 16 is the target. Android 17 is the newest and is tested.](assets/diagrams/android-versions.png)
+![Android 6 and older cannot install the app. Android 7 is the minimum and is tested. Android 8 to 16 are supported. Android 17 is the newest, the target, and is tested.](assets/diagrams/android-versions.png)
 
 **Why the minimum is Android 7**
 
@@ -79,29 +79,29 @@ To change a version, change it in the file named here.
 | **DuckDB** | 1.4.4 | The `duckdb` submodule's commit |
 | **sqlite_scanner, httpfs, fts, vss** | One commit each | `package/scripts/configure-extensions.js` |
 | **OpenSSL, libcurl** | 3.4.1, 8.12.1 | `package/scripts/build-openssl-curl.sh` |
-| **React Native**, allowed for apps | 0.76 or newer | `peerDependencies` in `package/package.json` |
-| **React Native**, in the example app | 0.82.1 | `example/package.json` |
-| **Expo**, allowed for apps | SDK 51 or newer | `peerDependencies` in `package/package.json` |
-| **Nitro Modules** | 0.33.9 | `package/package.json` and `example/package.json` |
+| **React Native**, allowed for apps | 0.87 or newer | `peerDependencies` in `package/package.json` |
+| **React Native**, in the example app | 0.89.1 | `example/package.json` |
+| **Expo**, allowed for apps | SDK 58 or newer | `peerDependencies` in `package/package.json` |
+| **Nitro Modules**, and lowest version allowed for apps | 0.37.2 | `package/package.json` and `example/package.json`. Generate the bindings again after changing it: `bun run --cwd package specs` |
 | **Android minimum**, library | API 24 | `package/android/gradle.properties`, used if the app sets none |
 | **Android minimum**, OpenSSL and libcurl | API 24 | `package/scripts/build-openssl-curl.sh` |
-| **Android minimum, target and compile**, example app | API 24, 36 and 36 | `example/android/build.gradle` |
-| **NDK**, the Android C++ compiler | 27.1.12297006 | `example/android/build.gradle`, `package/android/gradle.properties` and `android.yml` |
+| **Android minimum, target and compile**, example app | API 24, 37 and 37 | `example/android/build.gradle` |
+| **NDK**, the Android C++ compiler | 28.2.13676358 | `example/android/build.gradle`, `package/android/gradle.properties` and `android.yml` |
 | **iOS minimum** | 15.1 | React Native. Also in `package/scripts/build-duckdb-ios.sh` and `build-openssl-curl.sh` |
 | **Bun, Node** | 1.3.1, 24 | `mise.toml`. Bun also in the root `package.json` |
 | **Android version CI tests on** | API 24 and 37 | `example/device-tests/android-emulator.sh` |
 
 ## 7. What we support
 
-The ranges in the code come from the original project and were never tested. The first release narrows them to what React Native itself supports, see [0003](decisions/0003-supported-versions.md).
+We support what React Native itself supports, see [0003](decisions/0003-supported-versions.md). Not all of it is tested yet.
 
-| | The code allows today | First release |
+| | Supported | Tested with |
 |---|---|---|
-| React Native | 0.76 or newer | The three newest versions, now 0.87 to 0.89 |
-| Expo | SDK 51 or newer | SDK 58 |
-| Android | 7 or newer, all processors | 7 or newer, 64-bit only |
-| iOS | 15.1 or newer | 15.1 or newer, or 16.4 with Expo |
-| DuckDB inside | 1.4.4 | 2.0 |
+| React Native | The three newest versions, now 0.87 to 0.89 | 0.89 |
+| Expo | SDK 58 | Nothing yet |
+| Android | 7 or newer, 64-bit only | 7 and 17 |
+| iOS | 15.1 or newer, or 16.4 with Expo | Nothing yet |
+| DuckDB inside | 1.4.4 today, 2.0 in the first release | 1.4.4 |
 
 ## 8. What is tested, and when
 

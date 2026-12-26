@@ -79,14 +79,14 @@ Progress is on the [roadmap](https://github.com/Shreyas-Agarwal/react-native-duc
 
 ### Planned support
 
-This is what the first release will support, [following React Native's own support window](docs/decisions/0003-supported-versions.md). CI tests Android 7 and 17 on an emulator, with React Native 0.82, and none of the rest yet.
+This is what the first release will support, [following React Native's own support window](docs/decisions/0003-supported-versions.md). CI tests on an emulator.
 
-| | Minimum |
-|---|---|
-| React Native | The three latest minor versions, today 0.87 to 0.89 |
-| Expo | SDK 58 |
-| Android | 7.0 (API 24), 64-bit only |
-| iOS | 15.1, or 16.4 with Expo |
+| | Supported | Oldest tested |
+|---|---|---|
+| React Native | The three latest minor versions, today 0.87 to 0.89 | 0.89 |
+| Expo | SDK 58 | Not tested yet |
+| Android | 7.0 (API 24) or newer, 64-bit only | 7.0, and 17 as the newest |
+| iOS | 15.1 or newer, or 16.4 with Expo | Not tested yet |
 
 ## Contributing
 

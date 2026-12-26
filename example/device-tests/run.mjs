@@ -39,7 +39,9 @@ const succeeds = (promise) =>
   )
 
 const android = {
-  install: (app) => run('adb', 'install', '-r', app),
+  // -g grants permissions. On Android 17, React Native's debug builds ask for access to the local
+  // network before they load any JavaScript, and nobody is there to answer.
+  install: (app) => run('adb', 'install', '-r', '-g', app),
   async launch(port) {
     await run('adb', 'reverse', `tcp:${port}`, `tcp:${port}`)
     await run('adb', 'logcat', '-c')

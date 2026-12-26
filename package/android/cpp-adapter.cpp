@@ -27,9 +27,9 @@ const StoragePaths& storagePaths() {
 } // namespace margelo::nitro::rnduckdb
 
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
-  const jint version = margelo::nitro::rnduckdb::initialize(vm);
-  // Find the class now: on other threads, JNI may not see the app's classes.
-  facebook::jni::Environment::ensureCurrentThreadIsAttached();
-  margelo::nitro::rnduckdb::JStoragePaths::javaClassStatic();
-  return version;
+  return facebook::jni::initialize(vm, [] {
+    margelo::nitro::rnduckdb::registerAllNatives();
+    // Find the class now: on other threads, JNI may not see the app's classes.
+    margelo::nitro::rnduckdb::JStoragePaths::javaClassStatic();
+  });
 }
