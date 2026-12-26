@@ -44,8 +44,10 @@ export async function runTestMode(server: string, onProgress: (text: string) => 
       const { category, name } = test
       onProgress(`${index + 1} of ${planned.length}\n${category}: ${name}`)
       await report({ type: 'test-start', category, name })
-      const { status, durationMs, error } = await TestRunner.runTest(test)
-      await report({ type: 'test-end', category, name, status, durationMs, error })
+      const { status, durationMs, error, logs } = await TestRunner.runTest(test)
+      // Benchmarks report their timings as logs.
+      const timings = category === BENCHMARK_CATEGORY ? logs : undefined
+      await report({ type: 'test-end', category, name, status, durationMs, error, timings })
     }
     await report({ type: 'done' })
     onProgress('Finished')

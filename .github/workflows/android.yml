@@ -173,7 +173,7 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           example/device-tests/android-emulator.sh ${{ matrix.version }} --background
       - name: Run the test suite
-        run: PATH="$ANDROID_HOME/platform-tools:$PATH" node example/device-tests/run.mjs android --app app-debug.apk --out device-test-results
+        run: PATH="$ANDROID_HOME/platform-tools:$PATH" node example/device-tests/run.mjs android --benchmarks --app app-debug.apk --out device-test-results
       - name: Upload the test results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
