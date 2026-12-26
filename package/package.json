@@ -27,7 +27,7 @@
     "android",
     "ios",
     "cpp",
-    "vendor",
+    "vendor/duckdb",
     "scripts",
     "app.plugin.js",
     "plugin",

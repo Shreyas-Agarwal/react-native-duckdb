@@ -6,8 +6,9 @@ set -euo pipefail
 # Called from RNDuckDB.podspec prepare_command.
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-DUCKDB_DIR="${REPO_DIR}/duckdb"
+PACKAGE_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+# Still outside the package: how a published version gets DuckDB is not decided yet.
+DUCKDB_DIR="$(cd "$PACKAGE_DIR/.." && pwd)/duckdb"
 BUILD_DIR="${DUCKDB_DIR}/build-ios"
 JOBS="$(sysctl -n hw.ncpu)"
 MIN_IOS="${1:-15.1}"
@@ -34,9 +35,10 @@ echo "=== react-native-duckdb: Building DuckDB for iOS (min=${MIN_IOS}, jobs=${J
 # Step 1: Configure extensions
 echo "--- Configuring extensions ---"
 
-# Try to read extensions from Podfile.properties.json (Expo managed workflow)
+# Try to read extensions from Podfile.properties.json (Expo managed workflow). The app is two
+# folders above node_modules/<name>, or three above node_modules/@<scope>/<name>.
 EXTENSIONS_FROM_PROPS=""
-for CANDIDATE in "${REPO_DIR}/../ios/Podfile.properties.json" "${REPO_DIR}/../../ios/Podfile.properties.json"; do
+for CANDIDATE in "${PACKAGE_DIR}/../../ios/Podfile.properties.json" "${PACKAGE_DIR}/../../../ios/Podfile.properties.json"; do
   if [ -f "$CANDIDATE" ]; then
     EXTENSIONS_FROM_PROPS=$(node -e "
       const p = JSON.parse(require('fs').readFileSync('$CANDIDATE', 'utf8'));
@@ -108,14 +110,14 @@ build_arch() {
     echo "   Building OpenSSL + libcurl for ios-${MAPPED_ARCH}..."
     "${SCRIPT_DIR}/build-openssl-curl.sh" ios "${MAPPED_ARCH}"
     HTTPFS_CMAKE_FLAGS=(
-      -DOPENSSL_ROOT_DIR="${REPO_DIR}/vendor/openssl/ios-${MAPPED_ARCH}"
-      -DOPENSSL_INCLUDE_DIR="${REPO_DIR}/vendor/openssl/ios-${MAPPED_ARCH}/include"
-      -DOPENSSL_SSL_LIBRARY="${REPO_DIR}/vendor/openssl/ios-${MAPPED_ARCH}/lib/libssl.a"
-      -DOPENSSL_CRYPTO_LIBRARY="${REPO_DIR}/vendor/openssl/ios-${MAPPED_ARCH}/lib/libcrypto.a"
+      -DOPENSSL_ROOT_DIR="${PACKAGE_DIR}/vendor/openssl/ios-${MAPPED_ARCH}"
+      -DOPENSSL_INCLUDE_DIR="${PACKAGE_DIR}/vendor/openssl/ios-${MAPPED_ARCH}/include"
+      -DOPENSSL_SSL_LIBRARY="${PACKAGE_DIR}/vendor/openssl/ios-${MAPPED_ARCH}/lib/libssl.a"
+      -DOPENSSL_CRYPTO_LIBRARY="${PACKAGE_DIR}/vendor/openssl/ios-${MAPPED_ARCH}/lib/libcrypto.a"
       -DOPENSSL_USE_STATIC_LIBS=TRUE
-      -DCURL_ROOT="${REPO_DIR}/vendor/curl/ios-${MAPPED_ARCH}"
-      -DCURL_INCLUDE_DIR="${REPO_DIR}/vendor/curl/ios-${MAPPED_ARCH}/include"
-      -DCURL_LIBRARY="${REPO_DIR}/vendor/curl/ios-${MAPPED_ARCH}/lib/libcurl.a"
+      -DCURL_ROOT="${PACKAGE_DIR}/vendor/curl/ios-${MAPPED_ARCH}"
+      -DCURL_INCLUDE_DIR="${PACKAGE_DIR}/vendor/curl/ios-${MAPPED_ARCH}/include"
+      -DCURL_LIBRARY="${PACKAGE_DIR}/vendor/curl/ios-${MAPPED_ARCH}/lib/libcurl.a"
     )
   fi
 
@@ -144,8 +146,8 @@ build_arch() {
 
   # Include vendor OpenSSL + libcurl static libs when httpfs is enabled
   if [ "$NEEDS_HTTPFS" = true ]; then
-    local VENDOR_SSL="${REPO_DIR}/vendor/openssl/ios-${MAPPED_ARCH}/lib"
-    local VENDOR_CURL="${REPO_DIR}/vendor/curl/ios-${MAPPED_ARCH}/lib"
+    local VENDOR_SSL="${PACKAGE_DIR}/vendor/openssl/ios-${MAPPED_ARCH}/lib"
+    local VENDOR_CURL="${PACKAGE_DIR}/vendor/curl/ios-${MAPPED_ARCH}/lib"
     for vendor_lib in "${VENDOR_SSL}/libssl.a" "${VENDOR_SSL}/libcrypto.a" "${VENDOR_CURL}/libcurl.a"; do
       if [ -f "$vendor_lib" ]; then
         ALL_LIBS+=("${vendor_lib}")
@@ -189,7 +191,6 @@ run_logged xcodebuild -create-xcframework \
 
 # Step 4: Copy xcframework into package/ so CocoaPods can find it
 # vendored_frameworks paths must be within the pod source tree
-PACKAGE_DIR="${REPO_DIR}/package"
 rm -rf "${PACKAGE_DIR}/DuckDB.xcframework"
 cp -R "${BUILD_DIR}/DuckDB.xcframework" "${PACKAGE_DIR}/DuckDB.xcframework"
 

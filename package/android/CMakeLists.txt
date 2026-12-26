@@ -13,7 +13,7 @@ set(DUCKDB_SOURCE_DIR "${CMAKE_SOURCE_DIR}/../../duckdb")
 find_program(NODE_EXECUTABLE node REQUIRED)
 
 set(CONFIGURE_ARGS
-  ${NODE_EXECUTABLE} ${CMAKE_SOURCE_DIR}/../../scripts/configure-extensions.js
+  ${NODE_EXECUTABLE} ${CMAKE_SOURCE_DIR}/../scripts/configure-extensions.js
   --duckdb-path ${DUCKDB_SOURCE_DIR}
   --app-root ${APP_ROOT_DIR}
 )
@@ -58,9 +58,9 @@ if(EXISTS "${EXT_CONFIG_PATH}")
     # The CMake in the Android SDK is usually not on the PATH.
     set(ENV{CMAKE} "${CMAKE_COMMAND}")
 
-    set(VENDOR_DIR "${CMAKE_SOURCE_DIR}/../../vendor")
+    set(VENDOR_DIR "${CMAKE_SOURCE_DIR}/../vendor")
     execute_process(
-      COMMAND bash "${CMAKE_SOURCE_DIR}/../../scripts/build-openssl-curl.sh" android "${ANDROID_ABI}"
+      COMMAND bash "${CMAKE_SOURCE_DIR}/../scripts/build-openssl-curl.sh" android "${ANDROID_ABI}"
       RESULT_VARIABLE _httpfs_deps_result
     )
     if(NOT _httpfs_deps_result EQUAL 0)

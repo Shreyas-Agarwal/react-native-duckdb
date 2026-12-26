@@ -77,17 +77,17 @@ To change a version, change it in the file named here.
 | What | Version today | Set in |
 |---|---|---|
 | **DuckDB** | 1.4.4 | The `duckdb` submodule's commit |
-| **sqlite_scanner, httpfs, fts, vss** | One commit each | `scripts/configure-extensions.js` |
-| **OpenSSL, libcurl** | 3.4.1, 8.12.1 | `scripts/build-openssl-curl.sh` |
+| **sqlite_scanner, httpfs, fts, vss** | One commit each | `package/scripts/configure-extensions.js` |
+| **OpenSSL, libcurl** | 3.4.1, 8.12.1 | `package/scripts/build-openssl-curl.sh` |
 | **React Native**, allowed for apps | 0.76 or newer | `peerDependencies` in `package/package.json` |
 | **React Native**, in the example app | 0.82.1 | `example/package.json` |
 | **Expo**, allowed for apps | SDK 51 or newer | `peerDependencies` in `package/package.json` |
 | **Nitro Modules** | 0.33.9 | `package/package.json` and `example/package.json` |
 | **Android minimum**, library | API 24 | `package/android/gradle.properties`, used if the app sets none |
-| **Android minimum**, OpenSSL and libcurl | API 24 | `scripts/build-openssl-curl.sh` |
+| **Android minimum**, OpenSSL and libcurl | API 24 | `package/scripts/build-openssl-curl.sh` |
 | **Android minimum, target and compile**, example app | API 24, 36 and 36 | `example/android/build.gradle` |
 | **NDK**, the Android C++ compiler | 27.1.12297006 | `example/android/build.gradle`, `package/android/gradle.properties` and `android.yml` |
-| **iOS minimum** | 15.1 | React Native. Also in `scripts/build-duckdb-ios.sh` and `build-openssl-curl.sh` |
+| **iOS minimum** | 15.1 | React Native. Also in `package/scripts/build-duckdb-ios.sh` and `build-openssl-curl.sh` |
 | **Bun, Node** | 1.3.1, 24 | `mise.toml`. Bun also in the root `package.json` |
 | **Android version CI tests on** | API 24 and 37 | `example/device-tests/android-emulator.sh` |
 

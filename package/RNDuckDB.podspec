@@ -14,9 +14,9 @@ Pod::Spec.new do |s|
 
   # Build DuckDB from source at pod-install time.
   # Creates DuckDB.xcframework with all configured extensions statically linked.
-  # Scripts and duckdb submodule live at the repo root (one level above package/).
+  # The duckdb submodule lives at the repo root (one level above package/).
   s.prepare_command = <<-CMD
-    bash ../scripts/build-duckdb-ios.sh #{min_ios_version_supported}
+    bash scripts/build-duckdb-ios.sh #{min_ios_version_supported}
   CMD
 
   s.source_files = [

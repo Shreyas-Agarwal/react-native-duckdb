@@ -85,9 +85,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            vendor/openssl
-            vendor/curl
-          key: openssl-curl-ios-simulator-${{ hashFiles('scripts/build-openssl-curl.sh') }}
+            package/vendor/openssl
+            package/vendor/curl
+          key: openssl-curl-ios-simulator-${{ hashFiles('package/scripts/build-openssl-curl.sh') }}
       - name: Restore compiled code
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -101,7 +101,7 @@ jobs:
         working-directory: package
         run: |
           ccache --zero-stats
-          bash ../scripts/build-duckdb-ios.sh
+          bash scripts/build-duckdb-ios.sh
       - name: Install pods
         working-directory: example/ios
         run: bundle exec pod install
