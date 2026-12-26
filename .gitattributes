@@ -1,0 +1,25 @@
+# LF everywhere, also in a checkout on Windows. Git finds out by itself which files are text.
+* text=auto eol=lf
+
+# A Windows script that is stored with its own line endings.
+example/android/gradlew.bat -text
+
+# Show the right function or class name above each change in a diff.
+*.cpp diff=cpp
+*.hpp diff=cpp
+*.h diff=cpp
+*.kt diff=kotlin
+*.md diff=markdown
+*.mm diff=objc
+
+*.jar binary
+*.keystore binary
+*.parquet binary
+*.png binary
+*.ttf binary
+
+# Collapsed in pull requests, and not counted in GitHub's language statistics.
+# package/nitrogen/generated has its own file, written by nitrogen.
+bun.lock linguist-generated
+docs/assets/diagrams/*.png linguist-generated
+package/plugin/build/** linguist-generated

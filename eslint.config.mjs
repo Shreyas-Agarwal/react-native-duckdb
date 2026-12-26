@@ -8,6 +8,7 @@ export default tseslint.config(
     ignores: [
       'duckdb/',
       '**/node_modules/',
+      '**/.cxx/',
       'package/lib/',
       'package/nitrogen/generated/',
       'package/plugin/build/',

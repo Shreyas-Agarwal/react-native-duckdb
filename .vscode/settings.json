@@ -1,0 +1,58 @@
+{
+  // Prettier formats what CI checks. C++, Kotlin and Gradle files have no formatter yet.
+  "[typescript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true
+  },
+  "[typescriptreact]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true
+  },
+  "[javascript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true
+  },
+  "[json]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true
+  },
+  "[jsonc]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true
+  },
+  "[yaml]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true
+  },
+  "[cpp]": {
+    "editor.formatOnSave": false
+  },
+  "prettier.requireConfig": true,
+
+  // The TypeScript version of the project, not the one in VS Code.
+  "typescript.tsdk": "node_modules/typescript/lib",
+
+  // DuckDB's source and build output: too many files to search or watch.
+  "search.exclude": {
+    "duckdb": true,
+    "vendor": true,
+    "bun.lock": true,
+    "package/lib": true,
+    "package/nitrogen/generated": true,
+    "package/plugin/build": true,
+    "**/.cxx": true,
+    "**/build": true,
+    "**/Pods": true
+  },
+  "files.watcherExclude": {
+    "duckdb/**": true,
+    "vendor/**": true,
+    ".ccache/**": true,
+    "**/node_modules/**": true,
+    "**/.cxx/**": true,
+    "**/.gradle/**": true,
+    "**/build/**": true,
+    "**/Pods/**": true
+  },
+  "git.detectSubmodules": false
+}

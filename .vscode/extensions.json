@@ -1,0 +1,15 @@
+{
+  "recommendations": [
+    "editorconfig.editorconfig",
+    "esbenp.prettier-vscode",
+    "dbaeumer.vscode-eslint",
+    "llvm-vs-code-extensions.vscode-clangd",
+    "twxs.cmake",
+    "mathiasfrohlich.kotlin",
+    "tamasfe.even-better-toml",
+    "github.vscode-github-actions",
+    "bierner.markdown-mermaid"
+  ],
+  // Both check C++ code, and would report everything twice next to clangd.
+  "unwantedRecommendations": ["ms-vscode.cpptools", "ms-vscode.cpptools-extension-pack"]
+}
