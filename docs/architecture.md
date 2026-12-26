@@ -65,7 +65,7 @@ DuckDB is compiled from source on the app developer's computer, so the first bui
 |---|---|---|
 | **Minimum** | iOS 15.1, or 16.4 with Expo SDK 58 | React Native and Expo |
 | **Build tool** | Xcode 26 | Apple, for the App Store |
-| **Tested** | Nothing yet | GitHub has not had a free Mac for the nightly run |
+| **Tested** | Nothing yet | The build has not passed yet, and GitHub often has no free Mac |
 
 The oldest simulator GitHub offers is iOS 18, so the versions between 15.1 and 18 will be supported but not tested. Until the tests have passed on a real iPhone, every release will be marked as a pre-release.
 
@@ -108,7 +108,7 @@ The ranges in the code come from the original project and were never tested. The
 |---|---|---|
 | Every pull request, and every merge to `main` | Types, lint, format and unit tests | Works. Required to merge |
 | The same, if code changed | Android build for both processors, and the on-device tests on an emulator with Android 17, and after a merge also with Android 7 | Works. Required to merge |
-| Every night | iOS build for the simulator | Has not passed yet. The on-device tests [come later](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/41) |
+| Every 3 hours, until a Mac has run the latest commit on `main` | iOS build for the simulator | Has not passed yet. The on-device tests [come later](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/41) |
 | Before every release | The on-device tests on a real Android phone and a real iPhone | Planned |
 
 The on-device tests run inside the example app. They are in `example/src/tests`.

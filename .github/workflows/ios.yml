@@ -1,10 +1,11 @@
 name: iOS
 
 # Not run on pull requests: GitHub often has no free Mac, and cancels the job after
-# 15 minutes in the queue. Start it by hand for a branch that changes iOS code.
+# 15 minutes in the queue. So this tries every 3 hours, until a Mac has run the latest
+# commit on main. Start it by hand for a branch that changes iOS code.
 on:
   schedule:
-    - cron: '17 3 * * *'
+    - cron: '17 */3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -26,8 +27,39 @@ defaults:
     shell: bash
 
 jobs:
+  check:
+    name: Check if a Mac has run this commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      needed: ${{ steps.check.outputs.needed }}
+    steps:
+      # A job that never got a Mac has no runner name. A failed build does, and is not repeated.
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          needed=true
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ios.yml/runs?head_sha=$GITHUB_SHA&per_page=100" --jq '.workflow_runs[].id')
+            for run in $runs; do
+              macs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=all" \
+                --jq '[.jobs[] | select((.labels | any(startswith("macos"))) and (.runner_name // "") != "")] | length')
+              if [ "$macs" -gt 0 ]; then
+                echo "Run $run had a Mac"
+                needed=false
+                break
+              fi
+            done
+          fi
+          echo "needed=$needed" | tee -a "$GITHUB_OUTPUT"
+
   ios:
     name: iOS (simulator)
+    needs: check
+    if: needs.check.outputs.needed == 'true'
     runs-on: macos-26
     timeout-minutes: 150
     env:
