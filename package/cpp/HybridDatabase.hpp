@@ -23,9 +23,9 @@ class HybridDatabase;
 
 struct ConnectionTracker {
   std::mutex mtx;
-  std::unordered_map<std::string, HybridDatabase*> connections;
+  std::unordered_map<std::string, std::weak_ptr<HybridDatabase>> connections;
 
-  void add(const std::string& id, HybridDatabase* conn) {
+  void add(const std::string& id, const std::shared_ptr<HybridDatabase>& conn) {
     std::lock_guard<std::mutex> lk(mtx);
     connections[id] = conn;
   }
@@ -57,7 +57,7 @@ struct ConnectionTracker {
 class HybridDatabase : public HybridDatabaseSpec {
 public:
   // Primary constructor — owns the DuckDB instance (shared)
-  HybridDatabase(std::shared_ptr<duckdb::DuckDB> db, std::unique_ptr<duckdb::Connection> con,
+  HybridDatabase(std::shared_ptr<duckdb::DuckDB> db, std::shared_ptr<duckdb::Connection> con,
                  std::string docPath)
       : HybridObject(TAG), _db(std::move(db)), _con(std::move(con)),
         _isOpen(true), _isPrimary(true),
@@ -65,7 +65,7 @@ public:
         _tracker(std::make_shared<ConnectionTracker>()) {}
 
   // Secondary constructor — connection created via connect()
-  HybridDatabase(std::shared_ptr<duckdb::DuckDB> db, std::unique_ptr<duckdb::Connection> con,
+  HybridDatabase(std::shared_ptr<duckdb::DuckDB> db, std::shared_ptr<duckdb::Connection> con,
                  std::string id, std::shared_ptr<ConnectionTracker> tracker,
                  std::string docPath)
       : HybridObject(TAG), _db(std::move(db)), _con(std::move(con)),
@@ -158,18 +158,9 @@ private:
   void ensureOpen();
   void ensurePrimary(const char* method);
 
-  std::unique_ptr<duckdb::QueryResult> executeWithProgress(
-      const std::string& sql,
-      const std::optional<DuckDBParams>& params,
-      const std::optional<std::function<void(double)>>& onProgress);
-
-  std::unique_ptr<duckdb::QueryResult> executeNamedWithProgress(
-      const std::string& sql,
-      const DuckDBNamedParams& params,
-      const std::optional<std::function<void(double)>>& onProgress);
-
+  // Shared with the background tasks that use them, see background.hpp.
   std::shared_ptr<duckdb::DuckDB> _db;
-  std::unique_ptr<duckdb::Connection> _con;
+  std::shared_ptr<duckdb::Connection> _con;
   bool _isOpen;
   bool _isPrimary;
   std::string _id;

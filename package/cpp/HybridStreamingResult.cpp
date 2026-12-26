@@ -7,7 +7,8 @@ HybridStreamingResult::HybridStreamingResult(
     std::unique_ptr<duckdb::Connection> ownedConnection)
     : HybridObject(TAG),
       _stream(std::move(result)),
-      _ownedConnection(std::move(ownedConnection)) {
+      _ownedConnection(std::move(ownedConnection)),
+      _context(_ownedConnection->context) {
 
   for (auto& name : _stream->names) {
     _columnNames.push_back(name);
@@ -19,7 +20,7 @@ HybridStreamingResult::HybridStreamingResult(
 }
 
 bool HybridStreamingResult::getIsDone() {
-  return _isDone;
+  return _isDone || _closed;
 }
 
 double HybridStreamingResult::getColumnCount() {
@@ -36,6 +37,7 @@ std::vector<std::string> HybridStreamingResult::getColumnTypes() {
 
 std::shared_ptr<HybridQueryResultSpec> HybridStreamingResult::fetchNextChunk() {
   std::lock_guard<std::mutex> lock(_mutex);
+  if (_closed) return nullptr;
   if (_error) throw std::runtime_error(*_error);
   if (_isDone) return nullptr;
 
@@ -65,6 +67,8 @@ std::shared_ptr<HybridQueryResultSpec> HybridStreamingResult::fetchNextChunk() {
     return std::make_shared<HybridQueryResult>(
       chunkSize, _columnNames, _columnTypes, std::move(columns));
   } catch (const std::exception& e) {
+    // close() interrupted this fetch.
+    if (_closed) return nullptr;
     // The chunk being read is lost, so carrying on would leave a gap.
     _error = e.what();
     release();
@@ -78,17 +82,31 @@ HybridStreamingResult::fetchChunk() {
   auto self = shared_cast<HybridStreamingResult>();
   return Promise<std::optional<std::shared_ptr<HybridQueryResultSpec>>>::async(
     [self]() -> std::optional<std::shared_ptr<HybridQueryResultSpec>> {
-      auto chunk = self->fetchNextChunk();
-      if (!chunk) return std::nullopt;
+      std::shared_ptr<HybridQueryResultSpec> chunk;
+      try {
+        chunk = self->fetchNextChunk();
+      } catch (...) {
+        self->releaseIfClosed();
+        throw;
+      }
+      self->releaseIfClosed();
+      if (!chunk || self->_closed) return std::nullopt;
       return chunk;
     });
 }
 
 void HybridStreamingResult::close() {
-  std::lock_guard<std::mutex> lock(_mutex);
-  _error.reset();
-  _isDone = true;
-  release();
+  // Does not wait for a running fetch, because this is the JavaScript thread.
+  _closed = true;
+  if (auto context = _context.lock()) context->Interrupt();
+  releaseIfClosed();
+}
+
+void HybridStreamingResult::releaseIfClosed() {
+  if (!_closed) return;
+  // If a fetch holds the lock, it calls this again once it has let go of it.
+  std::unique_lock<std::mutex> lock(_mutex, std::try_to_lock);
+  if (lock) release();
 }
 
 void HybridStreamingResult::release() {

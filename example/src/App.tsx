@@ -3,6 +3,7 @@ import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/
 import { KeyboardProvider } from 'react-native-keyboard-controller'
 import './tests/build.test'
 import './tests/lifecycle.test'
+import './tests/close.test'
 import './tests/errors.test'
 import './tests/query.test'
 import './tests/transaction.test'
