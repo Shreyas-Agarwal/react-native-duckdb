@@ -2,11 +2,222 @@
 #include "HybridPreparedStatement.hpp"
 #include "HybridStreamingResult.hpp"
 #include "HybridAppender.hpp"
+#include "background.hpp"
 #include "utils.hpp"
 
 namespace margelo::nitro::rnduckdb {
 
 std::atomic<uint64_t> HybridDatabase::_connectionIdCounter{0};
+
+// --- Work on a connection ---
+// These also run on background threads, so they get a connection and not the HybridDatabase.
+
+namespace {
+
+std::shared_ptr<HybridQueryResultSpec> runQuery(
+    duckdb::Connection& con,
+    const std::string& sql,
+    const std::optional<std::vector<DuckDBValue>>& params) {
+  if (params && !params->empty()) {
+    auto prepared = con.Prepare(sql);
+    if (prepared->HasError()) {
+      throw std::runtime_error("[DuckDB] " + prepared->GetError());
+    }
+    auto values = toValues(*params);
+    auto result = prepared->Execute(values, false);
+    if (result->HasError()) {
+      throw std::runtime_error("[DuckDB] " + result->GetError());
+    }
+    return std::make_shared<HybridQueryResult>(std::move(result));
+  }
+
+  auto result = con.Query(sql);
+  if (result->HasError()) {
+    throw std::runtime_error("[DuckDB] " + result->GetError());
+  }
+  return std::make_shared<HybridQueryResult>(std::move(result));
+}
+
+std::shared_ptr<HybridQueryResultSpec> runNamedQuery(
+    duckdb::Connection& con,
+    const std::string& sql,
+    const std::unordered_map<std::string, DuckDBValue>& params) {
+  auto prepared = con.Prepare(sql);
+  if (prepared->HasError()) {
+    throw std::runtime_error("[DuckDB] " + prepared->GetError());
+  }
+  auto namedValues = toNamedValues(params);
+  auto result = prepared->Execute(namedValues, false);
+  if (result->HasError()) {
+    throw std::runtime_error("[DuckDB] " + result->GetError());
+  }
+  return std::make_shared<HybridQueryResult>(std::move(result));
+}
+
+std::unique_ptr<duckdb::QueryResult> runQueryWithProgress(
+    duckdb::Connection& con,
+    const std::string& sql,
+    const std::optional<DuckDBParams>& params,
+    const std::optional<std::function<void(double)>>& onProgress) {
+
+  bool wasProgressEnabled = con.context->config.enable_progress_bar;
+  if (onProgress && !wasProgressEnabled) {
+    con.context->config.enable_progress_bar = true;
+    con.context->config.print_progress_bar = false;
+  }
+
+  std::unique_ptr<duckdb::PendingQueryResult> pending;
+  if (params && !params->empty()) {
+    auto prepared = con.Prepare(sql);
+    if (prepared->HasError()) {
+      throw std::runtime_error("[DuckDB] " + prepared->GetError());
+    }
+    auto values = toValues(*params);
+    pending = prepared->PendingQuery(values, false);
+  } else {
+    pending = con.PendingQuery(sql, false);
+  }
+
+  if (pending->HasError()) {
+    throw std::runtime_error("[DuckDB] " + pending->GetError());
+  }
+
+  duckdb::PendingExecutionResult status;
+  int lastPctInt = -1;
+  while (!duckdb::PendingQueryResult::IsResultReady(
+             status = pending->ExecuteTask())) {
+    if (status == duckdb::PendingExecutionResult::EXECUTION_ERROR) {
+      break;
+    }
+    if (status == duckdb::PendingExecutionResult::BLOCKED) {
+      pending->WaitForTask();
+    }
+    if (onProgress) {
+      double pct = con.GetQueryProgress();
+      int pctInt = static_cast<int>(pct);
+      if (pct >= 0 && pctInt != lastPctInt) {
+        (*onProgress)(pct);
+        lastPctInt = pctInt;
+      }
+    }
+  }
+
+  auto result = pending->Execute();
+
+  if (onProgress && !wasProgressEnabled) {
+    con.context->config.enable_progress_bar = false;
+  }
+
+  if (result->HasError()) {
+    throw std::runtime_error("[DuckDB] " + result->GetError());
+  }
+
+  return result;
+}
+
+std::unique_ptr<duckdb::QueryResult> runNamedQueryWithProgress(
+    duckdb::Connection& con,
+    const std::string& sql,
+    const DuckDBNamedParams& params,
+    const std::optional<std::function<void(double)>>& onProgress) {
+
+  bool wasProgressEnabled = con.context->config.enable_progress_bar;
+  if (onProgress && !wasProgressEnabled) {
+    con.context->config.enable_progress_bar = true;
+    con.context->config.print_progress_bar = false;
+  }
+
+  auto prepared = con.Prepare(sql);
+  if (prepared->HasError()) {
+    throw std::runtime_error("[DuckDB] " + prepared->GetError());
+  }
+  auto namedValues = toNamedValues(params);
+  auto pending = prepared->PendingQuery(namedValues, false);
+
+  if (pending->HasError()) {
+    throw std::runtime_error("[DuckDB] " + pending->GetError());
+  }
+
+  duckdb::PendingExecutionResult status;
+  int lastPctInt = -1;
+  while (!duckdb::PendingQueryResult::IsResultReady(
+             status = pending->ExecuteTask())) {
+    if (status == duckdb::PendingExecutionResult::EXECUTION_ERROR) {
+      break;
+    }
+    if (status == duckdb::PendingExecutionResult::BLOCKED) {
+      pending->WaitForTask();
+    }
+    if (onProgress) {
+      double pct = con.GetQueryProgress();
+      int pctInt = static_cast<int>(pct);
+      if (pct >= 0 && pctInt != lastPctInt) {
+        (*onProgress)(pct);
+        lastPctInt = pctInt;
+      }
+    }
+  }
+
+  auto result = pending->Execute();
+
+  if (onProgress && !wasProgressEnabled) {
+    con.context->config.enable_progress_bar = false;
+  }
+
+  if (result->HasError()) {
+    throw std::runtime_error("[DuckDB] " + result->GetError());
+  }
+
+  return result;
+}
+
+BatchResult runBatch(duckdb::Connection& con, const std::vector<BatchCommand>& commands) {
+  auto beginResult = con.Query("BEGIN TRANSACTION");
+  if (beginResult->HasError()) {
+    throw std::runtime_error("[DuckDB] " + beginResult->GetError());
+  }
+
+  double totalRowsAffected = 0;
+
+  for (const auto& cmd : commands) {
+    if (cmd.params && !cmd.params->empty()) {
+      auto prepared = con.Prepare(cmd.query);
+      if (prepared->HasError()) {
+        con.Query("ROLLBACK");
+        throw std::runtime_error("[DuckDB] " + prepared->GetError());
+      }
+      auto values = toValues(*cmd.params);
+      auto queryResult = prepared->Execute(values, false);
+      if (queryResult->HasError()) {
+        con.Query("ROLLBACK");
+        throw std::runtime_error("[DuckDB] " + queryResult->GetError());
+      }
+      auto& result = queryResult->Cast<duckdb::MaterializedQueryResult>();
+      if (result.ColumnCount() == 1 && result.names[0] == "Count") {
+        totalRowsAffected += result.GetValue(0, 0).GetValue<int64_t>();
+      }
+    } else {
+      auto result = con.Query(cmd.query);
+      if (result->HasError()) {
+        con.Query("ROLLBACK");
+        throw std::runtime_error("[DuckDB] " + result->GetError());
+      }
+      if (result->ColumnCount() == 1 && result->names[0] == "Count") {
+        totalRowsAffected += result->GetValue(0, 0).GetValue<int64_t>();
+      }
+    }
+  }
+
+  auto commitResult = con.Query("COMMIT");
+  if (commitResult->HasError()) {
+    con.Query("ROLLBACK");
+    throw std::runtime_error("[DuckDB] " + commitResult->GetError());
+  }
+
+  return BatchResult(totalRowsAffected);
+}
+
+} // namespace
 
 bool HybridDatabase::getIsOpen() {
   return _isOpen;
@@ -57,31 +268,13 @@ size_t HybridDatabase::getExternalMemorySize() noexcept {
   return _isOpen ? (256 * 1024 * 1024) : 0;
 }
 
-// --- Query execution (unchanged) ---
+// --- Query execution ---
 
 std::shared_ptr<HybridQueryResultSpec> HybridDatabase::executeSync(
     const std::string& sql,
     const std::optional<std::vector<DuckDBValue>>& params) {
   ensureOpen();
-
-  if (params && !params->empty()) {
-    auto prepared = _con->Prepare(sql);
-    if (prepared->HasError()) {
-      throw std::runtime_error("[DuckDB] " + prepared->GetError());
-    }
-    auto values = toValues(*params);
-    auto result = prepared->Execute(values, false);
-    if (result->HasError()) {
-      throw std::runtime_error("[DuckDB] " + result->GetError());
-    }
-    return std::make_shared<HybridQueryResult>(std::move(result));
-  }
-
-  auto result = _con->Query(sql);
-  if (result->HasError()) {
-    throw std::runtime_error("[DuckDB] " + result->GetError());
-  }
-  return std::make_shared<HybridQueryResult>(std::move(result));
+  return runQuery(*_con, sql, params);
 }
 
 std::shared_ptr<Promise<std::shared_ptr<HybridQueryResultSpec>>> HybridDatabase::execute(
@@ -99,16 +292,16 @@ std::shared_ptr<Promise<std::shared_ptr<HybridQueryResultSpec>>> HybridDatabase:
   }
 
   if (onProgress) {
-    return Promise<std::shared_ptr<HybridQueryResultSpec>>::async(
-      [this, sql, copiedParams, onProgress]() -> std::shared_ptr<HybridQueryResultSpec> {
-        auto result = this->executeWithProgress(sql, copiedParams, onProgress);
+    return runInBackground<std::shared_ptr<HybridQueryResultSpec>>(
+      _con, [sql, copiedParams, onProgress](duckdb::Connection& con) -> std::shared_ptr<HybridQueryResultSpec> {
+        auto result = runQueryWithProgress(con, sql, copiedParams, onProgress);
         return std::make_shared<HybridQueryResult>(std::move(result));
       });
   }
 
-  return Promise<std::shared_ptr<HybridQueryResultSpec>>::async(
-    [this, sql, copiedParams]() -> std::shared_ptr<HybridQueryResultSpec> {
-      return this->executeSync(sql, copiedParams);
+  return runInBackground<std::shared_ptr<HybridQueryResultSpec>>(
+    _con, [sql, copiedParams](duckdb::Connection& con) -> std::shared_ptr<HybridQueryResultSpec> {
+      return runQuery(con, sql, copiedParams);
     });
 }
 
@@ -156,139 +349,13 @@ void HybridDatabase::removeProgressCallback() {
   _con->context->config.enable_progress_bar = false;
 }
 
-// --- Progress-aware execution helpers ---
-
-std::unique_ptr<duckdb::QueryResult> HybridDatabase::executeWithProgress(
-    const std::string& sql,
-    const std::optional<DuckDBParams>& params,
-    const std::optional<std::function<void(double)>>& onProgress) {
-
-  bool wasProgressEnabled = _con->context->config.enable_progress_bar;
-  if (onProgress && !wasProgressEnabled) {
-    _con->context->config.enable_progress_bar = true;
-    _con->context->config.print_progress_bar = false;
-  }
-
-  std::unique_ptr<duckdb::PendingQueryResult> pending;
-  if (params && !params->empty()) {
-    auto prepared = _con->Prepare(sql);
-    if (prepared->HasError()) {
-      throw std::runtime_error("[DuckDB] " + prepared->GetError());
-    }
-    auto values = toValues(*params);
-    pending = prepared->PendingQuery(values, false);
-  } else {
-    pending = _con->PendingQuery(sql, false);
-  }
-
-  if (pending->HasError()) {
-    throw std::runtime_error("[DuckDB] " + pending->GetError());
-  }
-
-  duckdb::PendingExecutionResult status;
-  int lastPctInt = -1;
-  while (!duckdb::PendingQueryResult::IsResultReady(
-             status = pending->ExecuteTask())) {
-    if (status == duckdb::PendingExecutionResult::EXECUTION_ERROR) {
-      break;
-    }
-    if (status == duckdb::PendingExecutionResult::BLOCKED) {
-      pending->WaitForTask();
-    }
-    if (onProgress) {
-      double pct = _con->GetQueryProgress();
-      int pctInt = static_cast<int>(pct);
-      if (pct >= 0 && pctInt != lastPctInt) {
-        (*onProgress)(pct);
-        lastPctInt = pctInt;
-      }
-    }
-  }
-
-  auto result = pending->Execute();
-
-  if (onProgress && !wasProgressEnabled) {
-    _con->context->config.enable_progress_bar = false;
-  }
-
-  if (result->HasError()) {
-    throw std::runtime_error("[DuckDB] " + result->GetError());
-  }
-
-  return result;
-}
-
-std::unique_ptr<duckdb::QueryResult> HybridDatabase::executeNamedWithProgress(
-    const std::string& sql,
-    const DuckDBNamedParams& params,
-    const std::optional<std::function<void(double)>>& onProgress) {
-
-  bool wasProgressEnabled = _con->context->config.enable_progress_bar;
-  if (onProgress && !wasProgressEnabled) {
-    _con->context->config.enable_progress_bar = true;
-    _con->context->config.print_progress_bar = false;
-  }
-
-  auto prepared = _con->Prepare(sql);
-  if (prepared->HasError()) {
-    throw std::runtime_error("[DuckDB] " + prepared->GetError());
-  }
-  auto namedValues = toNamedValues(params);
-  auto pending = prepared->PendingQuery(namedValues, false);
-
-  if (pending->HasError()) {
-    throw std::runtime_error("[DuckDB] " + pending->GetError());
-  }
-
-  duckdb::PendingExecutionResult status;
-  int lastPctInt = -1;
-  while (!duckdb::PendingQueryResult::IsResultReady(
-             status = pending->ExecuteTask())) {
-    if (status == duckdb::PendingExecutionResult::EXECUTION_ERROR) {
-      break;
-    }
-    if (status == duckdb::PendingExecutionResult::BLOCKED) {
-      pending->WaitForTask();
-    }
-    if (onProgress) {
-      double pct = _con->GetQueryProgress();
-      int pctInt = static_cast<int>(pct);
-      if (pct >= 0 && pctInt != lastPctInt) {
-        (*onProgress)(pct);
-        lastPctInt = pctInt;
-      }
-    }
-  }
-
-  auto result = pending->Execute();
-
-  if (onProgress && !wasProgressEnabled) {
-    _con->context->config.enable_progress_bar = false;
-  }
-
-  if (result->HasError()) {
-    throw std::runtime_error("[DuckDB] " + result->GetError());
-  }
-
-  return result;
-}
-
 // --- Named parameter execution ---
 
 std::shared_ptr<HybridQueryResultSpec> HybridDatabase::executeSyncNamed(
     const std::string& sql,
     const std::unordered_map<std::string, DuckDBValue>& params) {
   ensureOpen();
-  auto prepared = _con->Prepare(sql);
-  if (prepared->HasError()) {
-    throw std::runtime_error("[DuckDB] " + prepared->GetError());
-  }
-  auto namedValues = toNamedValues(params);
-  auto result = prepared->Execute(namedValues, false);
-  if (result->HasError()) {
-    throw std::runtime_error("[DuckDB] " + result->GetError());
-  }
-  return std::make_shared<HybridQueryResult>(std::move(result));
+  return runNamedQuery(*_con, sql, params);
 }
 
 std::shared_ptr<Promise<std::shared_ptr<HybridQueryResultSpec>>> HybridDatabase::executeNamed(
@@ -306,16 +373,16 @@ std::shared_ptr<Promise<std::shared_ptr<HybridQueryResultSpec>>> HybridDatabase:
   }
 
   if (onProgress) {
-    return Promise<std::shared_ptr<HybridQueryResultSpec>>::async(
-      [this, sql, copiedParams = std::move(copiedParams), onProgress]() -> std::shared_ptr<HybridQueryResultSpec> {
-        auto result = this->executeNamedWithProgress(sql, copiedParams, onProgress);
+    return runInBackground<std::shared_ptr<HybridQueryResultSpec>>(
+      _con, [sql, copiedParams = std::move(copiedParams), onProgress](duckdb::Connection& con) -> std::shared_ptr<HybridQueryResultSpec> {
+        auto result = runNamedQueryWithProgress(con, sql, copiedParams, onProgress);
         return std::make_shared<HybridQueryResult>(std::move(result));
       });
   }
 
-  return Promise<std::shared_ptr<HybridQueryResultSpec>>::async(
-    [this, sql, copiedParams = std::move(copiedParams)]() -> std::shared_ptr<HybridQueryResultSpec> {
-      return this->executeSyncNamed(sql, copiedParams);
+  return runInBackground<std::shared_ptr<HybridQueryResultSpec>>(
+    _con, [sql, copiedParams = std::move(copiedParams)](duckdb::Connection& con) -> std::shared_ptr<HybridQueryResultSpec> {
+      return runNamedQuery(con, sql, copiedParams);
     });
 }
 
@@ -326,10 +393,10 @@ std::shared_ptr<HybridDatabaseSpec> HybridDatabase::connect() {
   ensurePrimary("connect()");
 
   auto id = "conn_" + std::to_string(_connectionIdCounter.fetch_add(1));
-  auto con = std::make_unique<duckdb::Connection>(*_db);
+  auto con = std::make_shared<duckdb::Connection>(*_db);
 
   auto child = std::make_shared<HybridDatabase>(_db, std::move(con), id, _tracker, _docPath);
-  _tracker->add(id, child.get());
+  _tracker->add(id, child);
 
   return child;
 }
@@ -351,17 +418,18 @@ void HybridDatabase::closeConnections() {
 
 // ConnectionTracker::closeAll — closes all tracked connections
 void ConnectionTracker::closeAll() {
-  // Collect pointers under lock, then close outside lock
-  // (close() calls tracker->remove() which also locks)
-  std::vector<HybridDatabase*> toClose;
+  // Collect the connections under lock, then close them outside it, because
+  // close() calls remove(), which also locks.
+  std::vector<std::shared_ptr<HybridDatabase>> toClose;
   {
     std::lock_guard<std::mutex> lk(mtx);
     toClose.reserve(connections.size());
     for (const auto& [_, conn] : connections) {
-      toClose.push_back(conn);
+      // Empty if the garbage collector is destroying it right now, which closes it too.
+      if (auto open = conn.lock()) toClose.push_back(std::move(open));
     }
   }
-  for (auto* conn : toClose) {
+  for (const auto& conn : toClose) {
     conn->close(std::nullopt);
   }
 }
@@ -382,9 +450,9 @@ std::shared_ptr<Promise<std::shared_ptr<HybridStreamingResultSpec>>> HybridDatab
     onProgress = _progressCallback;
   }
 
-  return Promise<std::shared_ptr<HybridStreamingResultSpec>>::async(
-    [this, sql, copiedParams, onProgress]() -> std::shared_ptr<HybridStreamingResultSpec> {
-      auto streamCon = std::make_unique<duckdb::Connection>(*_db);
+  return runInBackground<std::shared_ptr<HybridStreamingResultSpec>>(
+    _db, [sql, copiedParams, onProgress](duckdb::DuckDB& db) -> std::shared_ptr<HybridStreamingResultSpec> {
+      auto streamCon = std::make_unique<duckdb::Connection>(db);
 
       if (onProgress) {
         streamCon->context->config.enable_progress_bar = true;
@@ -470,9 +538,9 @@ std::shared_ptr<Promise<std::shared_ptr<HybridStreamingResultSpec>>> HybridDatab
     onProgress = _progressCallback;
   }
 
-  return Promise<std::shared_ptr<HybridStreamingResultSpec>>::async(
-    [this, sql, copiedParams = std::move(copiedParams), onProgress]() -> std::shared_ptr<HybridStreamingResultSpec> {
-      auto streamCon = std::make_unique<duckdb::Connection>(*_db);
+  return runInBackground<std::shared_ptr<HybridStreamingResultSpec>>(
+    _db, [sql, copiedParams = std::move(copiedParams), onProgress](duckdb::DuckDB& db) -> std::shared_ptr<HybridStreamingResultSpec> {
+      auto streamCon = std::make_unique<duckdb::Connection>(db);
 
       if (onProgress) {
         streamCon->context->config.enable_progress_bar = true;
@@ -594,50 +662,7 @@ void HybridDatabase::detach(const std::string& alias) {
 
 BatchResult HybridDatabase::executeBatchSync(const std::vector<BatchCommand>& commands) {
   ensureOpen();
-
-  auto beginResult = _con->Query("BEGIN TRANSACTION");
-  if (beginResult->HasError()) {
-    throw std::runtime_error("[DuckDB] " + beginResult->GetError());
-  }
-
-  double totalRowsAffected = 0;
-
-  for (const auto& cmd : commands) {
-    if (cmd.params && !cmd.params->empty()) {
-      auto prepared = _con->Prepare(cmd.query);
-      if (prepared->HasError()) {
-        _con->Query("ROLLBACK");
-        throw std::runtime_error("[DuckDB] " + prepared->GetError());
-      }
-      auto values = toValues(*cmd.params);
-      auto queryResult = prepared->Execute(values, false);
-      if (queryResult->HasError()) {
-        _con->Query("ROLLBACK");
-        throw std::runtime_error("[DuckDB] " + queryResult->GetError());
-      }
-      auto& result = queryResult->Cast<duckdb::MaterializedQueryResult>();
-      if (result.ColumnCount() == 1 && result.names[0] == "Count") {
-        totalRowsAffected += result.GetValue(0, 0).GetValue<int64_t>();
-      }
-    } else {
-      auto result = _con->Query(cmd.query);
-      if (result->HasError()) {
-        _con->Query("ROLLBACK");
-        throw std::runtime_error("[DuckDB] " + result->GetError());
-      }
-      if (result->ColumnCount() == 1 && result->names[0] == "Count") {
-        totalRowsAffected += result->GetValue(0, 0).GetValue<int64_t>();
-      }
-    }
-  }
-
-  auto commitResult = _con->Query("COMMIT");
-  if (commitResult->HasError()) {
-    _con->Query("ROLLBACK");
-    throw std::runtime_error("[DuckDB] " + commitResult->GetError());
-  }
-
-  return BatchResult(totalRowsAffected);
+  return runBatch(*_con, commands);
 }
 
 std::shared_ptr<Promise<BatchResult>> HybridDatabase::executeBatch(
@@ -652,9 +677,9 @@ std::shared_ptr<Promise<BatchResult>> HybridDatabase::executeBatch(
     copiedCommands.push_back(BatchCommand(cmd.query, std::move(copiedParams)));
   }
 
-  return Promise<BatchResult>::async(
-    [this, copiedCommands = std::move(copiedCommands)]() -> BatchResult {
-      return this->executeBatchSync(copiedCommands);
+  return runInBackground<BatchResult>(
+    _con, [copiedCommands = std::move(copiedCommands)](duckdb::Connection& con) -> BatchResult {
+      return runBatch(con, copiedCommands);
     });
 }
 

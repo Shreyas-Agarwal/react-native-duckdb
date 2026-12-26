@@ -1,13 +1,19 @@
 import { TestRegistry } from '../testing/TestRegistry'
 import { HybridDuckDB } from 'react-native-duckdb'
 
+// Progress is reported between steps of about 100,000 rows, and with more threads the others
+// can finish the query first. So one thread, and tables of a million rows.
+const ONE_THREAD = { threads: '1' }
+
 TestRegistry.registerTest(
   'Progress Callbacks',
   'Per-query onProgress callback fires during long query',
   async () => {
-    const db = HybridDuckDB.open(':memory:', {})
+    const db = HybridDuckDB.open(':memory:', ONE_THREAD)
     try {
-      db.executeSync('CREATE TABLE prog_test AS SELECT range a, mod(range,10) b FROM range(100000)')
+      db.executeSync(
+        'CREATE TABLE prog_test AS SELECT range a, mod(range,10) b FROM range(1000000)'
+      )
       const percentages: number[] = []
       await db.execute(
         'SELECT count(*) FROM prog_test t1 INNER JOIN prog_test t2 ON (t1.a = t2.a)',
@@ -31,9 +37,9 @@ TestRegistry.registerTest(
   'Progress Callbacks',
   'Per-connection setProgressCallback fires for all queries',
   async () => {
-    const db = HybridDuckDB.open(':memory:', {})
+    const db = HybridDuckDB.open(':memory:', ONE_THREAD)
     try {
-      db.executeSync('CREATE TABLE prog2 AS SELECT range a FROM range(100000)')
+      db.executeSync('CREATE TABLE prog2 AS SELECT range a FROM range(1000000)')
       const allPcts: number[] = []
       db.setProgressCallback((pct) => allPcts.push(pct))
       await db.execute('SELECT count(*) FROM prog2 t1 INNER JOIN prog2 t2 ON (t1.a = t2.a)')
@@ -56,9 +62,9 @@ TestRegistry.registerTest(
   'Progress Callbacks',
   'Per-query overrides per-connection callback',
   async () => {
-    const db = HybridDuckDB.open(':memory:', {})
+    const db = HybridDuckDB.open(':memory:', ONE_THREAD)
     try {
-      db.executeSync('CREATE TABLE prog3 AS SELECT range a FROM range(100000)')
+      db.executeSync('CREATE TABLE prog3 AS SELECT range a FROM range(1000000)')
       const connPcts: number[] = []
       const queryPcts: number[] = []
       db.setProgressCallback((pct) => connPcts.push(pct))
@@ -86,9 +92,9 @@ TestRegistry.registerTest(
   'Progress Callbacks',
   'removeProgressCallback stops callbacks',
   async () => {
-    const db = HybridDuckDB.open(':memory:', {})
+    const db = HybridDuckDB.open(':memory:', ONE_THREAD)
     try {
-      db.executeSync('CREATE TABLE prog4 AS SELECT range a FROM range(100000)')
+      db.executeSync('CREATE TABLE prog4 AS SELECT range a FROM range(1000000)')
       const pcts: number[] = []
       db.setProgressCallback((pct) => pcts.push(pct))
       await db.execute('SELECT count(*) FROM prog4 t1 INNER JOIN prog4 t2 ON (t1.a = t2.a)')
@@ -108,9 +114,9 @@ TestRegistry.registerTest(
 )
 
 TestRegistry.registerTest('Progress Callbacks', 'Progress values are non-negative', async () => {
-  const db = HybridDuckDB.open(':memory:', {})
+  const db = HybridDuckDB.open(':memory:', ONE_THREAD)
   try {
-    db.executeSync('CREATE TABLE prog5 AS SELECT range a FROM range(50000)')
+    db.executeSync('CREATE TABLE prog5 AS SELECT range a FROM range(1000000)')
     const pcts: number[] = []
     await db.execute('SELECT count(*) FROM prog5 t1, prog5 t2 WHERE t1.a < 100', undefined, {
       onProgress: (pct) => pcts.push(pct),
@@ -118,6 +124,7 @@ TestRegistry.registerTest('Progress Callbacks', 'Progress values are non-negativ
     console.debug(
       `non-negative check: ${pcts.length} callbacks, min=${Math.min(...pcts)}, max=${Math.max(...pcts)}`
     )
+    if (pcts.length === 0) throw new Error('Expected at least one progress callback')
     for (const p of pcts) {
       if (p < 0) throw new Error(`Progress value ${p} is negative`)
     }

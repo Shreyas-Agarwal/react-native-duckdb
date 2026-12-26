@@ -180,6 +180,8 @@ if (db.isOpen) {
 
 Closes the database connection and releases resources. Safe to call multiple times.
 
+New calls fail right away. Calls that are already running are not interrupted: their promises still settle, and the last one to finish closes the file. `close()` does not wait for them, so await them before you delete or reopen the file. To stop a running query instead, call [`cancel()`](#cancel) first.
+
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | options | `CloseOptions` | No | `{ force?: boolean }` — force close even with active connections |
@@ -762,7 +764,7 @@ const result = await stmt.executeNamed({ name: 'Bob' })
 
 ### `finalize()`
 
-Releases the prepared statement's resources. Must be called when done to free the underlying connection reference.
+Releases the prepared statement's resources. Must be called when done to free the underlying connection reference. Executions that are already running still finish.
 
 **Returns:** `void`
 
@@ -838,7 +840,7 @@ while (true) {
 
 ### `close()`
 
-Closes the stream and releases resources. After closing, `fetchChunk()` returns `undefined`.
+Closes the stream and releases resources. After closing, `fetchChunk()` returns `undefined`. A fetch that is running is stopped, and also returns `undefined`.
 
 **Returns:** `void`
 
