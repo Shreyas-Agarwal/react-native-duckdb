@@ -38,15 +38,15 @@ When both `package.json` and `app.json` are configured, `app.json` takes priorit
 
 ### Defaults
 
-No extensions are included by default. You must explicitly list every extension you need. Invalid extension names cause a build error with a clear message.
+`core_functions` is always included, because basics such as `sum()`, `avg()`, `list_value()` and `date_trunc()` are in it. You do not have to list it; if you leave it out, the build adds it and prints a notice.
 
-> **`core_functions` is essential.** Without it, common SQL functions like `sum()`, `avg()`, `list_value()`, `string_split()`, and `uuid()` are unavailable. Add it to every project.
+List every other extension you need. Invalid extension names cause a build error with a clear message.
 
 ## Available Extensions
 
 | Extension | Description | Required For |
 |-----------|-------------|-------------|
-| `core_functions` | Essential SQL functions (sum, avg, list_value, uuid, etc.) | Basic SQL operations — **strongly recommended** |
+| `core_functions` | Essential SQL functions (sum, avg, list_value, uuid, etc.) | Basic SQL operations — **always included** |
 | `parquet` | Apache Parquet file format support | `SELECT * FROM 'file.parquet'` |
 | `json` | JSON file format support | `read_json('file.json')` |
 | `icu` | Unicode collation and text functions | Locale-aware sorting and string operations |

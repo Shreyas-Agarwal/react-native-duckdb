@@ -134,7 +134,7 @@ const nested = JSON.parse(result.toRows()[0].nested)
 | `BLOB` | `ArrayBuffer` | Binary data |
 
 ```ts
-// UUID (requires core_functions extension)
+// UUID
 const result = db.executeSync("SELECT uuid() AS id")
 // row.id → '550e8400-e29b-41d4-a716-446655440000'
 

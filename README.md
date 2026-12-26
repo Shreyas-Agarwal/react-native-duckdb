@@ -26,7 +26,7 @@ result.toRows() // [{ route: '12', avg_delay: 3.8 }, { route: '7', avg_delay: 3.
 db.close()
 ```
 
-This needs the `core_functions` and `parquet` [extensions](#extensions).
+This needs the `parquet` [extension](#extensions).
 
 ## When to use it
 
@@ -63,7 +63,7 @@ Many DuckDB features come in extensions, which are built into the app. List the 
 }
 ```
 
-Always include `core_functions`: without it, basics such as `sum()` and `avg()` are missing. The [extensions guide](docs/extensions.md) lists all of them.
+`core_functions`, with basics such as `sum()` and `avg()`, is always included, even if you do not list it. The [extensions guide](docs/extensions.md) lists all of them.
 
 ## Where this is going
 
