@@ -61,6 +61,7 @@ jobs:
         abi: [arm64-v8a, x86_64]
     env:
       NDK_VERSION: 27.1.12297006
+      APK: example/android/app/build/outputs/apk/debug/app-debug.apk
       CMAKE_C_COMPILER_LAUNCHER: ccache
       CMAKE_CXX_COMPILER_LAUNCHER: ccache
     steps:
@@ -75,6 +76,8 @@ jobs:
       - name: Install ccache, the NDK and CMake
         run: |
           sudo apt-get update -qq && sudo apt-get install -qq ccache
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" "cmake;3.22.1" > /dev/null
 
       - name: Restore OpenSSL and libcurl
@@ -121,22 +124,15 @@ jobs:
       # The newest and the oldest supported Android, see docs/decisions/0006-android-test-versions.md.
       - name: Run the test suite on Android 17
         if: matrix.abi == 'x86_64'
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        with:
-          api-level: '37.0'
-          target: google_apis
-          arch: x86_64
-          ram-size: 4096M
-          script: node example/device-tests/run.mjs android --app example/android/app/build/outputs/apk/debug/app-debug.apk --out device-test-results/android-17
+        timeout-minutes: 15
+        run: example/device-tests/android-emulator.sh 17 --background && node example/device-tests/run.mjs android --app "$APK" --out device-test-results/android-17
       - name: Run the test suite on Android 7
         if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.abi == 'x86_64' && github.event_name != 'pull_request' }}
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        with:
-          api-level: 24
-          target: google_apis
-          arch: x86_64
-          ram-size: 4096M
-          script: node example/device-tests/run.mjs android --app example/android/app/build/outputs/apk/debug/app-debug.apk --out device-test-results/android-7
+        timeout-minutes: 15
+        run: |
+          example/device-tests/android-emulator.sh stop
+          example/device-tests/android-emulator.sh 7 --background
+          node example/device-tests/run.mjs android --app "$APK" --out device-test-results/android-7
       - name: Upload the test results
         if: ${{ !cancelled() && matrix.abi == 'x86_64' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

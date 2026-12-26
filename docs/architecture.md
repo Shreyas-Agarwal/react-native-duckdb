@@ -45,9 +45,9 @@ DuckDB is compiled from source on the app developer's computer, so the first bui
 | **Minimum** (`minSdk`) | What is the oldest phone that can install the app? | Android 7 (API 24) | We set the lowest possible value. An app can choose a higher one |
 | **Target** (`targetSdk`) | Which Android version's rules does the app follow? | Android 16 (API 36) in the example app | The app. Google Play requires a recent one |
 | **Compile** (`compileSdk`) | Which Android functions can the code use? | API 36 in the example app | The app. It has no effect on which phones work |
-| **Tested** | Where have we seen it work? | Android 15, [changing to 7 and 17](https://github.com/Shreyas-Agarwal/react-native-duckdb/pull/63) | We do, in CI |
+| **Tested** | Where have we seen it work? | Android 7 and 17, see [0006](decisions/0006-android-test-versions.md) | We do, in CI |
 
-![Android 6 and older cannot install the app. Android 7 is the minimum and will be tested. Android 8 to 15 are supported. Android 16 is the target. Android 17 is the newest and will be tested.](assets/diagrams/android-versions.png)
+![Android 6 and older cannot install the app. Android 7 is the minimum and is tested. Android 8 to 15 are supported. Android 16 is the target. Android 17 is the newest and is tested.](assets/diagrams/android-versions.png)
 
 **Why the minimum is Android 7**
 
@@ -88,7 +88,7 @@ To change a version, change it in the file named here.
 | **NDK**, the Android C++ compiler | 27.1.12297006 | `example/android/build.gradle`, `package/android/gradle.properties` and `android.yml` |
 | **iOS minimum** | 15.1 | React Native. Also in `scripts/build-duckdb-ios.sh` and `build-openssl-curl.sh` |
 | **Bun, Node** | 1.3.1, 24 | `mise.toml`. Bun also in the root `package.json` |
-| **Android version CI tests on** | API 35 | `.github/workflows/android.yml` |
+| **Android version CI tests on** | API 24 and 37 | `example/device-tests/android-emulator.sh` |
 
 ## 7. What we support
 
@@ -107,7 +107,7 @@ The ranges in the code come from the original project and were never tested. The
 | When | What runs | Status |
 |---|---|---|
 | Every pull request, and every merge to `main` | Types, lint, format and unit tests | Works. Required to merge |
-| The same, if code changed | Android build for both processors, and the on-device tests on an emulator | Works. Required to merge |
+| The same, if code changed | Android build for both processors, and the on-device tests on an emulator with Android 17, and after a merge also with Android 7 | Works. Required to merge |
 | Every night | iOS build for the simulator | Has not passed yet. The on-device tests [come later](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/41) |
 | Before every release | The on-device tests on a real Android phone and a real iPhone | Planned |
 
