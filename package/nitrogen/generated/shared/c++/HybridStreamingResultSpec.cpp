@@ -19,8 +19,6 @@ namespace margelo::nitro::rnduckdb {
       prototype.registerHybridGetter("columnNames", &HybridStreamingResultSpec::getColumnNames);
       prototype.registerHybridGetter("columnTypes", &HybridStreamingResultSpec::getColumnTypes);
       prototype.registerHybridMethod("fetchChunk", &HybridStreamingResultSpec::fetchChunk);
-      prototype.registerHybridMethod("onChunk", &HybridStreamingResultSpec::onChunk);
-      prototype.registerHybridMethod("start", &HybridStreamingResultSpec::start);
       prototype.registerHybridMethod("close", &HybridStreamingResultSpec::close);
     });
   }
