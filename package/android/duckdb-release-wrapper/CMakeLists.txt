@@ -9,7 +9,11 @@
 # to targets in the parent directory (i.e. RNDuckDB). Compilers use the last -O
 # flag on the command line, so our -O3 overrides the -O0 from CMAKE_CXX_FLAGS_DEBUG.
 # NDEBUG disables assert() calls inside DuckDB.
-add_compile_options(-O3 -DNDEBUG)
+#
+# DuckDB's own CMakeLists adds -DDEBUG to debug builds, which turns on internal checks that
+# NDEBUG does not turn off. Some fail on ordinary queries, and DuckDB then refuses to work
+# until the app restarts. -UDEBUG comes later on the command line, so it wins.
+add_compile_options(-O3 -DNDEBUG -UDEBUG)
 
 # VSS extension workaround: usearch library calls aligned_alloc() which requires
 # Android API 28+. We target API 24. Force-include a shim header that provides
