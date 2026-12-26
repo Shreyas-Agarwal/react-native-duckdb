@@ -123,4 +123,4 @@ Files in `getExternalFilesDir()` (`externalStoragePath`) are **not** included in
 
 ## Path Evaluation Timing
 
-All path values are resolved at app startup (during native module initialization) and remain constant for the app's lifetime. They are safe to read synchronously at any point after the module loads.
+The paths are read once, when they are first needed, and stay the same while the app runs. JavaScript can read them synchronously at any time.

@@ -12,12 +12,6 @@ class HybridDuckDB : public HybridDuckDBSpec {
 public:
   HybridDuckDB() : HybridObject(TAG) {}
 
-  static std::string docPath;
-  static std::string documentsDir;
-  static std::string libraryDir;
-  static std::string databaseDir;
-  static std::string externalDir;
-
   // HybridDuckDBSpec overrides
   std::string getVersion() override;
   std::string getDocumentsPath() override;

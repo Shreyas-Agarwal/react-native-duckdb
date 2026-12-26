@@ -1,3 +1,4 @@
+import { Platform } from 'react-native'
 import { TestRegistry } from '../testing/TestRegistry'
 import { HybridDuckDB } from 'react-native-duckdb'
 
@@ -27,6 +28,17 @@ TestRegistry.registerTest('Storage Paths', 'defaultPath is valid', async () => {
   console.debug(`defaultPath: ${p}`)
   if (!p || p.length === 0) throw new Error('defaultPath is empty')
   if (!p.startsWith('/')) throw new Error(`defaultPath not absolute: ${p}`)
+})
+
+TestRegistry.registerTest('Storage Paths', 'paths are the app directories', async () => {
+  const { documentsPath, libraryPath, databasePath, defaultPath } = HybridDuckDB
+  const expected =
+    Platform.OS === 'android'
+      ? ['files', 'files', 'databases']
+      : ['Documents', 'Library', 'Documents']
+  const actual = [documentsPath, libraryPath, databasePath].map((path) => path.split('/').pop())
+  if (actual.join() !== expected.join()) throw new Error(`Expected ${expected}, got ${actual}`)
+  if (defaultPath !== documentsPath) throw new Error(`defaultPath is ${defaultPath}`)
 })
 
 TestRegistry.registerTest('Storage Paths', 'externalStoragePath type check', async () => {
