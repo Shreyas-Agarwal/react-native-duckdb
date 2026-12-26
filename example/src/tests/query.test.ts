@@ -330,3 +330,35 @@ TestRegistry.registerTest(
     }
   }
 )
+
+// Failed on ARM phones while debug builds had DuckDB's internal checks: one of them takes
+// a memory address for a number that is too large. It never fails on an x86_64 emulator.
+TestRegistry.registerTest('Query Execution', 'ASOF join — latest earlier row', async () => {
+  const db = HybridDuckDB.open(':memory:', {})
+  try {
+    db.executeSync(`CREATE TABLE delays AS
+      SELECT i AS at, i % 7 AS stop, i * 2 AS delay FROM range(0, 5000, 3) t(i)`)
+    db.executeSync(`CREATE TABLE departures AS
+      SELECT i AS at, i % 7 AS stop FROM range(5000) t(i)`)
+    const joins = {
+      inner: 'ASOF JOIN delays d ON p.at >= d.at',
+      'inner by stop': 'ASOF JOIN delays d ON p.stop = d.stop AND p.at >= d.at',
+      'left by stop': 'ASOF LEFT JOIN delays d ON p.stop = d.stop AND p.at >= d.at',
+    }
+    for (const [name, join] of Object.entries(joins)) {
+      const rows = db.executeSync(`SELECT count(*)::INTEGER AS n, bool_and(d.at <= p.at) AS ok
+        FROM departures p ${join}`)
+      const { n, ok } = rows.toRows()[0]
+      if (!ok || n === 0) throw new Error(`${name}: n=${n}, ok=${ok}`)
+    }
+    const [row] = db
+      .executeSync(
+        'SELECT d.delay::INTEGER AS delay FROM departures p ASOF JOIN delays d ON p.at >= d.at WHERE p.at = 100'
+      )
+      .toRows()
+    if (row.delay !== 198)
+      throw new Error(`Expected the delay at 99, which is 198, got ${row.delay}`)
+  } finally {
+    db.close()
+  }
+})

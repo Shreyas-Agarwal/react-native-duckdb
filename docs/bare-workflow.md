@@ -89,7 +89,7 @@ The first build takes several minutes due to DuckDB compilation. Subsequent buil
 5. Extensions are statically linked into the final `.so` library
 6. The build runs for each ABI target (typically `arm64-v8a` and `x86_64`)
 
-DuckDB is always compiled with `-O3 -DNDEBUG` (Release optimizations) even for debug app builds, via a CMake wrapper subdirectory. Without this, debug builds would be ~30x slower.
+DuckDB is always compiled like a release build (`-O3 -DNDEBUG -UDEBUG`), also in debug app builds, via a CMake wrapper subdirectory. Without this, debug builds would be ~30x slower, and DuckDB's internal checks could stop the database on ordinary queries. Its compiler warnings are hidden.
 
 ### Android-specific notes
 

@@ -120,14 +120,27 @@ file(GLOB_RECURSE cpp_files RELATIVE ${CMAKE_SOURCE_DIR}
   "cpp-adapter.cpp"
 )
 
+# Strict warnings for our own code only, not for what nitrogen generates.
+# They stop the build in our CI, but never in an app: a newer compiler may warn about more.
+option(RNDUCKDB_WARNINGS_AS_ERRORS "Fail the build on a warning in our C++ code" OFF)
+set(_our_warnings -Wall -Wextra)
+if(RNDUCKDB_WARNINGS_AS_ERRORS)
+  list(APPEND _our_warnings -Werror)
+endif()
+set_source_files_properties(${cpp_files} PROPERTIES COMPILE_OPTIONS "${_our_warnings}")
+
 add_library(${CMAKE_PROJECT_NAME} SHARED ${cpp_files})
 
 include(${CMAKE_SOURCE_DIR}/../nitrogen/generated/android/RNDuckDB+autolinking.cmake)
 
 # Include paths: DuckDB source headers + our C++ code
+# DuckDB's are system headers, so the compiler does not warn about them.
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
-  ${DUCKDB_SOURCE_DIR}/src/include
   ${CMAKE_SOURCE_DIR}/../cpp
+)
+target_include_directories(${CMAKE_PROJECT_NAME} SYSTEM PRIVATE
+  ${DUCKDB_SOURCE_DIR}/src/include
+  $<TARGET_PROPERTY:duckdb_static,INTERFACE_INCLUDE_DIRECTORIES>
 )
 
 set_target_properties(

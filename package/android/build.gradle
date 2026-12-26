@@ -73,7 +73,8 @@ android {
           "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
           "-DAPP_ROOT_DIR=${rootProject.projectDir.parentFile.absolutePath}",
           "-DDUCKDB_EXTENSIONS=${duckdbExtensions}",
-          "-DANDROID_NDK_FOR_HTTPFS=${android.ndkDirectory}"
+          "-DANDROID_NDK_FOR_HTTPFS=${android.ndkDirectory}",
+          "-DRNDUCKDB_WARNINGS_AS_ERRORS=${project.findProperty('RNDuckDB_warningsAsErrors') ?: 'OFF'}"
         abiFilters (*reactNativeArchitectures())
         // Without this, Gradle also builds and packs DuckDB's own libduckdb.so, which nothing uses.
         targets "RNDuckDB"

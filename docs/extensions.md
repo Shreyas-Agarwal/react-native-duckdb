@@ -266,7 +266,6 @@ arabic, basque, catalan, danish, dutch, english, finnish, french, german, greek,
 - **Static snapshot** — The index does not auto-update. After INSERT/UPDATE/DELETE, drop and recreate it.
 - **No CJK tokenization** — The Snowball stemmer splits on whitespace only. Chinese, Japanese, and Korean text won't be properly tokenized.
 - **In-memory DB** — Closing an in-memory database discards the index.
-- **Android rowid bug** — FTS index creation may fail on Android with "Information loss on integer cast" due to internal `rowid` overflow. FTS works reliably on iOS. The `stem()` function works on both platforms. See [duckdb/duckdb-fts#24](https://github.com/duckdb/duckdb-fts/issues/24).
 
 ### Binary Size
 

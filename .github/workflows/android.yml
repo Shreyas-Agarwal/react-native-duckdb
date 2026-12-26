@@ -109,10 +109,18 @@ jobs:
         run: |
           ccache --zero-stats
           ./gradlew :app:assembleDebug --console=plain --no-daemon \
-            -PreactNativeArchitectures=${{ matrix.abi }} -PembedBundle \
+            -PreactNativeArchitectures=${{ matrix.abi }} -PembedBundle -PRNDuckDB_warningsAsErrors=ON \
             -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" 2>&1 | tee "$RUNNER_TEMP/build.log"
       - name: Show library sizes
         run: unzip -lv "$APK" | grep -E 'lib(RNDuckDB|duckdb)|Length'
+
+      # They fail on ordinary queries on ARM, which the x86_64 emulator does not show. Each one
+      # leaves the path of its source file in the library.
+      - name: Check that DuckDB's internal checks are off
+        run: |
+          paths=$(unzip -p "$APK" 'lib/*/libRNDuckDB.so' | { grep -aoE 'duckdb/src/[a-z_/]+\.cpp' || true; } | sort -u | wc -l)
+          echo "$paths source paths in the library"
+          [ "$paths" -eq 0 ]
 
       - name: Upload the app for the tests
         if: matrix.abi == 'x86_64'

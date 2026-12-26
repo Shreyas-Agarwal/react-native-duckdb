@@ -85,7 +85,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
 
 extern "C"
 JNIEXPORT void JNICALL
-Java_com_rnduckdb_DocPathSetter_setDocPathInJNI(JNIEnv *env, jclass clazz,
+Java_com_rnduckdb_DocPathSetter_setDocPathInJNI(JNIEnv *env, jclass,
                                                  jstring doc_path) {
   const char *nativeString = env->GetStringUTFChars(doc_path, nullptr);
   std::string path(nativeString);
@@ -97,7 +97,7 @@ Java_com_rnduckdb_DocPathSetter_setDocPathInJNI(JNIEnv *env, jclass clazz,
 
 extern "C"
 JNIEXPORT void JNICALL
-Java_com_rnduckdb_DocPathSetter_setAllPathsInJNI(JNIEnv *env, jclass clazz,
+Java_com_rnduckdb_DocPathSetter_setAllPathsInJNI(JNIEnv *env, jclass,
                                                   jstring doc_path, jstring db_path, jstring ext_path) {
   const char *docStr = env->GetStringUTFChars(doc_path, nullptr);
   std::string docPathVal(docStr);
