@@ -94,12 +94,6 @@ Behavior may vary by platform. Test in your environment.
 
 httpfs adds OpenSSL and libcurl to your app binary: approximately **2-4 MB per platform**. This is the largest binary size impact of any extension.
 
-## Android architecture requirement
-
-httpfs requires **64-bit ABIs** (`arm64-v8a`, `x86_64`). 32-bit ABIs (`armeabi-v7a`, `x86`) are not supported and are automatically skipped during the build.
-
-This is a non-issue in practice -- all modern Android devices are 64-bit, and Google Play has required 64-bit support since 2019.
-
 ## Full example
 
 ```sql
@@ -121,8 +115,6 @@ GROUP BY category;
 ## Pitfalls
 
 **Binary size.** httpfs is the heaviest extension (~2-4 MB per platform) due to OpenSSL and libcurl dependencies. Only include it if you need remote file access.
-
-**64-bit Android only.** 32-bit ABIs are not supported. The build automatically skips httpfs for `armeabi-v7a` and `x86` targets.
 
 **Network latency.** Remote queries are subject to network conditions. For repeated queries against the same data, materialize the result into a local table with `CREATE TABLE ... AS SELECT`.
 

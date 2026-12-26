@@ -93,8 +93,13 @@ DuckDB is always compiled like a release build (`-O3 -DNDEBUG -UDEBUG`), also in
 
 ### Android-specific notes
 
-- Default ABI targets: `armeabi-v7a`, `x86`, `x86_64`, `arm64-v8a`. Override with `reactNativeArchitectures` in `gradle.properties`.
-- If `httpfs` is enabled, 32-bit ABIs (`armeabi-v7a`, `x86`) are automatically skipped for the httpfs extension. The rest of DuckDB still builds for all ABIs.
+- Only 64-bit processors are supported: `arm64-v8a` for phones, and `x86_64` for emulators. React Native's app template also lists 32-bit ones, so set this in `android/gradle.properties`:
+
+  ```properties
+  reactNativeArchitectures=arm64-v8a,x86_64
+  ```
+
+  With Expo, see [expo.md](expo.md#64-bit-android-only).
 - If `vss` is enabled, an `aligned_alloc` workaround is applied for Android API levels below 28.
 
 ## Changing extensions
@@ -162,11 +167,9 @@ Check for typos in your `package.json` extension list. Run `configure-extensions
 
 The first build compiles DuckDB from C++ source (~2-5 minutes depending on hardware). Builds are cached automatically. Only changing extensions triggers a recompilation.
 
-### Android build fails with 32-bit errors
+### "supports only arm64-v8a and x86_64" build error
 
-If you see httpfs-related errors on 32-bit ABIs, this is expected. Either:
-- Remove `httpfs` from your extensions, or
-- Limit ABIs to 64-bit in `android/gradle.properties`: `reactNativeArchitectures=arm64-v8a,x86_64`
+The app also builds for `armeabi-v7a` or `x86`. Set `reactNativeArchitectures=arm64-v8a,x86_64` in `android/gradle.properties`.
 
 ---
 
