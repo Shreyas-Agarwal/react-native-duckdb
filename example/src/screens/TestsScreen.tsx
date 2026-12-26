@@ -1,7 +1,8 @@
 import React, { useState, useCallback, useMemo } from 'react'
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Switch } from 'react-native'
+import { View, Text, ScrollView, TouchableOpacity, Share, StyleSheet, Switch } from 'react-native'
 import { BENCHMARK_CATEGORY, TestRegistry } from '../testing/TestRegistry'
 import { TestRunner } from '../testing/TestRunner'
+import { createBenchmarkReport } from '../testing/benchmarkReport'
 import type { TestResult } from '../testing/types'
 import { TestCategoryCard } from '../components/TestCategoryCard'
 import { useTheme } from '../theme'
@@ -11,6 +12,7 @@ export function TestsScreen() {
   const [results, setResults] = useState<Map<string, TestResult[]>>(new Map())
   const [runningCategories, setRunningCategories] = useState<Set<string>>(new Set())
   const [isRunningAll, setIsRunningAll] = useState(false)
+  const [benchmarkRound, setBenchmarkRound] = useState('')
   const [includeBenchmarks, setIncludeBenchmarks] = useState(false)
 
   const categories = useMemo(() => TestRegistry.getCategories(), [])
@@ -68,6 +70,19 @@ export function TestsScreen() {
     setIsRunningAll(false)
   }, [includeBenchmarks])
 
+  const shareBenchmarks = useCallback(async () => {
+    setIsRunningAll(true)
+    try {
+      const report = await createBenchmarkReport((round, of) =>
+        setBenchmarkRound(`Benchmark round ${round} of ${of}. Keep the app open.`)
+      )
+      await Share.share({ message: report })
+    } finally {
+      setBenchmarkRound('')
+      setIsRunningAll(false)
+    }
+  }, [])
+
   const getCategoryDuration = (category: string): number | undefined => {
     const categoryResults = results.get(category)
     if (!categoryResults || categoryResults.length === 0) return undefined
@@ -122,6 +137,15 @@ export function TestsScreen() {
           )}
         </View>
       </View>
+      <TouchableOpacity
+        onPress={shareBenchmarks}
+        disabled={isRunningAll}
+        style={[styles.shareButton, { borderColor: colors.border }]}
+      >
+        <Text style={{ color: colors.text }}>
+          {benchmarkRound || 'Run the benchmarks 3 times and share the results'}
+        </Text>
+      </TouchableOpacity>
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
         {categories.map((category) => (
           <TestCategoryCard
@@ -199,6 +223,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 6,
+  },
+  shareButton: {
+    margin: 12,
+    marginBottom: 0,
+    padding: 12,
+    borderWidth: 1,
+    borderRadius: 6,
+    alignItems: 'center',
   },
   runAllDisabled: {
     opacity: 0.5,

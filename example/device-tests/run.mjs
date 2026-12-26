@@ -114,8 +114,8 @@ function onEvent(event) {
     current = `${event.category}: ${event.name}`
   } else if (event.type === 'test-end') {
     current = null
-    const { category, name, status, durationMs, error } = event
-    results.tests.push({ category, name, status, durationMs, error })
+    const { category, name, status, durationMs, error, timings } = event
+    results.tests.push({ category, name, status, durationMs, error, timings })
     results.counts[status === 'pass' ? 'passed' : 'failed']++
     if (status !== 'pass') results.failures.push({ category, name, error })
     console.log(`${status === 'pass' ? 'PASS' : 'FAIL'}  ${category}: ${name} (${durationMs} ms)`)
