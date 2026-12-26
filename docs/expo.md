@@ -56,7 +56,7 @@ type DuckDBPluginProps = {
 
 | Extension | Description |
 |-----------|-------------|
-| `core_functions` | Essential SQL functions (sum, avg, list_value, uuid, etc.) -- **strongly recommended** |
+| `core_functions` | Essential SQL functions (sum, avg, list_value, uuid, etc.) -- **always included** |
 | `parquet` | Apache Parquet file format support |
 | `json` | JSON file format support |
 | `icu` | Unicode collation and locale-aware text functions |
@@ -79,16 +79,10 @@ The library supports only 64-bit processors, and Expo also builds for 32-bit one
 
 ### Example Configurations
 
-**No extensions** (valid, but you'll lose common SQL functions):
+**Minimum** (only `core_functions`, which is always included):
 
 ```json
 ["react-native-duckdb"]
-```
-
-**Recommended minimum:**
-
-```json
-["react-native-duckdb", { "extensions": ["core_functions"] }]
 ```
 
 **Common setup** (analytics + file queries):

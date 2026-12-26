@@ -37,15 +37,13 @@ Extensions are configured in your app's `package.json` under the `react-native-d
 }
 ```
 
-The default is **no extensions**. You must explicitly list every extension you need. Invalid names cause a build error with a clear message.
-
-> `core_functions` is strongly recommended. Without it, common SQL functions like `sum()`, `avg()`, `list_value()`, and `uuid()` are unavailable.
+`core_functions` is always included, even if you do not list it: basics such as `sum()` and `avg()` are in it. List every other extension you need. Invalid names cause a build error with a clear message.
 
 ### Available extensions
 
 | Extension | Description |
 |-----------|-------------|
-| `core_functions` | Essential SQL functions -- **strongly recommended** |
+| `core_functions` | Essential SQL functions -- **always included** |
 | `parquet` | Apache Parquet file format |
 | `json` | JSON file format |
 | `icu` | Unicode collation and locale-aware text |
