@@ -49,7 +49,7 @@ The first native build compiles DuckDB and its extensions from source and can ta
 
 ### Android without Android Studio
 
-With [mise](https://mise.jdx.dev), the `android` profile in `mise.android.toml` provides the JDK, `sdkmanager` and ccache. The SDK goes to `ANDROID_HOME`, or `~/Android/Sdk` if that is not set, and takes about 2.5 GB.
+With [mise](https://mise.jdx.dev), the `android` profile in `mise.android.toml` provides the JDK, `sdkmanager` and ccache. The SDK goes to `ANDROID_HOME`, or `~/Android/Sdk` if that is not set, and takes about 2.5 GB, or 5 GB with the emulator.
 
 ```bash
 export MISE_ENV=android
@@ -57,6 +57,8 @@ mise install
 mise run android:setup   # once; asks you to accept Google's licences
 mise run android:test    # builds for the connected phone or emulator, then runs the tests
 ```
+
+Without a phone, run `mise run android:emulator` in another terminal first. It uses an x86_64 image, so it needs an Intel or AMD computer.
 
 DuckDB is compiled only the first time. After that, Gradle rebuilds what changed, and ccache keeps DuckDB even after a clean build.
 
