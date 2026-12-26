@@ -96,6 +96,14 @@ This is what the first release will support, [following React Native's own suppo
 
 The library, its API and most of its documentation were written by [Pranshu Chittora](https://github.com/pranshuchittora/react-native-duckdb), inspired by [react-native-nitro-sqlite](https://github.com/margelo/react-native-nitro-sqlite) and [op-sqlite](https://github.com/OP-Engineering/op-sqlite). This fork is maintained by Shreyas Agarwal.
 
+### How this fork is built
+
+Shreyas Agarwal leads the project: what it should become, which trade-offs to make, how good it has to be, and what gets merged. The reasoning is in the [decision records](docs/decisions/README.md).
+
+[Claude](https://claude.com), Anthropic's AI model, is the engineer on the team. Working in [Claude Code](https://claude.com/claude-code), it writes most of the code, tests, CI setup and documentation to that direction.
+
+### Licence
+
 The original code is under the [MIT License](LICENSE-MIT). Work in this fork is under either the [MIT License](LICENSE-MIT) or the [Apache License 2.0](LICENSE-APACHE), at your option. Taking the MIT option covers the whole library.
 
 Unless you explicitly state otherwise, any contribution you intentionally submit for inclusion in this project, as defined in the Apache-2.0 license, is dual-licensed as above, without any additional terms or conditions.
