@@ -1,6 +1,5 @@
 import { TestRegistry } from '../testing/TestRegistry'
 import { HybridDuckDB, streamChunks } from 'react-native-duckdb'
-import type { QueryResult } from 'react-native-duckdb'
 
 TestRegistry.registerTest('Streaming', 'Pull-based fetchChunk — collects all rows', async () => {
   const db = HybridDuckDB.open(':memory:', {})
@@ -26,28 +25,6 @@ TestRegistry.registerTest('Streaming', 'Pull-based fetchChunk — collects all r
       }
     }
     console.debug(`pull-based: ${totalRows} rows in ${chunkCount} chunks`)
-    if (totalRows !== 100) throw new Error(`Expected 100 rows, got ${totalRows}`)
-  } finally {
-    db.close()
-  }
-})
-
-TestRegistry.registerTest('Streaming', 'Push-based onChunk/start — receives all rows', async () => {
-  const db = HybridDuckDB.open(':memory:', {})
-  try {
-    db.executeSync('CREATE TABLE stream_push (id INTEGER, val DOUBLE)')
-    for (let i = 0; i < 100; i++) {
-      db.executeSync('INSERT INTO stream_push VALUES (?, ?)', [i, i * 1.5])
-    }
-    const stream = await db.stream('SELECT * FROM stream_push')
-    let totalRows = 0
-    let chunkCount = 0
-    stream.onChunk((chunk: QueryResult) => {
-      totalRows += chunk.toRows().length
-      chunkCount++
-    })
-    await stream.start()
-    console.debug(`push-based: ${totalRows} rows in ${chunkCount} chunks`)
     if (totalRows !== 100) throw new Error(`Expected 100 rows, got ${totalRows}`)
   } finally {
     db.close()

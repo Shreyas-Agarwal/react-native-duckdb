@@ -36,74 +36,69 @@ std::vector<std::string> HybridStreamingResult::getColumnTypes() {
 
 std::shared_ptr<HybridQueryResultSpec> HybridStreamingResult::fetchNextChunk() {
   std::lock_guard<std::mutex> lock(_mutex);
-  if (_isDone || _closed) return nullptr;
+  if (_error) throw std::runtime_error(*_error);
+  if (_isDone) return nullptr;
 
-  auto dataChunk = _stream->FetchRaw();
-  if (!dataChunk || dataChunk->size() == 0) {
-    _isDone = true;
-    // Auto-close on exhaustion (release resources but don't lock again)
-    _closed = true;
-    _stream.reset();
-    _ownedConnection.reset();
-    return nullptr;
+  try {
+    auto dataChunk = _stream->FetchRaw();
+    // DuckDB reports a failed fetch on the result and returns no chunk, which
+    // otherwise looks the same as the end of the data.
+    if (_stream->HasError()) {
+      throw std::runtime_error("[DuckDB] " + _stream->GetError());
+    }
+    if (!dataChunk || dataChunk->size() == 0) {
+      _isDone = true;
+      release();
+      return nullptr;
+    }
+
+    auto chunkSize = dataChunk->size();
+    auto colCount = _logicalTypes.size();
+
+    std::vector<std::vector<DuckDBValue>> columns(colCount);
+    for (size_t c = 0; c < colCount; c++) {
+      columns[c].reserve(chunkSize);
+    }
+
+    HybridQueryResult::materializeChunk(*dataChunk, _logicalTypes, columns);
+
+    return std::make_shared<HybridQueryResult>(
+      chunkSize, _columnNames, _columnTypes, std::move(columns));
+  } catch (const std::exception& e) {
+    // The chunk being read is lost, so carrying on would leave a gap.
+    _error = e.what();
+    release();
+    throw;
   }
-
-  auto chunkSize = dataChunk->size();
-  auto colCount = _logicalTypes.size();
-
-  std::vector<std::vector<DuckDBValue>> columns(colCount);
-  for (size_t c = 0; c < colCount; c++) {
-    columns[c].reserve(chunkSize);
-  }
-
-  HybridQueryResult::materializeChunk(*dataChunk, _logicalTypes, columns);
-
-  return std::make_shared<HybridQueryResult>(
-    chunkSize, _columnNames, _columnTypes, std::move(columns));
 }
 
 std::shared_ptr<Promise<std::optional<std::shared_ptr<HybridQueryResultSpec>>>>
 HybridStreamingResult::fetchChunk() {
+  // The task holds the stream, so it stays alive if JavaScript drops it mid-fetch.
+  auto self = shared_cast<HybridStreamingResult>();
   return Promise<std::optional<std::shared_ptr<HybridQueryResultSpec>>>::async(
-    [this]() -> std::optional<std::shared_ptr<HybridQueryResultSpec>> {
-      auto chunk = fetchNextChunk();
+    [self]() -> std::optional<std::shared_ptr<HybridQueryResultSpec>> {
+      auto chunk = self->fetchNextChunk();
       if (!chunk) return std::nullopt;
       return chunk;
     });
 }
 
-void HybridStreamingResult::onChunk(
-    const std::function<void(const std::shared_ptr<HybridQueryResultSpec>&)>& callback) {
-  _onChunkCallback = callback;
-}
-
-std::shared_ptr<Promise<void>> HybridStreamingResult::start() {
-  if (!_onChunkCallback) {
-    throw std::runtime_error("[DuckDB] Must call onChunk() before start()");
-  }
-
-  auto callback = _onChunkCallback;
-
-  return Promise<void>::async([this, callback]() {
-    while (true) {
-      auto chunk = fetchNextChunk();
-      if (!chunk) break;
-      callback(chunk);
-    }
-  });
-}
-
 void HybridStreamingResult::close() {
   std::lock_guard<std::mutex> lock(_mutex);
-  if (_closed) return;
-  _closed = true;
+  _error.reset();
   _isDone = true;
+  release();
+}
+
+void HybridStreamingResult::release() {
   _stream.reset();
   _ownedConnection.reset();
+  _released = true;
 }
 
 size_t HybridStreamingResult::getExternalMemorySize() noexcept {
-  return _closed ? 0 : (1024 * 1024);
+  return _released ? 0 : (1024 * 1024);
 }
 
 } // namespace margelo::nitro::rnduckdb
