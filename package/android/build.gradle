@@ -75,6 +75,8 @@ android {
           "-DDUCKDB_EXTENSIONS=${duckdbExtensions}",
           "-DANDROID_NDK_FOR_HTTPFS=${android.ndkDirectory}"
         abiFilters (*reactNativeArchitectures())
+        // Without this, Gradle also builds and packs DuckDB's own libduckdb.so, which nothing uses.
+        targets "RNDuckDB"
       }
     }
   }

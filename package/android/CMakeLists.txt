@@ -53,13 +53,9 @@ if(EXISTS "${EXT_CONFIG_PATH}")
       message(WARNING "react-native-duckdb: httpfs skipped for ${ANDROID_ABI} (32-bit not supported). httpfs requires 64-bit ABIs (arm64-v8a, x86_64).")
       # Strip httpfs from extension config so DuckDB doesn't try to build it.
       # Safe because configure-extensions.js regenerates this file each CMake invocation.
-      file(STRINGS "${EXT_CONFIG_PATH}" _ext_lines)
-      file(WRITE "${EXT_CONFIG_PATH}" "")
-      foreach(_line IN LISTS _ext_lines)
-        if(NOT _line MATCHES "duckdb_extension_load\\(httpfs")
-          file(APPEND "${EXT_CONFIG_PATH}" "${_line}\n")
-        endif()
-      endforeach()
+      # Not line by line: CMake would split SKIP_EXTENSIONS "a;b" at the semicolon.
+      string(REGEX REPLACE "duckdb_extension_load\\(httpfs[^\n]*\n?" "" _ext_config_content "${_ext_config_content}")
+      file(WRITE "${EXT_CONFIG_PATH}" "${_ext_config_content}")
     else()
       message(STATUS "react-native-duckdb: httpfs detected, building OpenSSL + libcurl for ${ANDROID_ABI}")
 
@@ -92,11 +88,6 @@ if(EXISTS "${EXT_CONFIG_PATH}")
       set(CURL_INCLUDE_DIR "${VENDOR_DIR}/curl/android-${ANDROID_ABI}/include" CACHE PATH "" FORCE)
       set(CURL_LIBRARY "${VENDOR_DIR}/curl/android-${ANDROID_ABI}/lib/libcurl.a" CACHE FILEPATH "" FORCE)
       set(_HTTPFS_ENABLED TRUE)
-
-      # libcurl depends on system zlib — ensure both DuckDB and our lib can link it.
-      # Set this globally so DuckDB's own shared lib target can also find zlib.
-      find_library(ZLIB_LIB z)
-      set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -lz")
     endif()
   endif()
 endif()
@@ -144,6 +135,13 @@ set_target_properties(
   CXX_STANDARD ${CMAKE_CXX_STANDARD}
   CXX_EXTENSIONS OFF
   POSITION_INDEPENDENT_CODE ON
+)
+
+# Do not export the symbols of DuckDB and the other static libraries, and drop code that
+# nothing uses. JNI_OnLoad is in our own source files, so it stays exported.
+target_link_options(${CMAKE_PROJECT_NAME} PRIVATE
+  -Wl,--exclude-libs,ALL
+  -Wl,--gc-sections
 )
 
 find_package(ReactAndroid REQUIRED CONFIG)
