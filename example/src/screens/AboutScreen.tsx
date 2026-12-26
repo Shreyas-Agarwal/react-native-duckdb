@@ -17,6 +17,7 @@ import { SQLHighlighter } from '../components/SQLHighlighter'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '../theme'
 import { brand } from '../theme/colors'
+import { LOGO_SVG } from '../assets/logo'
 
 function getRNVersion(): string {
   const { major, minor, patch } = Platform.constants.reactNativeVersion
@@ -33,24 +34,7 @@ function getArchLabel(): string {
     : 'Legacy Architecture (Bridge)'
 }
 
-const LOGO_SVG = `<svg width="230" height="205" viewBox="0 0 230 205" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g clip-path="url(#clip0_1_2)">
-<path d="M115 144.317C175.751 144.317 225 125.513 225 102.317C225 79.1214 175.751 60.3174 115 60.3174C54.2487 60.3174 5 79.1214 5 102.317C5 125.513 54.2487 144.317 115 144.317Z" stroke="#FFF100" stroke-width="10"/>
-<path d="M78.6269 123.317C109.003 175.93 149.912 209.178 170 197.58C190.088 185.982 181.749 133.93 151.373 81.3173C120.997 28.7052 80.0883 -4.54343 60 7.05455C39.9117 18.6525 48.2513 70.7052 78.6269 123.317Z" stroke="#FFF100" stroke-width="10"/>
-<path d="M78.6269 81.3173C48.2513 133.93 39.9117 185.982 60 197.58C80.0883 209.178 120.997 175.93 151.373 123.317C181.749 70.7051 190.088 18.6525 170 7.05452C149.912 -4.54346 109.003 28.7051 78.6269 81.3173Z" stroke="#FFF100" stroke-width="10"/>
-<path d="M104.889 83.0857C94.2357 83.0857 85.5 91.8214 85.5 102.475C85.5 113.235 94.2357 121.864 104.889 121.864C115.543 121.864 124.278 113.128 124.278 102.475C124.278 91.8214 115.543 83.0857 104.889 83.0857Z" fill="#FFF100"/>
-<path d="M139.78 95.4968H130.565V109.453H139.78C143.634 109.453 146.758 106.329 146.758 102.475C146.758 98.621 143.634 95.4968 139.78 95.4968Z" fill="#FFF100"/>
-</g>
-<defs>
-<clipPath id="clip0_1_2">
-<rect width="230" height="204.635" fill="white"/>
-</clipPath>
-</defs>
-</svg>`
-
-const REPO_URL = 'https://github.com/pranshuchittora/react-native-duckdb'
-const NPM_URL = 'https://www.npmjs.com/package/react-native-duckdb'
-const ISSUES_URL = 'https://github.com/pranshuchittora/react-native-duckdb/issues'
+const REPO_URL = 'https://github.com/Shreyas-Agarwal/react-native-duckdb'
 const PKG_VERSION = '0.1.0'
 
 const EXTENSIONS = [
@@ -74,10 +58,13 @@ const EXTENSIONS = [
   },
 ]
 
+const PEOPLE = [
+  { name: 'Shreyas Agarwal', role: 'Maintainer', handle: 'Shreyas-Agarwal' },
+  { name: 'Pranshu Chittora', role: 'Original author', handle: 'pranshuchittora' },
+]
+
 const LINKS = [
   { label: 'GitHub Repository', icon: 'github', url: REPO_URL },
-  { label: 'npm Package', icon: 'npm', url: NPM_URL },
-  { label: 'Report an Issue', icon: 'bug-outline', url: ISSUES_URL },
   { label: 'DuckDB Documentation', icon: 'book-open-outline', url: 'https://duckdb.org/docs/' },
 ]
 
@@ -115,6 +102,21 @@ export function AboutScreen() {
 
   const openLink = (url: string) => Linking.openURL(url)
 
+  // Opens the repository's bug report form with what the app knows already filled in.
+  const reportIssue = () => {
+    const fields = {
+      template: 'bug_report.yml',
+      platform: Platform.OS === 'ios' ? 'iOS' : 'Android',
+      os: Platform.OS === 'ios' ? `iOS ${Platform.Version}` : `Android API ${Platform.Version}`,
+      versions: `Querfold ${PKG_VERSION}, DuckDB ${duckdbVersion ?? 'unknown'}, React Native ${getRNVersion()}`,
+      workflow: 'Bare React Native',
+    }
+    const query = Object.entries(fields)
+      .map(([field, value]) => `${field}=${encodeURIComponent(value)}`)
+      .join('&')
+    return openLink(`${REPO_URL}/issues/new?${query}`)
+  }
+
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
@@ -122,13 +124,13 @@ export function AboutScreen() {
     >
       {/* Header */}
       <View style={styles.header}>
-        <SvgXml xml={LOGO_SVG} width={80} height={72} />
-        <Text style={[styles.title, { color: colors.text }]}>DuckDB Explorer</Text>
+        <SvgXml xml={LOGO_SVG} width={80} height={80} />
+        <Text style={[styles.title, { color: colors.text }]}>Querfold</Text>
         <Text style={[styles.tagline, { color: brand.yellow }]}>
           The analytical database in your pocket
         </Text>
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          Powered by react-native-duckdb & Nitro Modules
+          The example app of react-native-duckdb, powered by DuckDB
         </Text>
       </View>
 
@@ -161,7 +163,7 @@ export function AboutScreen() {
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
         <View style={styles.versionRow}>
           <View style={styles.versionLabel}>
-            <MaterialCommunityIcons name="duck" size={20} color={brand.yellow} />
+            <MaterialCommunityIcons name="database-outline" size={20} color={brand.yellow} />
             <Text style={[styles.versionKey, { color: colors.text }]}>DuckDB Engine</Text>
           </View>
           {loading ? (
@@ -314,61 +316,50 @@ export function AboutScreen() {
             </TouchableOpacity>
           </React.Fragment>
         ))}
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+        <TouchableOpacity style={styles.linkRow} activeOpacity={0.6} onPress={reportIssue}>
+          <MaterialCommunityIcons name="bug-outline" size={20} color={brand.blue} />
+          <Text style={[styles.linkLabel, { color: colors.text }]}>Report an Issue</Text>
+          <MaterialCommunityIcons name="open-in-new" size={16} color={colors.textSecondary} />
+        </TouchableOpacity>
       </View>
 
-      {/* Author */}
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>Author</Text>
+      {/* People */}
+      <Text style={[styles.sectionTitle, { color: colors.text }]}>People</Text>
       <View style={[styles.card, { backgroundColor: colors.surface }]}>
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => openLink('https://github.com/pranshuchittora')}
-        >
-          <View style={styles.authorRow}>
-            <MaterialCommunityIcons name="account-circle-outline" size={36} color={brand.purple} />
-            <View style={styles.authorInfo}>
-              <Text style={[styles.authorName, { color: colors.text }]}>Pranshu Chittora</Text>
-              <Text style={[styles.authorHandle, { color: colors.textSecondary }]}>
-                @pranshuchittora
-              </Text>
-            </View>
-            <MaterialCommunityIcons name="github" size={20} color={colors.textSecondary} />
-          </View>
-        </TouchableOpacity>
-        <View style={[styles.divider, { backgroundColor: colors.border }]} />
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => {
-            const subject = encodeURIComponent('DuckDB Explorer - Feedback')
-            const body = encodeURIComponent(
-              `\n\n---\nApp: DuckDB Explorer v${PKG_VERSION}\nDuckDB: ${duckdbVersion ?? 'unknown'}\nRN: ${getRNVersion()}\nPlatform: ${Platform.OS} ${Platform.Version}\nArch: ${getIsNewArch() ? 'New' : 'Legacy'}\nBridge: Nitro Modules (JSI)`
-            )
-            void openLink(`mailto:pranshuchittora17@gmail.com?subject=${subject}&body=${body}`)
-          }}
-        >
-          <View style={styles.authorRow}>
-            <MaterialCommunityIcons
-              name="email-outline"
-              size={22}
-              color={brand.blue}
-              style={{ marginLeft: 7, marginRight: 7 }}
-            />
-            <View style={styles.authorInfo}>
-              <Text style={[styles.authorEmail, { color: brand.blue }]}>
-                pranshuchittora17@gmail.com
-              </Text>
-            </View>
-            <MaterialCommunityIcons name="open-in-new" size={16} color={colors.textSecondary} />
-          </View>
-        </TouchableOpacity>
+        {PEOPLE.map((person, i) => (
+          <React.Fragment key={person.handle}>
+            {i > 0 && <View style={[styles.divider, { backgroundColor: colors.border }]} />}
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={() => openLink(`https://github.com/${person.handle}`)}
+            >
+              <View style={styles.authorRow}>
+                <MaterialCommunityIcons
+                  name="account-circle-outline"
+                  size={36}
+                  color={brand.purple}
+                />
+                <View style={styles.authorInfo}>
+                  <Text style={[styles.authorName, { color: colors.text }]}>{person.name}</Text>
+                  <Text style={[styles.authorHandle, { color: colors.textSecondary }]}>
+                    {person.role} • @{person.handle}
+                  </Text>
+                </View>
+                <MaterialCommunityIcons name="github" size={20} color={colors.textSecondary} />
+              </View>
+            </TouchableOpacity>
+          </React.Fragment>
+        ))}
       </View>
 
       {/* License */}
       <View style={styles.footer}>
         <Text style={[styles.footerText, { color: colors.textSecondary }]}>
-          MIT License • Built with React Native & DuckDB
+          MIT License, newer parts also Apache-2.0
         </Text>
         <Text style={[styles.footerText, { color: colors.textSecondary, marginTop: 2 }]}>
-          Powered by Nitro Modules for native C++ bindings
+          Built with React Native, DuckDB and Nitro Modules
         </Text>
       </View>
     </ScrollView>
@@ -443,7 +434,6 @@ const styles = StyleSheet.create({
   authorInfo: { flex: 1 },
   authorName: { fontSize: 16, fontWeight: '600' },
   authorHandle: { fontSize: 13, marginTop: 2 },
-  authorEmail: { fontSize: 14, fontWeight: '500' },
   footer: { alignItems: 'center', marginTop: 12, marginBottom: 8 },
   footerText: { fontSize: 12 },
 })

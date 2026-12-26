@@ -1,0 +1,6 @@
+<!-- The same icon for 40 px and below, with wider gaps so the cells stay apart. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <path id="outer" fill="#ffffff" stroke="#ffffff" stroke-width="0.4" stroke-linejoin="round" d="M27.5 28.4L42.5 34.4V46.8L27.5 40.8ZM27.5 44.8L42.5 50.8V63.2L27.5 57.2ZM27.5 61.2L42.5 67.2V79.6L27.5 73.6ZM65.5 28.4L80.5 34.4V46.8L65.5 40.8ZM65.5 44.8L80.5 50.8V63.2L65.5 57.2ZM65.5 61.2L80.5 67.2V79.6L65.5 73.6Z"/>
+  <path id="middle" fill="#ffd8c0" stroke="#ffd8c0" stroke-width="0.4" stroke-linejoin="round" d="M46.5 34.4L61.5 28.4V40.8L46.5 46.8ZM46.5 67.2L61.5 61.2V73.6L46.5 79.6Z"/>
+  <path id="selected" fill="#35150a" stroke="#35150a" stroke-width="0.4" stroke-linejoin="round" d="M46.5 50.8L61.5 44.8V57.2L46.5 63.2Z"/>
+</svg>

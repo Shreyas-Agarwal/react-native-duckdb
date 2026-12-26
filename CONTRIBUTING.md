@@ -64,6 +64,14 @@ DuckDB is compiled only the first time. After that, Gradle rebuilds what changed
 
 The Gradle settings in the example app allow it 8 GB of memory. On a smaller computer, set a lower `org.gradle.jvmargs` in `~/.gradle/gradle.properties`, which wins over the project's file.
 
+### Changing the app icon
+
+The example app's icon is drawn in `example/icon/icon.svg`, with a version for 40 px and below in `icon-small.svg`. After a change, write every size for Android and iOS again. This needs Google Chrome:
+
+```bash
+node example/icon/export.mjs
+```
+
 ### Changing the native interface
 
 The native API is described by the Nitro specs in `package/src/specs/`. After changing a spec, regenerate the C++ bindings:
