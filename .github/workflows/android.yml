@@ -104,6 +104,7 @@ jobs:
           restore-keys: gradle-android-
 
       - name: Build the example app
+        id: build
         working-directory: example/android
         run: |
           ccache --zero-stats
@@ -117,15 +118,25 @@ jobs:
       - name: Allow the emulator to use KVM
         if: matrix.abi == 'x86_64'
         run: sudo chmod 666 /dev/kvm
-      - name: Run the test suite on an emulator
+      # The newest and the oldest supported Android, see docs/decisions/0006-android-versions.md.
+      - name: Run the test suite on Android 17
         if: matrix.abi == 'x86_64'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: 35
+          api-level: '37.0'
           target: google_apis
           arch: x86_64
           ram-size: 4096M
-          script: node example/device-tests/run.mjs android --app example/android/app/build/outputs/apk/debug/app-debug.apk
+          script: node example/device-tests/run.mjs android --app example/android/app/build/outputs/apk/debug/app-debug.apk --out device-test-results/android-17
+      - name: Run the test suite on Android 10
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.abi == 'x86_64' && github.event_name != 'pull_request' }}
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 29
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          script: node example/device-tests/run.mjs android --app example/android/app/build/outputs/apk/debug/app-debug.apk --out device-test-results/android-10
       - name: Upload the test results
         if: ${{ !cancelled() && matrix.abi == 'x86_64' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

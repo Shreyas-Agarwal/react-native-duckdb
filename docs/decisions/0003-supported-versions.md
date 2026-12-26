@@ -1,6 +1,6 @@
 # 0003: Support what React Native supports, on 64-bit devices
 
-Status: Accepted, 24/12/2026. Issue: #9.
+Status: Accepted, 24/12/2026. Issue: #9. The Android minimum is superseded by [0006](0006-android-versions.md).
 
 ## Context
 
@@ -30,7 +30,7 @@ Option 2. At each release we support:
 | React Native | The three minor versions React Native supports, New Architecture only | 0.87 to 0.89 |
 | Expo | SDKs built on those versions | SDK 58 |
 | Nitro Modules | From the version our bindings are generated with | Set when we regenerate them |
-| Android | React Native's minimum | 7.0 (API 24) |
+| Android | Android 10, see [0006](0006-android-versions.md) | 10 (API 29) |
 | Android processors | 64-bit only: `arm64-v8a`, and `x86_64` for emulators | |
 | iOS | React Native's minimum, or Expo's if higher | 15.1, or 16.4 with Expo |
 | iOS simulator | Apple silicon only | |

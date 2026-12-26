@@ -95,7 +95,7 @@ DuckDB is always compiled with `-O3 -DNDEBUG` (Release optimizations) even for d
 
 - Default ABI targets: `armeabi-v7a`, `x86`, `x86_64`, `arm64-v8a`. Override with `reactNativeArchitectures` in `gradle.properties`.
 - If `httpfs` is enabled, 32-bit ABIs (`armeabi-v7a`, `x86`) are automatically skipped for the httpfs extension. The rest of DuckDB still builds for all ABIs.
-- If `vss` is enabled, an `aligned_alloc` workaround is applied for Android API levels below 28.
+- Android 10 (API 29) is the minimum. Set `minSdkVersion = 29` in `android/build.gradle`; the build stops with a message if it is lower.
 
 ## Changing extensions
 

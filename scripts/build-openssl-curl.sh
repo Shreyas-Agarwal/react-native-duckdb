@@ -16,6 +16,8 @@ SRC_DIR="${VENDOR_DIR}/src"
 
 OPENSSL_VERSION="3.4.1"
 CURL_VERSION="8.12.1"
+# The oldest Android the library supports, as in package/android/build.gradle.
+ANDROID_API=29
 
 OPENSSL_URL="https://github.com/openssl/openssl/releases/download/openssl-${OPENSSL_VERSION}/openssl-${OPENSSL_VERSION}.tar.gz"
 CURL_URL="https://curl.se/download/curl-${CURL_VERSION}.tar.gz"
@@ -63,6 +65,14 @@ ARCH="$2"
 TARGET="${PLATFORM}-${ARCH}"
 CMAKE="${CMAKE:-cmake}"
 JOBS="$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)"
+
+# What a finished build is marked with, so that a change here builds it again.
+OPENSSL_MARKER="$OPENSSL_VERSION"
+CURL_MARKER="$CURL_VERSION"
+if [ "$PLATFORM" = android ]; then
+  OPENSSL_MARKER+="-android${ANDROID_API}"
+  CURL_MARKER+="-android${ANDROID_API}"
+fi
 
 OPENSSL_OUT="${VENDOR_DIR}/openssl/${TARGET}"
 CURL_OUT="${VENDOR_DIR}/curl/${TARGET}"
@@ -113,7 +123,7 @@ extract_source() {
 ###############################################################################
 
 build_openssl() {
-  if check_cache "$OPENSSL_OUT" "$OPENSSL_VERSION"; then
+  if check_cache "$OPENSSL_OUT" "$OPENSSL_MARKER"; then
     echo "--- OpenSSL ${OPENSSL_VERSION} for ${TARGET}: cached, skipping ---"
     return
   fi
@@ -139,28 +149,28 @@ build_openssl() {
     android-arm64-v8a)
       [ -z "${ANDROID_NDK_ROOT:-}" ] && { echo "ERROR: ANDROID_NDK_ROOT not set"; exit 1; }
       CONFIGURE_TARGET="android-arm64"
-      EXTRA_FLAGS=("-D__ANDROID_API__=24")
+      EXTRA_FLAGS=("-D__ANDROID_API__=${ANDROID_API}")
       # NDK prebuilts are always under darwin-x86_64 on macOS (even Apple Silicon)
       local NDK_HOST_TAG
       NDK_HOST_TAG="$(uname -s | tr '[:upper:]' '[:lower:]')-x86_64"
       local NDK_TOOLCHAIN="${ANDROID_NDK_ROOT}/toolchains/llvm/prebuilt/${NDK_HOST_TAG}"
       export PATH="${NDK_TOOLCHAIN}/bin:${PATH}"
       # Modern NDKs only ship clang — tell OpenSSL to use it instead of gcc
-      export CC=aarch64-linux-android24-clang
-      export CXX=aarch64-linux-android24-clang++
+      export CC=aarch64-linux-android${ANDROID_API}-clang
+      export CXX=aarch64-linux-android${ANDROID_API}-clang++
       export AR=llvm-ar
       export RANLIB=llvm-ranlib
       ;;
     android-x86_64)
       [ -z "${ANDROID_NDK_ROOT:-}" ] && { echo "ERROR: ANDROID_NDK_ROOT not set"; exit 1; }
       CONFIGURE_TARGET="android-x86_64"
-      EXTRA_FLAGS=("-D__ANDROID_API__=24")
+      EXTRA_FLAGS=("-D__ANDROID_API__=${ANDROID_API}")
       local NDK_HOST_TAG
       NDK_HOST_TAG="$(uname -s | tr '[:upper:]' '[:lower:]')-x86_64"
       local NDK_TOOLCHAIN="${ANDROID_NDK_ROOT}/toolchains/llvm/prebuilt/${NDK_HOST_TAG}"
       export PATH="${NDK_TOOLCHAIN}/bin:${PATH}"
-      export CC=x86_64-linux-android24-clang
-      export CXX=x86_64-linux-android24-clang++
+      export CC=x86_64-linux-android${ANDROID_API}-clang
+      export CXX=x86_64-linux-android${ANDROID_API}-clang++
       export AR=llvm-ar
       export RANLIB=llvm-ranlib
       ;;
@@ -183,7 +193,7 @@ build_openssl() {
 
   popd > /dev/null
 
-  write_version_marker "$OPENSSL_OUT" "$OPENSSL_VERSION"
+  write_version_marker "$OPENSSL_OUT" "$OPENSSL_MARKER"
   rm -rf "$BUILD_TMP"
   echo "   OpenSSL installed to ${OPENSSL_OUT}"
 }
@@ -193,7 +203,7 @@ build_openssl() {
 ###############################################################################
 
 build_curl() {
-  if check_cache "$CURL_OUT" "$CURL_VERSION"; then
+  if check_cache "$CURL_OUT" "$CURL_MARKER"; then
     echo "--- libcurl ${CURL_VERSION} for ${TARGET}: cached, skipping ---"
     return
   fi
@@ -249,14 +259,14 @@ build_curl() {
       CMAKE_ARGS+=(
         -DCMAKE_TOOLCHAIN_FILE="${ANDROID_NDK_ROOT}/build/cmake/android.toolchain.cmake"
         -DANDROID_ABI=arm64-v8a
-        -DANDROID_PLATFORM=android-24
+        -DANDROID_PLATFORM="android-${ANDROID_API}"
       )
       ;;
     android-x86_64)
       CMAKE_ARGS+=(
         -DCMAKE_TOOLCHAIN_FILE="${ANDROID_NDK_ROOT}/build/cmake/android.toolchain.cmake"
         -DANDROID_ABI=x86_64
-        -DANDROID_PLATFORM=android-24
+        -DANDROID_PLATFORM="android-${ANDROID_API}"
       )
       ;;
     *)
@@ -269,7 +279,7 @@ build_curl() {
   run_logged "$CMAKE" --build "$BUILD_BIN" --config Release -j"$JOBS"
   run_logged "$CMAKE" --install "$BUILD_BIN"
 
-  write_version_marker "$CURL_OUT" "$CURL_VERSION"
+  write_version_marker "$CURL_OUT" "$CURL_MARKER"
   rm -rf "$BUILD_TMP"
   echo "   libcurl installed to ${CURL_OUT}"
 }

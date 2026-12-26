@@ -29,6 +29,16 @@ def getExtOrIntegerDefault(name) {
   return rootProject.ext.has(name) ? rootProject.ext.get(name) : (project.properties["RNDuckDB_" + name]).toInteger()
 }
 
+// The library is compiled for the app's own minSdkVersion, so an older one has to stop the build.
+def oldestSupportedSdk = 29
+if (getExtOrIntegerDefault("minSdkVersion") < oldestSupportedSdk) {
+  throw new GradleException(
+    "react-native-duckdb needs Android 10 (API ${oldestSupportedSdk}) or newer, but this app sets " +
+    "minSdkVersion to ${getExtOrIntegerDefault("minSdkVersion")}. Set it to ${oldestSupportedSdk} in " +
+    "android/build.gradle or, with Expo, through the expo-build-properties plugin."
+  )
+}
+
 // Read extensions from gradle.properties (set by Expo config plugin)
 def duckdbExtensions = project.findProperty('RNDuckDB_extensions') ?: ''
 

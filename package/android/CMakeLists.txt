@@ -101,18 +101,6 @@ if(EXISTS "${EXT_CONFIG_PATH}")
   endif()
 endif()
 
-# Check if VSS extension is in the config — needs aligned_alloc workaround on Android.
-# Android Bionic's aligned_alloc requires API level 28+, but we target API 24.
-# The usearch library (bundled in duckdb-vss) calls aligned_alloc directly.
-# We provide an inline wrapper using posix_memalign (available since API 16).
-if(EXISTS "${EXT_CONFIG_PATH}")
-  file(READ "${EXT_CONFIG_PATH}" _ext_config_content_vss)
-  if(_ext_config_content_vss MATCHES "vss")
-    message(STATUS "react-native-duckdb: VSS detected, adding aligned_alloc workaround for Android API ${ANDROID_NATIVE_API_LEVEL}")
-    set(_VSS_ENABLED TRUE)
-  endif()
-endif()
-
 # Always build DuckDB with Release optimizations (-O3 -DNDEBUG), even for debug
 # app builds. This matches the iOS behavior where DuckDB.xcframework is always
 # pre-built with -DCMAKE_BUILD_TYPE=Release. Without this, AGP maps debug builds

@@ -18,6 +18,12 @@ Add the plugin to your `app.json` (or `app.config.js`):
 }
 ```
 
+The library needs Android 10 or newer, and Expo's default is older. Raise it with [`expo-build-properties`](https://docs.expo.dev/versions/latest/sdk/build-properties/), next to the plugin above:
+
+```json
+["expo-build-properties", { "android": { "minSdkVersion": 29 } }]
+```
+
 Then run:
 
 ```bash

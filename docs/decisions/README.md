@@ -11,3 +11,4 @@ A record under discussion is an open pull request. Merging it accepts the decisi
 | [0003](0003-supported-versions.md) | Support what React Native supports, on 64-bit devices | 24/12/2026 |
 | [0004](0004-device-testing.md) | Emulator and simulator tests on code changes, real phones before a release | 24/12/2026 |
 | [0005](0005-package-name-and-versions.md) | Publish under a personal npm scope, with our own version numbers | 24/12/2026 |
+| [0006](0006-android-versions.md) | Support Android 10 and newer, and test on the oldest and the newest version | 26/12/2026 |
