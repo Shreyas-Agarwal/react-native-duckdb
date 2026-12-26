@@ -68,6 +68,9 @@ if(EXISTS "${EXT_CONFIG_PATH}")
         set(ENV{ANDROID_NDK_ROOT} "${ANDROID_NDK_FOR_HTTPFS}")
       endif()
 
+      # The CMake in the Android SDK is usually not on the PATH.
+      set(ENV{CMAKE} "${CMAKE_COMMAND}")
+
       set(VENDOR_DIR "${CMAKE_SOURCE_DIR}/../../vendor")
       execute_process(
         COMMAND bash "${CMAKE_SOURCE_DIR}/../../scripts/build-openssl-curl.sh" android "${ANDROID_ABI}"

@@ -1,0 +1,59 @@
+# Tools for building the example app for Android on your own computer. Opt in with
+# MISE_ENV=android, so that JavaScript work and the JavaScript checks do not need them.
+# See CONTRIBUTING.md.
+[tools]
+java = "temurin-17"
+# Only provides sdkmanager. The SDK itself goes to ANDROID_HOME.
+android-sdk = "24.0"
+ccache = "4.14.4"
+
+[env]
+ANDROID_HOME = "{{ get_env(name='ANDROID_HOME', default=env.HOME ~ '/Android/Sdk') }}"
+# The android-sdk tool points this at itself, and Gradle stops if the two differ.
+ANDROID_SDK_ROOT = "{{ get_env(name='ANDROID_HOME', default=env.HOME ~ '/Android/Sdk') }}"
+_.path = ["{{ env.ANDROID_HOME }}/platform-tools", "{{ env.ANDROID_HOME }}/emulator"]
+CMAKE_C_COMPILER_LAUNCHER = "ccache"
+CMAKE_CXX_COMPILER_LAUNCHER = "ccache"
+CCACHE_DIR = "{{ config_root }}/.ccache"
+CCACHE_BASEDIR = "{{ config_root }}"
+CCACHE_COMPILERCHECK = "content"
+CCACHE_MAXSIZE = "3G"
+CCACHE_NOHASHDIR = "true"
+
+[tasks."android:setup"]
+description = "Install the Android SDK packages and fetch the DuckDB source"
+raw = true
+run = [
+  'mkdir -p "$ANDROID_HOME"',
+  # The versions in example/android/build.gradle and package/android/build.gradle.
+  'sdkmanager --sdk_root="$ANDROID_HOME" --install platform-tools "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006" "cmake;3.22.1"',
+  'git submodule update --init --depth 1 duckdb',
+  'scripts/tag-duckdb.sh',
+  'bun install --frozen-lockfile',
+]
+
+[tasks."android:emulator"]
+description = "Start a small Android 15 emulator without a window, for use without a phone"
+raw = true
+run = """
+image='system-images;android-35;aosp_atd;x86_64'
+if ! emulator -list-avds 2> /dev/null | grep -qx duckdb-tests; then
+  # avdmanager only finds images in the SDK that it is part of.
+  sdkmanager --sdk_root="$ANDROID_HOME" --install emulator 'cmdline-tools;latest' "$image"
+  echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n duckdb-tests -k "$image" --device pixel_6
+fi
+emulator -avd duckdb-tests -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072
+"""
+
+[tasks."android:build"]
+description = "Build the example app for the connected phone or emulator, with its JavaScript inside"
+dir = "{{ config_root }}/example/android"
+run = """
+abi=$(adb shell getprop ro.product.cpu.abi)
+./gradlew :app:assembleDebug -PembedBundle -PreactNativeArchitectures="$abi"
+"""
+
+[tasks."android:test"]
+description = "Build the example app and run the on-device tests on the connected phone or emulator"
+depends = ["android:build"]
+run = "node example/device-tests/run.mjs android --app example/android/app/build/outputs/apk/debug/app-debug.apk"
