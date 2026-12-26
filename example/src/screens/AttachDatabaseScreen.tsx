@@ -260,7 +260,7 @@ JOIN inventory_db.inventory i ON s.product = i.product`
           >
             <View style={styles.stepHeader}>
               <View style={[styles.stepBadge, { backgroundColor: brand.purple }]}>
-                <Text style={styles.stepBadgeText}>{step.id}</Text>
+                <Text style={[styles.stepBadgeText, { color: brand.on }]}>{step.id}</Text>
               </View>
               <View style={styles.stepInfo}>
                 <Text style={[styles.stepTitle, { color: colors.text }]}>{step.title}</Text>
@@ -276,7 +276,7 @@ JOIN inventory_db.inventory i ON s.product = i.product`
                 style={[styles.stepButton, { backgroundColor: brand.purple }]}
                 onPress={stepHandlers[i]}
               >
-                <Text style={styles.stepButtonText}>Run Step {step.id}</Text>
+                <Text style={[styles.stepButtonText, { color: brand.on }]}>Run Step {step.id}</Text>
               </TouchableOpacity>
             )}
 
@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepBadgeText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  stepBadgeText: { fontSize: 14, fontWeight: '700' },
   stepInfo: { flex: 1 },
   stepTitle: { fontSize: 15, fontWeight: '600' },
   stepDesc: { fontSize: 12, marginTop: 2 },
@@ -355,7 +355,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     alignItems: 'center',
   },
-  stepButtonText: { color: '#fff', fontSize: 14, fontWeight: '600' },
+  stepButtonText: { fontSize: 14, fontWeight: '600' },
   sqlPreview: { marginTop: 10, padding: 10, borderRadius: 6 },
   errorBox: { marginTop: 8, padding: 8, borderWidth: 1, borderRadius: 6 },
   errorText: { fontSize: 12, fontFamily: 'monospace' },

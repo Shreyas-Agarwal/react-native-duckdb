@@ -18,5 +18,5 @@ export function TestModeScreen({ server }: { server: string }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#fff' },
-  text: { fontSize: 16, textAlign: 'center', color: '#1F2328' },
+  text: { fontSize: 16, textAlign: 'center', color: '#2A1A14' },
 })

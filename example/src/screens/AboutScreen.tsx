@@ -15,8 +15,7 @@ import { HybridDuckDB } from 'react-native-duckdb'
 import type { Database } from 'react-native-duckdb'
 import { SQLHighlighter } from '../components/SQLHighlighter'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useTheme } from '../theme'
-import { brand } from '../theme/colors'
+import { useTheme, type Accent } from '../theme'
 import { LOGO_SVG } from '../assets/logo'
 
 function getRNVersion(): string {
@@ -37,23 +36,23 @@ function getArchLabel(): string {
 const REPO_URL = 'https://github.com/Shreyas-Agarwal/react-native-duckdb'
 const PKG_VERSION = '0.1.0'
 
-const EXTENSIONS = [
+const EXTENSIONS: { name: string; icon: string; accent: Accent; desc: string }[] = [
   {
     name: 'httpfs',
     icon: 'cloud-download-outline',
-    color: brand.blue,
+    accent: 'blue',
     desc: 'Query remote Parquet, CSV & JSON over HTTP/S3',
   },
   {
     name: 'fts',
     icon: 'text-search',
-    color: brand.green,
+    accent: 'green',
     desc: 'Full-text search with BM25 ranking',
   },
   {
     name: 'vss',
     icon: 'vector-combine',
-    color: brand.purple,
+    accent: 'purple',
     desc: 'Vector similarity search with HNSW indexes',
   },
 ]
@@ -69,7 +68,7 @@ const LINKS = [
 ]
 
 export function AboutScreen() {
-  const { colors, isDark } = useTheme()
+  const { colors, brand } = useTheme()
   const insets = useSafeAreaInsets()
   const dbRef = useRef<Database | null>(null)
   const [duckdbVersion, setDuckdbVersion] = useState<string | null>(null)
@@ -126,7 +125,7 @@ export function AboutScreen() {
       <View style={styles.header}>
         <SvgXml xml={LOGO_SVG} width={80} height={80} />
         <Text style={[styles.title, { color: colors.text }]}>Querfold</Text>
-        <Text style={[styles.tagline, { color: brand.yellow }]}>
+        <Text style={[styles.tagline, { color: brand.orange }]}>
           The analytical database in your pocket
         </Text>
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
@@ -138,12 +137,12 @@ export function AboutScreen() {
       <TouchableOpacity
         style={[
           styles.starBanner,
-          { backgroundColor: isDark ? '#1C1C00' : '#FFFDE0', borderColor: brand.yellow },
+          { backgroundColor: brand.orange + '18', borderColor: brand.orange },
         ]}
         activeOpacity={0.7}
         onPress={() => openLink(REPO_URL)}
       >
-        <MaterialCommunityIcons name="star-outline" size={22} color={brand.yellow} />
+        <MaterialCommunityIcons name="star-outline" size={22} color={brand.orange} />
         <Text style={[styles.starText, { color: colors.text }]}>
           If you find this useful, give us a star on GitHub!
         </Text>
@@ -163,13 +162,13 @@ export function AboutScreen() {
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
         <View style={styles.versionRow}>
           <View style={styles.versionLabel}>
-            <MaterialCommunityIcons name="database-outline" size={20} color={brand.yellow} />
+            <MaterialCommunityIcons name="database-outline" size={20} color={brand.orange} />
             <Text style={[styles.versionKey, { color: colors.text }]}>DuckDB Engine</Text>
           </View>
           {loading ? (
-            <ActivityIndicator size="small" color={brand.yellow} />
+            <ActivityIndicator size="small" color={brand.orange} />
           ) : (
-            <Text style={[styles.versionValue, { color: brand.yellow }]}>{duckdbVersion}</Text>
+            <Text style={[styles.versionValue, { color: brand.orange }]}>{duckdbVersion}</Text>
           )}
         </View>
         <View style={styles.queryHint}>
@@ -219,7 +218,7 @@ export function AboutScreen() {
       <View
         style={[
           styles.archBanner,
-          { backgroundColor: isDark ? '#0A1A10' : '#E8F8EE', borderColor: brand.green },
+          { backgroundColor: brand.green + '18', borderColor: brand.green },
         ]}
       >
         <MaterialCommunityIcons name="check-decagram" size={18} color={brand.green} />
@@ -231,7 +230,7 @@ export function AboutScreen() {
       <View style={[styles.card, { backgroundColor: colors.surface }]}>
         <View style={styles.versionRow}>
           <View style={styles.versionLabel}>
-            <MaterialCommunityIcons name="folder-outline" size={20} color={brand.yellow} />
+            <MaterialCommunityIcons name="folder-outline" size={20} color={brand.orange} />
             <Text style={[styles.versionKey, { color: colors.text }]}>Documents Path</Text>
           </View>
         </View>
@@ -289,10 +288,13 @@ export function AboutScreen() {
       {EXTENSIONS.map((ext) => (
         <View
           key={ext.name}
-          style={[styles.extCard, { backgroundColor: colors.surface, borderLeftColor: ext.color }]}
+          style={[
+            styles.extCard,
+            { backgroundColor: colors.surface, borderLeftColor: brand[ext.accent] },
+          ]}
         >
           <View style={styles.extHeader}>
-            <MaterialCommunityIcons name={ext.icon} size={22} color={ext.color} />
+            <MaterialCommunityIcons name={ext.icon} size={22} color={brand[ext.accent]} />
             <Text style={[styles.extName, { color: colors.text }]}>{ext.name}</Text>
           </View>
           <Text style={[styles.extDesc, { color: colors.textSecondary }]}>{ext.desc}</Text>

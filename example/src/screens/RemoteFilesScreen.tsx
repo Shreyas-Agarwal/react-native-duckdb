@@ -9,13 +9,11 @@ import {
 } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { HybridDuckDB } from 'react-native-duckdb'
-import { useTheme } from '../theme'
+import { useTheme, type Accent } from '../theme'
 import { ResultTable } from '../components/ResultTable'
 import { SQLHighlighter } from '../components/SQLHighlighter'
 import { QueryStatusBar } from '../components/StatusBar'
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
-
-const ACCENT = '#2EAFFF'
 
 type FileType = 'parquet' | 'csv' | 'json'
 
@@ -51,8 +49,11 @@ function detectFileType(url: string): FileType | null {
   return null
 }
 
+const TYPE_ACCENTS: Record<FileType, Accent> = { parquet: 'blue', csv: 'green', json: 'orange' }
+
 export function RemoteFilesScreen() {
-  const { colors } = useTheme()
+  const { colors, brand } = useTheme()
+  const accent = brand.blue
   const [url, setUrl] = useState('')
   const [fileType, setFileType] = useState<FileType>('parquet')
   const [query, setQuery] = useState('')
@@ -165,27 +166,6 @@ export function RemoteFilesScreen() {
     }
   }, [query])
 
-  const typeBadgeColor = (t: FileType) => {
-    switch (t) {
-      case 'parquet':
-        return '#E3F2FD'
-      case 'csv':
-        return '#E8F5E9'
-      case 'json':
-        return '#FFF3E0'
-    }
-  }
-  const typeBadgeTextColor = (t: FileType) => {
-    switch (t) {
-      case 'parquet':
-        return '#1565C0'
-      case 'csv':
-        return '#2E7D32'
-      case 'json':
-        return '#E65100'
-    }
-  }
-
   return (
     <KeyboardAwareScrollView
       bottomOffset={50}
@@ -194,7 +174,7 @@ export function RemoteFilesScreen() {
     >
       {/* Header */}
       <View style={styles.headerSection}>
-        <View style={[styles.accentBar, { backgroundColor: ACCENT }]} />
+        <View style={[styles.accentBar, { backgroundColor: accent }]} />
         <View style={styles.headerText}>
           <Text style={[styles.title, { color: colors.text }]}>Remote Files</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
@@ -207,7 +187,7 @@ export function RemoteFilesScreen() {
         <View
           style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
         >
-          <ActivityIndicator color={ACCENT} />
+          <ActivityIndicator color={accent} />
           <Text style={[styles.infoText, { color: colors.textSecondary }]}>
             Loading httpfs extension...
           </Text>
@@ -245,8 +225,8 @@ export function RemoteFilesScreen() {
               style={[
                 styles.typeBadge,
                 {
-                  backgroundColor: fileType === t ? typeBadgeColor(t) : 'transparent',
-                  borderColor: fileType === t ? typeBadgeTextColor(t) + '40' : colors.border,
+                  backgroundColor: fileType === t ? brand[TYPE_ACCENTS[t]] + '18' : 'transparent',
+                  borderColor: fileType === t ? brand[TYPE_ACCENTS[t]] + '40' : colors.border,
                 },
               ]}
               onPress={() => {
@@ -259,7 +239,7 @@ export function RemoteFilesScreen() {
               <Text
                 style={[
                   styles.typeBadgeText,
-                  { color: fileType === t ? typeBadgeTextColor(t) : colors.textSecondary },
+                  { color: fileType === t ? brand[TYPE_ACCENTS[t]] : colors.textSecondary },
                 ]}
               >
                 {t.toUpperCase()}
@@ -274,10 +254,10 @@ export function RemoteFilesScreen() {
           {EXAMPLE_URLS.map((ex) => (
             <TouchableOpacity
               key={ex.label}
-              style={[styles.chip, { borderColor: ACCENT + '60', backgroundColor: ACCENT + '10' }]}
+              style={[styles.chip, { borderColor: accent + '60', backgroundColor: accent + '10' }]}
               onPress={() => updateUrl(ex.url, ex.type)}
             >
-              <Text style={[styles.chipText, { color: ACCENT }]}>{ex.label}</Text>
+              <Text style={[styles.chipText, { color: accent }]}>{ex.label}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -291,12 +271,12 @@ export function RemoteFilesScreen() {
           <View style={styles.cardHeader}>
             <Text style={[styles.cardTitle, { color: colors.text }]}>Schema</Text>
             <TouchableOpacity
-              style={[styles.describeButton, { backgroundColor: ACCENT + '20' }]}
+              style={[styles.describeButton, { backgroundColor: accent + '20' }]}
               onPress={describeSchema}
               disabled={isLoading}
             >
-              <MaterialCommunityIcons name="table-search" size={16} color={ACCENT} />
-              <Text style={[styles.describeButtonText, { color: ACCENT }]}>Describe</Text>
+              <MaterialCommunityIcons name="table-search" size={16} color={accent} />
+              <Text style={[styles.describeButtonText, { color: accent }]}>Describe</Text>
             </TouchableOpacity>
           </View>
           {showSchema && schemaRows.length > 0 && (
@@ -314,7 +294,7 @@ export function RemoteFilesScreen() {
             { borderColor: colors.border, backgroundColor: colors.background },
           ]}
         >
-          <Text style={styles.promptChar}>D</Text>
+          <Text style={[styles.promptChar, { color: accent }]}>D</Text>
           <View style={styles.editorInner}>
             <TextInput
               style={[styles.queryInput, { color: 'transparent' }]}
@@ -336,17 +316,17 @@ export function RemoteFilesScreen() {
         <TouchableOpacity
           style={[
             styles.runButton,
-            { backgroundColor: ACCENT, opacity: isLoading || !query.trim() ? 0.6 : 1 },
+            { backgroundColor: accent, opacity: isLoading || !query.trim() ? 0.6 : 1 },
           ]}
           onPress={runQuery}
           disabled={isLoading || !query.trim()}
         >
           {isLoading ? (
-            <ActivityIndicator size="small" color="#fff" />
+            <ActivityIndicator size="small" color={brand.on} />
           ) : (
             <>
-              <MaterialCommunityIcons name="play" size={18} color="#fff" />
-              <Text style={styles.runButtonText}>Run Query</Text>
+              <MaterialCommunityIcons name="play" size={18} color={brand.on} />
+              <Text style={[styles.runButtonText, { color: brand.on }]}>Run Query</Text>
             </>
           )}
         </TouchableOpacity>
@@ -354,7 +334,12 @@ export function RemoteFilesScreen() {
 
       {/* Error */}
       {error && (
-        <View style={[styles.errorCard, { borderColor: colors.error + '40' }]}>
+        <View
+          style={[
+            styles.errorCard,
+            { backgroundColor: colors.error + '18', borderColor: colors.error + '40' },
+          ]}
+        >
           <MaterialCommunityIcons name="alert-circle" size={20} color={colors.error} />
           <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
           <TouchableOpacity
@@ -510,7 +495,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 20,
     fontWeight: '700',
-    color: '#2EAFFF',
     paddingLeft: 10,
     paddingTop: 8,
   },
@@ -547,7 +531,6 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   runButtonText: {
-    color: '#fff',
     fontSize: 15,
     fontWeight: '600',
   },
@@ -555,7 +538,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 10,
     padding: 16,
-    backgroundColor: '#FEE2E220',
     alignItems: 'center',
     gap: 8,
   },

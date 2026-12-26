@@ -10,13 +10,11 @@ import {
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { HybridDuckDB } from 'react-native-duckdb'
 import books from '../data/books.json'
-import { useTheme } from '../theme'
+import { useTheme, type Accent } from '../theme'
 import { ResultTable } from '../components/ResultTable'
 import { SQLHighlighter } from '../components/SQLHighlighter'
 import { QueryStatusBar } from '../components/StatusBar'
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
-
-const ACCENT = '#FF6900'
 
 type FileType = 'parquet' | 'csv' | 'json'
 
@@ -61,14 +59,11 @@ const BUNDLED_FILES: BundledFile[] = [
   // },
 ]
 
-const TYPE_BADGE_COLORS: Record<FileType, { bg: string; text: string }> = {
-  parquet: { bg: '#E3F2FD', text: '#1565C0' },
-  csv: { bg: '#E8F5E9', text: '#2E7D32' },
-  json: { bg: '#FFF3E0', text: '#E65100' },
-}
+const TYPE_ACCENTS: Record<FileType, Accent> = { parquet: 'blue', csv: 'green', json: 'orange' }
 
 export function FileQueriesScreen() {
-  const { colors } = useTheme()
+  const { colors, brand } = useTheme()
+  const accent = brand.orange
   const [query, setQuery] = useState('')
   const [columns, setColumns] = useState<string[]>([])
   const [rows, setRows] = useState<any[][]>([])
@@ -195,7 +190,7 @@ export function FileQueriesScreen() {
     >
       {/* Header */}
       <View style={styles.headerSection}>
-        <View style={[styles.accentBar, { backgroundColor: ACCENT }]} />
+        <View style={[styles.accentBar, { backgroundColor: accent }]} />
         <View style={styles.headerText}>
           <Text style={[styles.title, { color: colors.text }]}>File Queries</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
@@ -208,16 +203,16 @@ export function FileQueriesScreen() {
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <Text style={[styles.cardTitle, { color: colors.text }]}>Bundled Files</Text>
         {BUNDLED_FILES.map((file) => {
-          const badge = TYPE_BADGE_COLORS[file.type]
+          const badge = brand[TYPE_ACCENTS[file.type]]
           return (
             <View key={file.name} style={[styles.fileCard, { borderColor: colors.border }]}>
               <View style={styles.fileHeader}>
-                <MaterialCommunityIcons name={file.icon as any} size={24} color={ACCENT} />
+                <MaterialCommunityIcons name={file.icon as any} size={24} color={accent} />
                 <View style={styles.fileInfo}>
                   <View style={styles.fileNameRow}>
                     <Text style={[styles.fileName, { color: colors.text }]}>{file.name}</Text>
-                    <View style={[styles.typeBadge, { backgroundColor: badge.bg }]}>
-                      <Text style={[styles.typeBadgeText, { color: badge.text }]}>
+                    <View style={[styles.typeBadge, { backgroundColor: badge + '18' }]}>
+                      <Text style={[styles.typeBadgeText, { color: badge }]}>
                         {file.type.toUpperCase()}
                       </Text>
                     </View>
@@ -240,12 +235,12 @@ export function FileQueriesScreen() {
                 <TouchableOpacity
                   style={[
                     styles.fileButton,
-                    { borderColor: ACCENT + '60', backgroundColor: ACCENT + '10' },
+                    { borderColor: accent + '60', backgroundColor: accent + '10' },
                   ]}
                   onPress={() => loadSampleQuery(file)}
                 >
-                  <MaterialCommunityIcons name="code-tags" size={14} color={ACCENT} />
-                  <Text style={[styles.fileButtonText, { color: ACCENT }]}>Sample Query</Text>
+                  <MaterialCommunityIcons name="code-tags" size={14} color={accent} />
+                  <Text style={[styles.fileButtonText, { color: accent }]}>Sample Query</Text>
                 </TouchableOpacity>
               </View>
               {activeSchema === file.name && schemaRows.length > 0 && (
@@ -267,7 +262,7 @@ export function FileQueriesScreen() {
             { borderColor: colors.border, backgroundColor: colors.background },
           ]}
         >
-          <Text style={styles.promptChar}>D</Text>
+          <Text style={[styles.promptChar, { color: accent }]}>D</Text>
           <View style={styles.editorInner}>
             <TextInput
               style={[styles.queryInput, { color: 'transparent' }]}
@@ -289,17 +284,17 @@ export function FileQueriesScreen() {
         <TouchableOpacity
           style={[
             styles.runButton,
-            { backgroundColor: ACCENT, opacity: isLoading || !query.trim() ? 0.6 : 1 },
+            { backgroundColor: accent, opacity: isLoading || !query.trim() ? 0.6 : 1 },
           ]}
           onPress={runQuery}
           disabled={isLoading || !query.trim()}
         >
           {isLoading ? (
-            <ActivityIndicator size="small" color="#fff" />
+            <ActivityIndicator size="small" color={brand.on} />
           ) : (
             <>
-              <MaterialCommunityIcons name="play" size={18} color="#fff" />
-              <Text style={styles.runButtonText}>Run Query</Text>
+              <MaterialCommunityIcons name="play" size={18} color={brand.on} />
+              <Text style={[styles.runButtonText, { color: brand.on }]}>Run Query</Text>
             </>
           )}
         </TouchableOpacity>
@@ -307,7 +302,12 @@ export function FileQueriesScreen() {
 
       {/* Error */}
       {error && (
-        <View style={[styles.errorCard, { borderColor: colors.error + '40' }]}>
+        <View
+          style={[
+            styles.errorCard,
+            { backgroundColor: colors.error + '18', borderColor: colors.error + '40' },
+          ]}
+        >
           <MaterialCommunityIcons name="alert-circle" size={20} color={colors.error} />
           <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
         </View>
@@ -450,7 +450,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 20,
     fontWeight: '700',
-    color: '#FF6900',
     paddingLeft: 10,
     paddingTop: 8,
   },
@@ -487,7 +486,6 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   runButtonText: {
-    color: '#fff',
     fontSize: 15,
     fontWeight: '600',
   },
@@ -495,7 +493,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 10,
     padding: 16,
-    backgroundColor: '#FEE2E220',
     alignItems: 'center',
     gap: 8,
   },

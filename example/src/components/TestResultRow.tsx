@@ -8,21 +8,13 @@ interface Props {
 }
 
 export function TestResultRow({ result }: Props) {
-  const { colors, brand, isDark } = useTheme()
+  const { colors, brand } = useTheme()
   const [expanded, setExpanded] = useState(false)
   const isPassing = result.status === 'pass'
   const isFailing = result.status === 'fail'
   const isRunning = result.status === 'running'
 
-  const rowBg = isPassing
-    ? isDark
-      ? '#00C77018'
-      : '#E8F5E9'
-    : isFailing
-      ? isDark
-        ? '#F8514918'
-        : '#FFEBEE'
-      : undefined
+  const rowBg = isPassing ? brand.green + '18' : isFailing ? colors.error + '18' : undefined
 
   return (
     <TouchableOpacity onPress={() => setExpanded(!expanded)} activeOpacity={0.7}>

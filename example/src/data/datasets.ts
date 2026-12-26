@@ -1,3 +1,4 @@
+import type { Accent } from '../theme'
 export interface DatasetQuery {
   name: string
   sql: string
@@ -24,10 +25,10 @@ export interface Dataset {
 
 export const FORMAT_CATEGORIES = ['All', 'Parquet', 'CSV', 'JSON'] as const
 
-export const FORMAT_COLORS: Record<DatasetFormat, { bg: string; text: string }> = {
-  parquet: { bg: '#FFF10033', text: '#B8A600' },
-  csv: { bg: '#2EAFFF33', text: '#2EAFFF' },
-  json: { bg: '#FF690033', text: '#FF6900' },
+export const FORMAT_ACCENTS: Record<DatasetFormat, Accent> = {
+  parquet: 'blue',
+  csv: 'green',
+  json: 'orange',
 }
 
 interface HFDatasetResponse {

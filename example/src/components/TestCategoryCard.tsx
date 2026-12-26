@@ -2,54 +2,15 @@ import React, { useState } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import type { TestResult } from '../testing/types'
 import { TestResultRow } from './TestResultRow'
-import { useTheme } from '../theme'
+import { useTheme, type Accent } from '../theme'
 
-const CATEGORY_BADGES: Record<
-  string,
-  { text: string; bgColor: string; bgColorDark: string; textColor: string; textColorDark: string }
-> = {
-  'Remote Queries': {
-    text: 'NET',
-    bgColor: '#E3F2FD',
-    bgColorDark: '#1565C033',
-    textColor: '#1565C0',
-    textColorDark: '#64B5F6',
-  },
-  'Full-Text Search (fts)': {
-    text: 'FTS',
-    bgColor: '#E8F5E9',
-    bgColorDark: '#00C77033',
-    textColor: '#2E7D32',
-    textColorDark: '#00C770',
-  },
-  'File Queries (parquet)': {
-    text: 'FILE',
-    bgColor: '#E8F5E9',
-    bgColorDark: '#2E7D3233',
-    textColor: '#2E7D32',
-    textColorDark: '#81C784',
-  },
-  'SQLite Scanner (sqlite_scanner)': {
-    text: 'EXT',
-    bgColor: '#F3E5F5',
-    bgColorDark: '#7B1FA233',
-    textColor: '#7B1FA2',
-    textColorDark: '#CE93D8',
-  },
-  'Vector Operations (vss)': {
-    text: 'VSS',
-    bgColor: '#EDE7F6',
-    bgColorDark: '#7D66FF33',
-    textColor: '#4527A0',
-    textColorDark: '#7D66FF',
-  },
-  'HNSW Index (vss)': {
-    text: 'HNSW',
-    bgColor: '#EDE7F6',
-    bgColorDark: '#7D66FF33',
-    textColor: '#4527A0',
-    textColorDark: '#7D66FF',
-  },
+const CATEGORY_BADGES: Record<string, { text: string; accent: Accent }> = {
+  'Remote Queries': { text: 'NET', accent: 'blue' },
+  'Full-Text Search (fts)': { text: 'FTS', accent: 'green' },
+  'File Queries (parquet)': { text: 'FILE', accent: 'orange' },
+  'SQLite Scanner (sqlite_scanner)': { text: 'EXT', accent: 'orange' },
+  'Vector Operations (vss)': { text: 'VSS', accent: 'purple' },
+  'HNSW Index (vss)': { text: 'HNSW', accent: 'purple' },
 }
 
 interface Props {
@@ -69,7 +30,7 @@ export function TestCategoryCard({
   isRunning,
   onExplore,
 }: Props) {
-  const { colors, brand, isDark } = useTheme()
+  const { colors, brand } = useTheme()
   const [expanded, setExpanded] = useState(false)
   const badge = CATEGORY_BADGES[name]
   const passCount = results.filter((r) => r.status === 'pass').length
@@ -90,18 +51,8 @@ export function TestCategoryCard({
                 {name}
               </Text>
               {badge && (
-                <View
-                  style={[
-                    styles.badge,
-                    { backgroundColor: isDark ? badge.bgColorDark : badge.bgColor },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.badgeText,
-                      { color: isDark ? badge.textColorDark : badge.textColor },
-                    ]}
-                  >
+                <View style={[styles.badge, { backgroundColor: brand[badge.accent] + '18' }]}>
+                  <Text style={[styles.badgeText, { color: brand[badge.accent] }]}>
                     {badge.text}
                   </Text>
                 </View>
@@ -139,12 +90,12 @@ export function TestCategoryCard({
               onPress={onRunCategory}
               style={[
                 styles.runButton,
-                { backgroundColor: brand.yellow },
+                { backgroundColor: brand.fill },
                 isRunning && styles.runButtonDisabled,
               ]}
               disabled={isRunning}
             >
-              <Text style={[styles.runButtonText, { color: '#1F2328' }]}>
+              <Text style={[styles.runButtonText, { color: brand.onFill }]}>
                 {isRunning ? '...' : 'Run'}
               </Text>
             </TouchableOpacity>
@@ -240,7 +191,6 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   runButtonText: {
-    color: '#fff',
     fontSize: 13,
     fontWeight: '600',
   },

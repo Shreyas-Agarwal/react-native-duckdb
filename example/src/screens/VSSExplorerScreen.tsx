@@ -16,8 +16,6 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 
 const NUM_VECTORS = 200
 const DIMS = 128
-const ACCENT = '#7D66FF'
-
 const CLUSTERS: Record<string, number[]> = {
   Fruit: [1, 0.8, 0.6, 0.4],
   Color: [0, 1, 0.7, 0.3],
@@ -105,7 +103,8 @@ const METRIC_SQL_FN: Record<DistanceMetric, string> = {
 }
 
 export function VSSExplorerScreen() {
-  const { colors } = useTheme()
+  const { colors, brand } = useTheme()
+  const accent = brand.purple
   const [isReady, setIsReady] = useState(false)
   const [isInitializing, setIsInitializing] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -277,7 +276,7 @@ LIMIT ${k}`
     >
       {/* Header */}
       <View style={styles.headerSection}>
-        <View style={[styles.accentBar, { backgroundColor: ACCENT }]} />
+        <View style={[styles.accentBar, { backgroundColor: accent }]} />
         <View style={styles.headerText}>
           <Text style={[styles.title, { color: colors.text }]}>Vector Similarity Search</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
@@ -311,7 +310,7 @@ LIMIT ${k}`
                   <Text style={[styles.metricDesc, { color: colors.textSecondary }]}>
                     {info.desc}
                   </Text>
-                  <Text style={[styles.metricFormula, { color: ACCENT }]}>{info.formula}</Text>
+                  <Text style={[styles.metricFormula, { color: accent }]}>{info.formula}</Text>
                 </View>
               )}
             </TouchableOpacity>
@@ -326,21 +325,21 @@ LIMIT ${k}`
           <View
             style={[
               styles.statusBadge,
-              { backgroundColor: isReady ? ACCENT + '20' : colors.surfaceAlt },
+              { backgroundColor: isReady ? accent + '20' : colors.surfaceAlt },
             ]}
           >
             <View
               style={[
                 styles.statusDot,
-                { backgroundColor: isReady ? ACCENT : colors.textSecondary },
+                { backgroundColor: isReady ? accent : colors.textSecondary },
               ]}
             />
-            <Text style={[styles.statusText, { color: isReady ? ACCENT : colors.textSecondary }]}>
+            <Text style={[styles.statusText, { color: isReady ? accent : colors.textSecondary }]}>
               {isInitializing ? 'Initializing...' : isReady ? 'Ready' : 'Not initialized'}
             </Text>
           </View>
         </View>
-        {isInitializing && <ActivityIndicator color={ACCENT} style={styles.loader} />}
+        {isInitializing && <ActivityIndicator color={accent} style={styles.loader} />}
         <Text style={[styles.infoText, { color: colors.textSecondary }]}>
           {NUM_VECTORS} vectors · {DIMS} dimensions · 3 HNSW indexes
         </Text>
@@ -374,8 +373,8 @@ LIMIT ${k}`
               style={[
                 styles.chip,
                 {
-                  backgroundColor: activeCluster === cluster ? ACCENT : 'transparent',
-                  borderColor: activeCluster === cluster ? ACCENT : colors.border,
+                  backgroundColor: activeCluster === cluster ? accent : 'transparent',
+                  borderColor: activeCluster === cluster ? accent : colors.border,
                 },
               ]}
               onPress={() => onClusterChange(cluster)}
@@ -383,7 +382,7 @@ LIMIT ${k}`
               <Text
                 style={[
                   styles.chipText,
-                  { color: activeCluster === cluster ? '#fff' : colors.textSecondary },
+                  { color: activeCluster === cluster ? brand.on : colors.textSecondary },
                 ]}
               >
                 {cluster}
@@ -401,14 +400,14 @@ LIMIT ${k}`
               style={[
                 styles.chip,
                 {
-                  backgroundColor: metric === m ? ACCENT : 'transparent',
-                  borderColor: metric === m ? ACCENT : colors.border,
+                  backgroundColor: metric === m ? accent : 'transparent',
+                  borderColor: metric === m ? accent : colors.border,
                 },
               ]}
               onPress={() => onMetricChange(m)}
             >
               <Text
-                style={[styles.chipText, { color: metric === m ? '#fff' : colors.textSecondary }]}
+                style={[styles.chipText, { color: metric === m ? brand.on : colors.textSecondary }]}
               >
                 {m === 'cosine' ? 'Cosine' : m === 'l2' ? 'L2' : 'Inner Product'}
               </Text>
@@ -425,8 +424,8 @@ LIMIT ${k}`
               style={[
                 styles.chip,
                 {
-                  backgroundColor: topK === k ? ACCENT : 'transparent',
-                  borderColor: topK === k ? ACCENT : colors.border,
+                  backgroundColor: topK === k ? accent : 'transparent',
+                  borderColor: topK === k ? accent : colors.border,
                 },
               ]}
               onPress={async () => {
@@ -435,7 +434,7 @@ LIMIT ${k}`
               }}
             >
               <Text
-                style={[styles.chipText, { color: topK === k ? '#fff' : colors.textSecondary }]}
+                style={[styles.chipText, { color: topK === k ? brand.on : colors.textSecondary }]}
               >
                 {k}
               </Text>
@@ -444,16 +443,16 @@ LIMIT ${k}`
         </View>
 
         <TouchableOpacity
-          style={[styles.searchButton, { backgroundColor: ACCENT, opacity: isSearching ? 0.6 : 1 }]}
+          style={[styles.searchButton, { backgroundColor: accent, opacity: isSearching ? 0.6 : 1 }]}
           onPress={onSearch}
           disabled={!isReady || isSearching}
         >
           {isSearching ? (
-            <ActivityIndicator size="small" color="#fff" />
+            <ActivityIndicator size="small" color={brand.on} />
           ) : (
             <>
-              <MaterialCommunityIcons name="vector-point" size={18} color="#fff" />
-              <Text style={styles.searchButtonText}>Search</Text>
+              <MaterialCommunityIcons name="vector-point" size={18} color={brand.on} />
+              <Text style={[styles.searchButtonText, { color: brand.on }]}>Search</Text>
             </>
           )}
         </TouchableOpacity>
@@ -480,11 +479,11 @@ LIMIT ${k}`
                     <Text style={[styles.distanceLabel, { color: colors.text }]} numberOfLines={1}>
                       {row[1]}
                     </Text>
-                    <View style={styles.distanceBarWrap}>
+                    <View style={[styles.distanceBarWrap, { backgroundColor: colors.surfaceAlt }]}>
                       <View
                         style={[
                           styles.distanceBar,
-                          { width: `${barWidth}%`, backgroundColor: ACCENT + '80' },
+                          { width: `${barWidth}%`, backgroundColor: accent + '80' },
                         ]}
                       />
                     </View>
@@ -677,7 +676,6 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   searchButtonText: {
-    color: '#fff',
     fontSize: 15,
     fontWeight: '600',
   },
@@ -703,7 +701,6 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#0001',
     overflow: 'hidden',
   },
   distanceBar: {

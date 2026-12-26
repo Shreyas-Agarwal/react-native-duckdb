@@ -3,7 +3,7 @@ import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Dimensions } from
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { useTheme } from '../theme'
+import { useTheme, type Accent } from '../theme'
 import type { ExplorerStackParamList } from '../navigation/types'
 
 type NavProp = NativeStackNavigationProp<ExplorerStackParamList, 'ExplorerHome'>
@@ -11,7 +11,7 @@ type NavProp = NativeStackNavigationProp<ExplorerStackParamList, 'ExplorerHome'>
 interface FeatureCard {
   title: string
   icon: string
-  accent: string
+  accent: Accent
   description: string
   screen: keyof ExplorerStackParamList
 }
@@ -20,56 +20,56 @@ const FEATURES: FeatureCard[] = [
   {
     title: 'Vector Search',
     icon: 'vector-combine',
-    accent: '#7D66FF',
+    accent: 'purple',
     description: 'Similarity search with embeddings',
     screen: 'VSSExplorer',
   },
   {
     title: 'File Queries',
     icon: 'file-document-outline',
-    accent: '#FF6900',
+    accent: 'orange',
     description: 'Query local bundled files',
     screen: 'FileQueries',
   },
   {
     title: 'Streaming Demo',
     icon: 'waves',
-    accent: '#2EAFFF',
+    accent: 'blue',
     description: 'Stream large result sets',
     screen: 'StreamingDemo',
   },
   {
     title: 'Appender Bench',
     icon: 'speedometer',
-    accent: '#FF6900',
+    accent: 'orange',
     description: 'Benchmark bulk insert performance',
     screen: 'AppenderBenchmark',
   },
   {
     title: 'Type Inspector',
     icon: 'format-list-bulleted-type',
-    accent: '#7D66FF',
+    accent: 'purple',
     description: 'Explore DuckDB type system',
     screen: 'TypeInspector',
   },
   {
     title: 'Attach Database',
     icon: 'database-plus-outline',
-    accent: '#00C770',
+    accent: 'green',
     description: 'Attach and query multiple DBs',
     screen: 'AttachDatabase',
   },
   {
     title: 'Remote Files',
     icon: 'cloud-download-outline',
-    accent: '#2EAFFF',
+    accent: 'blue',
     description: 'Query Parquet/CSV/JSON over HTTP',
     screen: 'RemoteFiles',
   },
   {
     title: 'Full-Text Search',
     icon: 'text-search',
-    accent: '#00C770',
+    accent: 'green',
     description: 'Search text with BM25 ranking',
     screen: 'FTSExplorer',
   },
@@ -80,7 +80,7 @@ const CARD_GAP = 12
 const CARD_WIDTH = (SCREEN_WIDTH - 16 * 2 - CARD_GAP) / 2
 
 export function ExplorerHomeScreen() {
-  const { colors } = useTheme()
+  const { colors, brand } = useTheme()
   const navigation = useNavigation<NavProp>()
 
   return (
@@ -96,7 +96,7 @@ export function ExplorerHomeScreen() {
               styles.card,
               {
                 backgroundColor: colors.surface,
-                borderLeftColor: feature.accent,
+                borderLeftColor: brand[feature.accent],
                 width: CARD_WIDTH,
               },
             ]}
@@ -106,7 +106,7 @@ export function ExplorerHomeScreen() {
             <MaterialCommunityIcons
               name={feature.icon}
               size={28}
-              color={feature.accent}
+              color={brand[feature.accent]}
               style={styles.icon}
             />
             <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={1}>

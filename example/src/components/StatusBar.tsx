@@ -18,8 +18,13 @@ export function QueryStatusBar({ executionTimeMs, rowCount, error }: Props) {
 
   if (error) {
     return (
-      <View style={[styles.container, styles.errorContainer]}>
-        <Text style={styles.errorText} numberOfLines={2}>
+      <View
+        style={[
+          styles.container,
+          { backgroundColor: colors.error + '18', borderColor: colors.error + '60' },
+        ]}
+      >
+        <Text style={[styles.errorText, { color: colors.error }]} numberOfLines={2}>
           {error}
         </Text>
       </View>
@@ -52,12 +57,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     gap: 16,
   },
-  errorContainer: {
-    backgroundColor: '#FEE2E2',
-    borderColor: '#FECACA',
-  },
   errorText: {
-    color: '#DC2626',
     fontSize: 12,
     fontFamily: 'monospace',
   },
