@@ -821,7 +821,7 @@ Array of DuckDB type name strings.
 
 ### `fetchChunk()`
 
-Fetches the next chunk of rows. Returns `undefined` when all rows have been consumed.
+Fetches the next chunk of rows. Returns `undefined` when all rows have been consumed. Rejects if the query fails partway through, and keeps rejecting until the stream is closed.
 
 **Returns:** `Promise<QueryResult | undefined>`
 
@@ -832,38 +832,6 @@ while (true) {
   if (!chunk) break
   console.log(`Got ${chunk.rowCount} rows`)
 }
-```
-
----
-
-### `onChunk(callback)`
-
-Registers a callback that fires for each chunk during push-based streaming. Must be called before `start()`.
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| callback | `(chunk: QueryResult) => void` | Yes | Called with each chunk |
-
-**Returns:** `void`
-
-```ts
-stream.onChunk((chunk) => {
-  allRows.push(...chunk.toRows())
-})
-```
-
----
-
-### `start()`
-
-Begins push-based streaming. Delivers chunks to the `onChunk()` callback. Resolves when all chunks have been delivered.
-
-**Returns:** `Promise<void>`
-
-```ts
-const stream = await db.stream('SELECT * FROM large_table')
-stream.onChunk((chunk) => processChunk(chunk))
-await stream.start()
 ```
 
 ---

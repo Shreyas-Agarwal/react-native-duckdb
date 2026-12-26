@@ -22,7 +22,6 @@ namespace margelo::nitro::rnduckdb { class HybridQueryResultSpec; }
 #include "HybridQueryResultSpec.hpp"
 #include <optional>
 #include <NitroModules/Promise.hpp>
-#include <functional>
 
 namespace margelo::nitro::rnduckdb {
 
@@ -59,8 +58,6 @@ namespace margelo::nitro::rnduckdb {
     public:
       // Methods
       virtual std::shared_ptr<Promise<std::optional<std::shared_ptr<HybridQueryResultSpec>>>> fetchChunk() = 0;
-      virtual void onChunk(const std::function<void(const std::shared_ptr<HybridQueryResultSpec>& /* chunk */)>& callback) = 0;
-      virtual std::shared_ptr<Promise<void>> start() = 0;
       virtual void close() = 0;
 
     protected:
