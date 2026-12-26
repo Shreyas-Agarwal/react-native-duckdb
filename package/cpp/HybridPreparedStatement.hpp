@@ -4,6 +4,7 @@
 #include "HybridQueryResult.hpp"
 #include "types.hpp"
 #include "duckdb_includes.hpp"
+#include "QueuedConnection.hpp"
 #include <memory>
 #include <NitroModules/Promise.hpp>
 
@@ -11,8 +12,9 @@ namespace margelo::nitro::rnduckdb {
 
 class HybridPreparedStatement : public HybridPreparedStatementSpec {
 public:
-  explicit HybridPreparedStatement(std::shared_ptr<duckdb::PreparedStatement> stmt)
-      : HybridObject(TAG), _stmt(std::move(stmt)), _finalized(false) {}
+  HybridPreparedStatement(std::shared_ptr<QueuedConnection> con,
+                          std::shared_ptr<duckdb::PreparedStatement> stmt)
+      : HybridObject(TAG), _con(std::move(con)), _stmt(std::move(stmt)), _finalized(false) {}
 
   ~HybridPreparedStatement() override {
     finalize();
@@ -37,6 +39,8 @@ public:
 private:
   void ensureNotFinalized();
 
+  // Shared with the background tasks that use them.
+  std::shared_ptr<QueuedConnection> _con;
   std::shared_ptr<duckdb::PreparedStatement> _stmt;
   bool _finalized;
 

@@ -180,7 +180,7 @@ if (db.isOpen) {
 
 Closes the database connection and releases resources. Safe to call multiple times.
 
-New calls fail right away. Calls that are already running are not interrupted: their promises still settle, and the last one to finish closes the file. `close()` does not wait for them, so await them before you delete or reopen the file. To stop a running query instead, call [`cancel()`](#cancel) first.
+New calls fail right away. Calls you already made are not interrupted: their promises still settle, and the last one to finish closes the file. `close()` does not wait for them, so await them before you delete or reopen the file. To stop a running query instead, call [`cancel()`](#cancel) first.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -241,6 +241,20 @@ const result = await db.execute(
   { onProgress: (pct) => console.log(`${Math.round(pct)}%`) }
 )
 ```
+
+#### Several calls on one connection
+
+Calls on the same connection take turns, in the order you made them. You do not have to await one before starting the next:
+
+```ts
+// Both succeed, one after the other
+await Promise.all([db.executeBatch(orders), db.executeBatch(customers)])
+```
+
+- This applies to everything that uses the connection: queries, prepared statements, batches, appenders and `attach()`.
+- A synchronous call also waits for the calls before it, and blocks the JS thread until then.
+- To run queries at the same time, give each its own connection with [`connect()`](#connect). Streams always have their own.
+- If you run `BEGIN` yourself, other calls on that connection become part of the transaction. [`transaction()`](transactions.md) uses its own connection and avoids that.
 
 ---
 
@@ -394,7 +408,9 @@ const appender = db.createAppender('measurements', { flushEvery: 10000 })
 
 ### `cancel()`
 
-Cancels any currently executing query on this connection.
+Stops the call that is running on this connection. Its promise rejects with an `INTERRUPT` error, and a batch is rolled back. Calls that are still waiting for their turn run as usual. Without a running call, it does nothing.
+
+It does not stop streams. Use the stream's [`close()`](#close) for that.
 
 **Returns:** `void`
 

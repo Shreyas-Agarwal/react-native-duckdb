@@ -132,3 +132,22 @@ TestRegistry.registerTest('Progress Callbacks', 'Progress values are non-negativ
     db.close()
   }
 })
+
+TestRegistry.registerTest('Progress Callbacks', 'Works with several statements', async () => {
+  const db = HybridDuckDB.open(':memory:', ONE_THREAD)
+  try {
+    const sql = `CREATE TABLE prog6 AS SELECT range a FROM range(1000000);
+      SELECT count(*)::INTEGER AS n FROM prog6 t1 INNER JOIN prog6 t2 ON (t1.a = t2.a);
+      SELECT 2 AS n`
+    let calls = 0
+    const result = await db.execute(sql, undefined, { onProgress: () => calls++ })
+    // The result is that of the first statement that returns rows, as without onProgress.
+    const { n } = result.toRows()[0]
+    if (n !== 1000000) throw new Error(`Expected 1000000, got ${n}`)
+    if (calls === 0) throw new Error('Expected at least one progress callback')
+    const plain = db.executeSync('CREATE TABLE prog7 (a INTEGER); SELECT 1 AS n; SELECT 2 AS n')
+    if (plain.toRows()[0].n !== 1) throw new Error('Expected the first statement with rows')
+  } finally {
+    db.close()
+  }
+})

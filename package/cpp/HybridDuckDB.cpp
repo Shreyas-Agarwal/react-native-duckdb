@@ -44,11 +44,13 @@ std::shared_ptr<HybridDatabaseSpec> HybridDuckDB::open(
     db = std::make_shared<duckdb::DuckDB>(resolvedPath, &dbConfig);
   }
 
-  auto con = std::make_unique<duckdb::Connection>(*db);
+  auto con = std::make_shared<QueuedConnection>(*db);
 
   // Set home_directory at runtime so duckdb_extensions() and ATTACH relative
   // paths work on mobile (no $HOME env var on Android/iOS).
-  con->Query("SET home_directory='" + docPath + "'");
+  con->run([&](const auto& turn) {
+    return turn.con.Query("SET home_directory='" + docPath + "'");
+  });
 
   return std::make_shared<HybridDatabase>(std::move(db), std::move(con), docPath);
 }

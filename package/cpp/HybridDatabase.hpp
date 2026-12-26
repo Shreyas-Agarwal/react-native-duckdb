@@ -8,6 +8,7 @@
 #include "ExecuteOptions.hpp"
 #include "types.hpp"
 #include "duckdb_includes.hpp"
+#include "QueuedConnection.hpp"
 #include <memory>
 #include <stdexcept>
 #include <mutex>
@@ -57,7 +58,7 @@ struct ConnectionTracker {
 class HybridDatabase : public HybridDatabaseSpec {
 public:
   // Primary constructor — owns the DuckDB instance (shared)
-  HybridDatabase(std::shared_ptr<duckdb::DuckDB> db, std::shared_ptr<duckdb::Connection> con,
+  HybridDatabase(std::shared_ptr<duckdb::DuckDB> db, std::shared_ptr<QueuedConnection> con,
                  std::string docPath)
       : HybridObject(TAG), _db(std::move(db)), _con(std::move(con)),
         _isOpen(true), _isPrimary(true),
@@ -65,7 +66,7 @@ public:
         _tracker(std::make_shared<ConnectionTracker>()) {}
 
   // Secondary constructor — connection created via connect()
-  HybridDatabase(std::shared_ptr<duckdb::DuckDB> db, std::shared_ptr<duckdb::Connection> con,
+  HybridDatabase(std::shared_ptr<duckdb::DuckDB> db, std::shared_ptr<QueuedConnection> con,
                  std::string id, std::shared_ptr<ConnectionTracker> tracker,
                  std::string docPath)
       : HybridObject(TAG), _db(std::move(db)), _con(std::move(con)),
@@ -158,9 +159,9 @@ private:
   void ensureOpen();
   void ensurePrimary(const char* method);
 
-  // Shared with the background tasks that use them, see background.hpp.
+  // Shared with the background tasks that use them, see background.hpp and QueuedConnection.hpp.
   std::shared_ptr<duckdb::DuckDB> _db;
-  std::shared_ptr<duckdb::Connection> _con;
+  std::shared_ptr<QueuedConnection> _con;
   bool _isOpen;
   bool _isPrimary;
   std::string _id;
