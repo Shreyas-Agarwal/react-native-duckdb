@@ -20,4 +20,5 @@
 | [API Reference](API.md) | Complete API surface — every method, property, and type definition |
 | [Expo Config Plugin](expo.md) | Expo managed workflow setup, internal architecture, migration, and troubleshooting |
 | [Bare Workflow](bare-workflow.md) | iOS/Android setup without Expo |
+| [How the system fits together](architecture.md) | Diagrams of the parts, the build, the tests, and every version and where it is set |
 | [Decision Records](decisions/README.md) | Why the project is built the way it is |
