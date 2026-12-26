@@ -35,6 +35,8 @@ Option 2.
 
 **Update, 25/12/2026:** iOS runs nightly and on demand instead of on every pull request. GitHub often has no free Mac, and cancels the job after 15 minutes in the queue. A pull request that changes iOS code needs an iOS run started by hand.
 
+**Update, 26/12/2026:** pull requests test on Android 17, and every merge to `main` also tests on Android 7, the minimum. See [0006](0006-android-test-versions.md).
+
 **How the suite runs in CI**
 
 - The example app gets a test mode: started with a flag, it runs every test without any tapping and writes the results as JSON.

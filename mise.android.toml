@@ -33,17 +33,10 @@ run = [
 ]
 
 [tasks."android:emulator"]
-description = "Start a small Android 15 emulator without a window, for use without a phone"
+description = "Run an Android 17 emulator without a window, for use without a phone. Add 7 for Android 7"
 raw = true
-run = """
-image='system-images;android-35;aosp_atd;x86_64'
-if ! emulator -list-avds 2> /dev/null | grep -qx duckdb-tests; then
-  # avdmanager only finds images in the SDK that it is part of.
-  sdkmanager --sdk_root="$ANDROID_HOME" --install emulator 'cmdline-tools;latest' "$image"
-  echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n duckdb-tests -k "$image" --device pixel_6
-fi
-emulator -avd duckdb-tests -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072
-"""
+usage = 'arg "[version]" default="17"'
+run = 'example/device-tests/android-emulator.sh "$usage_version"'
 
 [tasks."android:build"]
 description = "Build the example app for the connected phone or emulator, with its JavaScript inside"
