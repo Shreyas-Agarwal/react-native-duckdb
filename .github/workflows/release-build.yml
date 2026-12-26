@@ -4,8 +4,6 @@ name: Release build
 # Nothing is cached, so the times are for a first build.
 on:
   workflow_dispatch:
-  pull_request:
-    paths: [.github/workflows/release-build.yml]
 
 permissions:
   contents: read
