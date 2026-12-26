@@ -17,7 +17,7 @@ By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 - [Bun](https://bun.sh) 1.3.1 (the version pinned in `packageManager`) and Node.js 20 or newer. With [mise](https://mise.jdx.dev), `mise install` gets both.
 - **iOS:** macOS with Xcode, Ruby with Bundler (for CocoaPods), and CMake.
-- **Android:** Android Studio with the Android SDK, NDK 27.1.12297006, and CMake.
+- **Android:** the Android SDK, NDK 27.1.12297006, CMake 3.22.1 and JDK 17. Android Studio has them, or see [Android without Android Studio](#android-without-android-studio).
 
 ### Getting the code
 
@@ -46,6 +46,23 @@ bun example android
 ```
 
 The first native build compiles DuckDB and its extensions from source and can take a long time. Later builds reuse the result. See [docs/bare-workflow.md](docs/bare-workflow.md) for what the build does and how to force a rebuild.
+
+### Android without Android Studio
+
+With [mise](https://mise.jdx.dev), the `android` profile in `mise.android.toml` provides the JDK, `sdkmanager` and ccache. The SDK goes to `ANDROID_HOME`, or `~/Android/Sdk` if that is not set, and takes about 2.5 GB, or 5 GB with the emulator.
+
+```bash
+export MISE_ENV=android
+mise install
+mise run android:setup   # once; asks you to accept Google's licences
+mise run android:test    # builds for the connected phone or emulator, then runs the tests
+```
+
+Without a phone, run `mise run android:emulator` in another terminal first, or `mise run android:emulator 7` for Android 7, the oldest supported version. It uses an x86_64 image, so it needs an Intel or AMD computer. It takes up to 4 GB of memory, next to what Gradle uses.
+
+DuckDB is compiled only the first time. After that, Gradle rebuilds what changed, and ccache keeps DuckDB even after a clean build.
+
+The Gradle settings in the example app allow it 8 GB of memory. On a smaller computer, set a lower `org.gradle.jvmargs` in `~/.gradle/gradle.properties`, which wins over the project's file.
 
 ### Changing the native interface
 

@@ -1,0 +1,9 @@
+flowchart LR
+  old["Android 6<br/>and older<br/>cannot install the app"]
+  a7["<b>Android 7</b><br/>API 24 and 25<br/>MINIMUM<br/>tested"]
+  mid["Android 8 to 15<br/>API 26 to 35<br/>supported"]
+  a16["<b>Android 16</b><br/>API 36<br/>TARGET<br/>supported"]
+  a17["<b>Android 17</b><br/>API 37<br/>NEWEST<br/>tested"]
+
+  old -.- a7
+  a7 --- mid --- a16 --- a17

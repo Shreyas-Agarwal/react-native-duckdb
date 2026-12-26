@@ -48,8 +48,9 @@ usage() {
   echo ""
   echo "Output: vendor/openssl/{platform}-{arch}/ and vendor/curl/{platform}-{arch}/"
   echo ""
-  echo "Environment variables (Android only):"
-  echo "  ANDROID_NDK_ROOT   Path to Android NDK"
+  echo "Environment variables:"
+  echo "  ANDROID_NDK_ROOT   Path to the Android NDK (Android only)"
+  echo "  CMAKE              CMake to use (default: cmake on the PATH)"
   exit 1
 }
 
@@ -60,6 +61,7 @@ fi
 PLATFORM="$1"
 ARCH="$2"
 TARGET="${PLATFORM}-${ARCH}"
+CMAKE="${CMAKE:-cmake}"
 JOBS="$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)"
 
 OPENSSL_OUT="${VENDOR_DIR}/openssl/${TARGET}"
@@ -263,9 +265,9 @@ build_curl() {
       ;;
   esac
 
-  run_logged cmake -S "$BUILD_TMP" -B "$BUILD_BIN" "${CMAKE_ARGS[@]}"
-  run_logged cmake --build "$BUILD_BIN" --config Release -j"$JOBS"
-  run_logged cmake --install "$BUILD_BIN"
+  run_logged "$CMAKE" -S "$BUILD_TMP" -B "$BUILD_BIN" "${CMAKE_ARGS[@]}"
+  run_logged "$CMAKE" --build "$BUILD_BIN" --config Release -j"$JOBS"
+  run_logged "$CMAKE" --install "$BUILD_BIN"
 
   write_version_marker "$CURL_OUT" "$CURL_VERSION"
   rm -rf "$BUILD_TMP"

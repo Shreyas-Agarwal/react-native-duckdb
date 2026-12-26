@@ -1,0 +1,8 @@
+flowchart LR
+  now["<b>Now</b><br/>DuckDB 1.4.4<br/>internal C++ classes"]
+  capi["<b>Next</b><br/>DuckDB 1.4.4<br/>stable C API"]
+  two["<b>Then</b><br/>DuckDB 2.0<br/>stable C API"]
+  rel["<b>First release</b><br/>on npm, under a new name"]
+  lts["<b>After that</b><br/>each long-term support<br/>version of DuckDB"]
+
+  now -->|"rewrite our C++ layer"| capi -->|"upgrade DuckDB"| two --> rel --> lts

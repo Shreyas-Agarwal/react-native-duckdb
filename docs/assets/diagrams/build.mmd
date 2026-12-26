@@ -1,0 +1,18 @@
+flowchart TB
+  expo["<b>Expo app</b><br/>app.json"]
+  bare["<b>Bare React Native app</b><br/>package.json"]
+
+  expo -->|"list of extensions,<br/>through our Expo plugin"| conf
+  bare -->|"list of extensions"| conf
+
+  subgraph inputs["What goes into the build"]
+    conf["<b>configure-extensions.js</b><br/>turns the list into<br/>DuckDB build settings"]
+    src["<b>DuckDB source</b><br/>pinned to a commit"]
+    extsrc["<b>Source of sqlite_scanner,<br/>httpfs, fts and vss</b><br/>each pinned to a commit"]
+    ssl["<b>build-openssl-curl.sh</b><br/>only with httpfs"]
+  end
+
+  inputs --> gradle
+  inputs --> pod
+  gradle["<b>Android: when the app is built</b><br/>Gradle, CMake and NDK"] --> so["Native library (.so)<br/>one per processor type"]
+  pod["<b>iOS: during pod install</b><br/>CocoaPods, CMake and Xcode"] --> xc["DuckDB.xcframework<br/>phone and simulator"]
