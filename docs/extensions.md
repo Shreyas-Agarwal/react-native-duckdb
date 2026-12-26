@@ -181,7 +181,6 @@ db.executeSync("SET http_retries = 3")
 - **iOS ATS:** HTTPS URLs satisfy App Transport Security by default. HTTP URLs require an ATS exception in `Info.plist`.
 - **Certificate validation:** Uses the OS certificate store. Custom pinning via `SET ca_cert_file` if needed.
 - **Binary size:** httpfs adds OpenSSL + libcurl (~2-4 MB per platform).
-- **Android:** Requires 64-bit ABIs (`arm64-v8a`, `x86_64`). 32-bit ABIs are automatically skipped. This is a non-issue — all modern Android devices are 64-bit and Google Play has required it since 2019.
 
 ---
 

@@ -57,7 +57,7 @@ DuckDB is compiled from source on the app developer's computer, so the first bui
 
 **Why we test 7 and 17, and not every version.** Problems mostly appear at the ends: something is missing on the oldest version, or newly forbidden on the newest.
 
-**Processors.** Phones are `arm64-v8a`, and emulators on Intel and AMD computers are `x86_64`. The first release will support only these two. Today a build can still include 32-bit processors, which [will be removed](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/43).
+**Processors.** Phones are `arm64-v8a`, and emulators on Intel and AMD computers are `x86_64`. Only these two are supported. The build stops if an app asks for a 32-bit one.
 
 ## 5. iOS versions
 

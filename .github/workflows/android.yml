@@ -122,6 +122,15 @@ jobs:
           echo "$paths source paths in the library"
           [ "$paths" -eq 0 ]
 
+      # Google Play requires it, for phones with 16 KB memory pages.
+      - name: Check that the library is aligned for 16 KB memory pages
+        run: |
+          unzip -p "$APK" 'lib/*/libRNDuckDB.so' > "$RUNNER_TEMP/libRNDuckDB.so"
+          alignments=$(readelf --program-headers --wide "$RUNNER_TEMP/libRNDuckDB.so" | awk '$1 == "LOAD" {print $NF}')
+          echo "Aligned to:" $alignments
+          [ -n "$alignments" ]
+          for alignment in $alignments; do [ $((alignment)) -ge 16384 ]; done
+
       - name: Upload the app for the tests
         if: matrix.abi == 'x86_64'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

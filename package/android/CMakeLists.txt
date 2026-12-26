@@ -47,48 +47,38 @@ set(EXT_CONFIG_PATH "${DUCKDB_SOURCE_DIR}/extension/extension_config_local.cmake
 if(EXISTS "${EXT_CONFIG_PATH}")
   file(READ "${EXT_CONFIG_PATH}" _ext_config_content)
   if(_ext_config_content MATCHES "httpfs")
-    # httpfs requires OpenSSL + libcurl which only support 64-bit ABIs.
-    # 32-bit Android devices are effectively extinct (Google required 64-bit since 2019).
-    if(ANDROID_ABI STREQUAL "armeabi-v7a" OR ANDROID_ABI STREQUAL "x86")
-      message(WARNING "react-native-duckdb: httpfs skipped for ${ANDROID_ABI} (32-bit not supported). httpfs requires 64-bit ABIs (arm64-v8a, x86_64).")
-      # Strip httpfs from extension config so DuckDB doesn't try to build it.
-      # Safe because configure-extensions.js regenerates this file each CMake invocation.
-      # Not line by line: CMake would split SKIP_EXTENSIONS "a;b" at the semicolon.
-      string(REGEX REPLACE "duckdb_extension_load\\(httpfs[^\n]*\n?" "" _ext_config_content "${_ext_config_content}")
-      file(WRITE "${EXT_CONFIG_PATH}" "${_ext_config_content}")
-    else()
-      message(STATUS "react-native-duckdb: httpfs detected, building OpenSSL + libcurl for ${ANDROID_ABI}")
+    # httpfs requires OpenSSL + libcurl.
+    message(STATUS "react-native-duckdb: httpfs detected, building OpenSSL + libcurl for ${ANDROID_ABI}")
 
-      # Pass NDK path from build.gradle so the cross-compilation script can find the toolchain
-      if(ANDROID_NDK_FOR_HTTPFS)
-        set(ENV{ANDROID_NDK_ROOT} "${ANDROID_NDK_FOR_HTTPFS}")
-      endif()
-
-      # The CMake in the Android SDK is usually not on the PATH.
-      set(ENV{CMAKE} "${CMAKE_COMMAND}")
-
-      set(VENDOR_DIR "${CMAKE_SOURCE_DIR}/../../vendor")
-      execute_process(
-        COMMAND bash "${CMAKE_SOURCE_DIR}/../../scripts/build-openssl-curl.sh" android "${ANDROID_ABI}"
-        RESULT_VARIABLE _httpfs_deps_result
-      )
-      if(NOT _httpfs_deps_result EQUAL 0)
-        message(FATAL_ERROR "react-native-duckdb: Failed to build OpenSSL/curl for httpfs (${ANDROID_ABI})")
-      endif()
-
-      # CMake's FindOpenSSL and FindCURL modules don't reliably locate libs during
-      # NDK cross-compilation (sysroot search paths don't include our vendor dir).
-      # Spell out every path so DuckDB's httpfs extension links correctly.
-      set(OPENSSL_ROOT_DIR "${VENDOR_DIR}/openssl/android-${ANDROID_ABI}" CACHE PATH "" FORCE)
-      set(OPENSSL_INCLUDE_DIR "${VENDOR_DIR}/openssl/android-${ANDROID_ABI}/include" CACHE PATH "" FORCE)
-      set(OPENSSL_SSL_LIBRARY "${VENDOR_DIR}/openssl/android-${ANDROID_ABI}/lib/libssl.a" CACHE FILEPATH "" FORCE)
-      set(OPENSSL_CRYPTO_LIBRARY "${VENDOR_DIR}/openssl/android-${ANDROID_ABI}/lib/libcrypto.a" CACHE FILEPATH "" FORCE)
-      set(OPENSSL_USE_STATIC_LIBS TRUE CACHE BOOL "" FORCE)
-      set(CURL_ROOT "${VENDOR_DIR}/curl/android-${ANDROID_ABI}" CACHE PATH "" FORCE)
-      set(CURL_INCLUDE_DIR "${VENDOR_DIR}/curl/android-${ANDROID_ABI}/include" CACHE PATH "" FORCE)
-      set(CURL_LIBRARY "${VENDOR_DIR}/curl/android-${ANDROID_ABI}/lib/libcurl.a" CACHE FILEPATH "" FORCE)
-      set(_HTTPFS_ENABLED TRUE)
+    # Pass NDK path from build.gradle so the cross-compilation script can find the toolchain
+    if(ANDROID_NDK_FOR_HTTPFS)
+      set(ENV{ANDROID_NDK_ROOT} "${ANDROID_NDK_FOR_HTTPFS}")
     endif()
+
+    # The CMake in the Android SDK is usually not on the PATH.
+    set(ENV{CMAKE} "${CMAKE_COMMAND}")
+
+    set(VENDOR_DIR "${CMAKE_SOURCE_DIR}/../../vendor")
+    execute_process(
+      COMMAND bash "${CMAKE_SOURCE_DIR}/../../scripts/build-openssl-curl.sh" android "${ANDROID_ABI}"
+      RESULT_VARIABLE _httpfs_deps_result
+    )
+    if(NOT _httpfs_deps_result EQUAL 0)
+      message(FATAL_ERROR "react-native-duckdb: Failed to build OpenSSL/curl for httpfs (${ANDROID_ABI})")
+    endif()
+
+    # CMake's FindOpenSSL and FindCURL modules don't reliably locate libs during
+    # NDK cross-compilation (sysroot search paths don't include our vendor dir).
+    # Spell out every path so DuckDB's httpfs extension links correctly.
+    set(OPENSSL_ROOT_DIR "${VENDOR_DIR}/openssl/android-${ANDROID_ABI}" CACHE PATH "" FORCE)
+    set(OPENSSL_INCLUDE_DIR "${VENDOR_DIR}/openssl/android-${ANDROID_ABI}/include" CACHE PATH "" FORCE)
+    set(OPENSSL_SSL_LIBRARY "${VENDOR_DIR}/openssl/android-${ANDROID_ABI}/lib/libssl.a" CACHE FILEPATH "" FORCE)
+    set(OPENSSL_CRYPTO_LIBRARY "${VENDOR_DIR}/openssl/android-${ANDROID_ABI}/lib/libcrypto.a" CACHE FILEPATH "" FORCE)
+    set(OPENSSL_USE_STATIC_LIBS TRUE CACHE BOOL "" FORCE)
+    set(CURL_ROOT "${VENDOR_DIR}/curl/android-${ANDROID_ABI}" CACHE PATH "" FORCE)
+    set(CURL_INCLUDE_DIR "${VENDOR_DIR}/curl/android-${ANDROID_ABI}/include" CACHE PATH "" FORCE)
+    set(CURL_LIBRARY "${VENDOR_DIR}/curl/android-${ANDROID_ABI}/lib/libcurl.a" CACHE FILEPATH "" FORCE)
+    set(_HTTPFS_ENABLED TRUE)
   endif()
 endif()
 

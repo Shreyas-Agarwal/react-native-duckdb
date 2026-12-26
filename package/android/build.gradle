@@ -14,7 +14,20 @@ buildscript {
 
 def reactNativeArchitectures() {
   def value = rootProject.getProperties().get("reactNativeArchitectures")
-  return value ? value.split(",") : ["armeabi-v7a", "x86", "x86_64", "arm64-v8a"]
+  def supported = ["arm64-v8a", "x86_64"]
+  def requested = value ? value.split(",").collect { it.trim() } : supported
+  def unsupported = requested - supported
+  if (unsupported) {
+    throw new GradleException("""\
+      react-native-duckdb supports only ${supported.join(" and ")} on Android, but this app also builds for: ${unsupported.join(", ")}.
+
+      Set this in android/gradle.properties:
+        reactNativeArchitectures=${supported.join(",")}
+
+      With Expo, set android.buildArchs in the expo-build-properties plugin instead.
+      """.stripIndent())
+  }
+  return requested
 }
 
 def isNewArchitectureEnabled() {

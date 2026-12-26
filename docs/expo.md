@@ -69,6 +69,14 @@ type DuckDBPluginProps = {
 | `tpcds` | TPC-DS benchmark data generator |
 | `delta` | Delta Lake table format |
 
+### 64-bit Android only
+
+The library supports only 64-bit processors, and Expo also builds for 32-bit ones by default. Install `expo-build-properties` and set:
+
+```json
+["expo-build-properties", { "android": { "buildArchs": ["arm64-v8a", "x86_64"] } }]
+```
+
 ### Example Configurations
 
 **No extensions** (valid, but you'll lose common SQL functions):
