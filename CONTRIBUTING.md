@@ -96,7 +96,7 @@ Changes to native code or behaviour also need the on-device suite:
 - **On-device tests, without tapping:** with the example app installed on a running Android emulator or phone, or an iOS simulator, run `bun run --cwd example test:device android` (or `ios`). It writes `results.json` and the device log to `example/device-test-results/`. A debug build needs Metro running (`bun run --cwd example start`), unless it was built with `-PembedBundle`. Add `--internet` for the tests that use other people's servers, and `--benchmarks` for the benchmarks.
 - **Benchmarks on a phone:** start the **Release build** workflow and install the `example-arm64-v8a-all` app it builds. In the **Tests** tab, run the benchmarks 3 times and share the results. Do not use a debug build: it includes DuckDB's internal checks and is slower.
 
-If a pull request changes code, CI also builds the app for Android and runs the on-device tests on an emulator with Android 17, and after merging with Android 7 too. iOS is not covered yet ([#12](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/12), [#41](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/41)), so say in your pull request what you ran there.
+If a pull request changes code, CI also builds the app for Android and runs the on-device tests on an emulator with Android 17, and after merging with Android 7 too. It skips this if exactly the same app and library files passed before, for example after a push that only changes docs. iOS is not covered yet ([#12](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/12), [#41](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/41)), so say in your pull request what you ran there.
 
 ## Making a change
 

@@ -31,7 +31,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      native: ${{ steps.diff.outputs.native }}
+      native: ${{ steps.diff.outputs.native == 'true' && steps.tested.outputs.cache-hit != 'true' }}
+      tested-key: ${{ steps.diff.outputs.tested-key }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,14 +40,29 @@ jobs:
           persist-credentials: false
       # The checked-out commit is a merge, so its first parent is the target branch.
       - id: diff
+        env:
+          PATTERN: '^(duckdb$|scripts/|package/(android|cpp|nitrogen|scripts|src|vendor)/|package/(package\.json|nitro\.json|RNDuckDB\.podspec|react-native\.config\.js)$|example/(android|device-tests|src)/|example/(package\.json|app\.json|react-native\.config\.js|Gemfile.*|\.ruby-version)$|(package\.json|bun\.lock|bunfig\.toml|mise\.toml|\.gitmodules)$|\.github/workflows/android\.yml$)'
+          # Pull requests test fewer Android versions, so the two are remembered separately.
+          VERSIONS: ${{ github.event_name == 'pull_request' && 'newest' || 'all' }}
         run: |
           files=$(git diff --name-only HEAD^1 HEAD)
-          pattern='^(duckdb$|scripts/|package/(android|cpp|nitrogen|scripts|src|vendor)/|package/(package\.json|nitro\.json|RNDuckDB\.podspec|react-native\.config\.js)$|example/(android|device-tests|src)/|example/(package\.json|app\.json|react-native\.config\.js|Gemfile.*|\.ruby-version)$|(package\.json|bun\.lock|bunfig\.toml|mise\.toml|\.gitmodules)$|\.github/workflows/android\.yml$)'
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || grep -E "$pattern" <<< "$files"; then
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || grep -E "$PATTERN" <<< "$files"; then
             echo "native=true" >> "$GITHUB_OUTPUT"
           else
             echo "native=false" >> "$GITHUB_OUTPUT"
           fi
+          tested=$(git ls-tree -r HEAD | awk -F '\t' '$2 ~ ENVIRON["PATTERN"]' | sha256sum | cut -d ' ' -f 1)
+          echo "tested-key=android-tested-$VERSIONS-$tested" >> "$GITHUB_OUTPUT"
+      # The comparison above is with the target branch, so it is the same for every push to a pull
+      # request. This finds out whether exactly these files, target branch included, passed before.
+      - name: Look for an earlier run that passed with the same files
+        id: tested
+        if: github.event_name != 'workflow_dispatch'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: android-tested
+          key: ${{ steps.diff.outputs.tested-key }}
+          lookup-only: true
 
   android:
     name: Android (${{ matrix.abi }})
@@ -219,3 +235,11 @@ jobs:
           echo "changes=$CHANGES needed=$NEEDED android=$ANDROID test=$TEST"
           [ "$CHANGES" = success ]
           [ "$NEEDED" = false ] || { [ "$ANDROID" = success ] && [ "$TEST" = success ]; }
+      - name: Remember that these files passed
+        if: needs.changes.outputs.native == 'true'
+        run: date > android-tested
+      - if: needs.changes.outputs.native == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: android-tested
+          key: ${{ needs.changes.outputs.tested-key }}
