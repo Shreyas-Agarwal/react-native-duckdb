@@ -1,7 +1,7 @@
 // Fixes what each kind of statement returns today: counts, column names and which statement's
 // result comes back when there are several.
 import { TestRegistry } from '../testing/TestRegistry'
-import { Checks, show } from '../testing/expect'
+import { Checks, errorFrom, show } from '../testing/expect'
 import { HybridDuckDB, streamChunks } from 'react-native-duckdb'
 import type { DuckDBValue, QueryResult } from 'react-native-duckdb'
 
@@ -188,6 +188,9 @@ registerResults('Types of parameters', async (db, checks) => {
     [1, 'DOUBLE'],
     [0.1, 'DOUBLE'],
     [BigInt('-9223372036854775808') as unknown as DuckDBValue, 'BIGINT'],
+    [BigInt('9223372036854775807') as unknown as DuckDBValue, 'BIGINT'],
+    [BigInt('9223372036854775808') as unknown as DuckDBValue, 'UBIGINT'],
+    [BigInt('18446744073709551615') as unknown as DuckDBValue, 'UBIGINT'],
     ['', 'VARCHAR'],
     ['a\0Zürich 🚋', 'VARCHAR'],
     [buffer, 'BLOB'],
@@ -219,6 +222,10 @@ registerResults('Types of parameters', async (db, checks) => {
   }
   statement.finalize()
   namedStatement.finalize()
+
+  const tooLarge = BigInt('18446744073709551616') as unknown as DuckDBValue
+  const refused = await errorFrom(() => db.executeSync('SELECT ? AS v', [tooLarge]))
+  checks.equal('2^64 is refused', refused === 'no error', false)
 
   const upper = db.executeSyncNamed('SELECT $Name AS v', { nAME: 'any case' }).toRows()
   checks.equal('names of parameters ignore case', upper, [{ v: 'any case' }])

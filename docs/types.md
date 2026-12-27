@@ -16,7 +16,7 @@ react-native-duckdb maps DuckDB's type system to JavaScript values via Nitro Mod
 | `USMALLINT` | `number` | `42` | |
 | `UINTEGER` | `number` | `42` | |
 | `BIGINT` | `BigInt` | `42n` | Maps to JS BigInt via int64 |
-| `UBIGINT` | `BigInt` | `42n` | Values from 2^63 on come back negative, which is a bug |
+| `UBIGINT` | `BigInt` | `42n` | Maps to JS BigInt via uint64 |
 | `VARCHAR` | `string` | `"hello"` | |
 | `NULL` | `null` | `null` | Any column can contain nulls |
 
@@ -61,6 +61,8 @@ All temporal types return as **strings** in ISO 8601 format. Timestamps use `T` 
 | `TIMESTAMP_NS` | `string` | `"2024-01-15T13:45:30.123456789"` |
 | `TIMESTAMP WITH TIME ZONE` | `string` | `"2024-01-15T13:45:30+00"` |
 | `INTERVAL` | `string` | `"1 year 2 months 3 days"` |
+
+DuckDB 1.4 does not pass on `TIME_NS`, so reading such a column is an error. Convert it to text in the query, with `CAST(t AS VARCHAR)`.
 
 ```ts
 const result = db.executeSync("SELECT TIMESTAMP '2024-01-15 13:45:30' AS ts, DATE '2024-01-15' AS d")
@@ -157,20 +159,20 @@ const text = new TextDecoder().decode(new Uint8Array(buf))  // 'Hello'
 
 ### Numeric Columns
 
-For `TINYINT`, `SMALLINT`, `INTEGER`, `UTINYINT`, `USMALLINT`, `UINTEGER`, `FLOAT`, `DOUBLE`, `getColumn()` returns a `NumericColumn`:
+For number types, `getColumn()` returns a `NumericColumn`. Each type has its own typed array, see the [dtype summary](#dtype-summary):
 
 ```ts
 interface NumericColumn {
-  data: ArrayBuffer    // Float64Array data
-  validity: ArrayBuffer // Uint8Array null bitmap (1 = valid, 0 = null)
-  dtype: 'float64'
+  data: ArrayBuffer     // The values, read them with the typed array for dtype
+  validity: ArrayBuffer // Uint8Array with one byte per row (1 = valid, 0 = null)
+  dtype: string         // Which typed array, such as 'int32'
 }
 ```
 
 ```ts
-const col = result.getColumn(0)
+const col = result.getColumn(0)  // INTEGER column
 if ('data' in col) {
-  const data = new Float64Array(col.data)
+  const data = new Int32Array(col.data)
   const validity = new Uint8Array(col.validity)
   for (let i = 0; i < data.length; i++) {
     if (validity[i]) {
@@ -180,9 +182,11 @@ if ('data' in col) {
 }
 ```
 
+The buffers are not a copy, so treat them as read-only: a change also shows up in `toRows()` and in the next `getColumn()`. They stay valid for as long as your code holds on to them, even after the database is closed.
+
 ### BigInt Columns
 
-For `BIGINT` and `UBIGINT`, `getColumn()` returns a `NumericColumn` with `dtype: 'bigint64'`:
+For `BIGINT`, `getColumn()` returns a `NumericColumn` with `dtype: 'bigint64'`. For `UBIGINT` it is `'biguint64'`, for a `BigUint64Array`:
 
 ```ts
 const col = result.getColumn(0)  // BIGINT column
@@ -225,8 +229,16 @@ if (Array.isArray(col)) {
 
 | Column Types | `dtype` | JS Typed Array |
 |-------------|---------|----------------|
-| `TINYINT`, `SMALLINT`, `INTEGER`, `UTINYINT`, `USMALLINT`, `UINTEGER`, `FLOAT`, `DOUBLE` | `'float64'` | `Float64Array` |
-| `BIGINT`, `UBIGINT` | `'bigint64'` | `BigInt64Array` |
+| `TINYINT` | `'int8'` | `Int8Array` |
+| `SMALLINT` | `'int16'` | `Int16Array` |
+| `INTEGER` | `'int32'` | `Int32Array` |
+| `BIGINT` | `'bigint64'` | `BigInt64Array` |
+| `UTINYINT` | `'uint8'` | `Uint8Array` |
+| `USMALLINT` | `'uint16'` | `Uint16Array` |
+| `UINTEGER` | `'uint32'` | `Uint32Array` |
+| `UBIGINT` | `'biguint64'` | `BigUint64Array` |
+| `FLOAT` | `'float32'` | `Float32Array` |
+| `DOUBLE` | `'float64'` | `Float64Array` |
 | `BOOLEAN` | `'uint8'` | `Uint8Array` |
 | Everything else | N/A | `(string \| null)[]` |
 
@@ -239,10 +251,10 @@ if (Array.isArray(col)) {
 Values passed as query parameters must be one of:
 
 ```ts
-type DuckDBValue = null | boolean | number | Int64 | string | ArrayBuffer
+type DuckDBValue = null | boolean | number | Int64 | UInt64 | string | ArrayBuffer
 ```
 
-This maps to the C++ variant: `std::variant<std::monostate, bool, double, int64_t, std::string, std::shared_ptr<ArrayBuffer>>`.
+`Int64` and `UInt64` are both a `bigint` in JavaScript.
 
 ### Positional Parameters
 
@@ -271,7 +283,7 @@ db.executeSyncNamed(
 | `null` | `NULL` | |
 | `true` / `false` | `BOOLEAN` | |
 | `42` | `DOUBLE` | All JS numbers are IEEE 754 doubles |
-| `42n` (BigInt) | `BIGINT` (int64) | |
+| `42n` (BigInt) | `BIGINT`, or `UBIGINT` from 2^63 on | From -2^63 to 2^64 - 1. Pass a larger number as a string. |
 | `'hello'` | `VARCHAR` | Also used for dates, timestamps, etc. |
 | `ArrayBuffer` | `BLOB` | |
 

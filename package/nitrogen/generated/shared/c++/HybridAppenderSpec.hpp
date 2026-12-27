@@ -52,9 +52,9 @@ namespace margelo::nitro::rnduckdb {
 
     public:
       // Methods
-      virtual void appendRow(const std::vector<std::variant<nitro::NullType, bool, int64_t, std::shared_ptr<ArrayBuffer>, std::string, double>>& values) = 0;
-      virtual void appendRows(const std::vector<std::vector<std::variant<nitro::NullType, bool, int64_t, std::shared_ptr<ArrayBuffer>, std::string, double>>>& rows) = 0;
-      virtual void appendColumns(const std::vector<std::vector<std::variant<nitro::NullType, bool, int64_t, std::shared_ptr<ArrayBuffer>, std::string, double>>>& columns) = 0;
+      virtual void appendRow(const std::vector<std::variant<nitro::NullType, bool, int64_t, uint64_t, std::shared_ptr<ArrayBuffer>, std::string, double>>& values) = 0;
+      virtual void appendRows(const std::vector<std::vector<std::variant<nitro::NullType, bool, int64_t, uint64_t, std::shared_ptr<ArrayBuffer>, std::string, double>>>& rows) = 0;
+      virtual void appendColumns(const std::vector<std::vector<std::variant<nitro::NullType, bool, int64_t, uint64_t, std::shared_ptr<ArrayBuffer>, std::string, double>>>& columns) = 0;
       virtual void flush() = 0;
       virtual void close() = 0;
 

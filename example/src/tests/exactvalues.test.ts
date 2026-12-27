@@ -2,12 +2,25 @@
 // cannot alter it unnoticed. A few of these are bugs. They are marked, and stay until they are
 // fixed on purpose.
 import { TestRegistry } from '../testing/TestRegistry'
-import { Checks } from '../testing/expect'
+import { Checks, errorFrom } from '../testing/expect'
 import { HybridDuckDB, streamChunks } from 'react-native-duckdb'
 import type { ColumnData, QueryResult } from 'react-native-duckdb'
 
 type Database = ReturnType<typeof HybridDuckDB.open>
-type Column = 'float64' | 'bigint64' | 'uint8' | 'text'
+
+const TYPED_ARRAYS = {
+  int8: Int8Array,
+  int16: Int16Array,
+  int32: Int32Array,
+  uint8: Uint8Array,
+  uint16: Uint16Array,
+  uint32: Uint32Array,
+  float32: Float32Array,
+  float64: Float64Array,
+  bigint64: BigInt64Array,
+  biguint64: BigUint64Array,
+}
+type Column = keyof typeof TYPED_ARRAYS | 'text'
 
 interface TypeCase {
   type: string
@@ -23,12 +36,7 @@ const bytes = (...values: number[]) => new Uint8Array(values).buffer
 
 function readColumn(column: ColumnData): { kind: string; values: unknown[] } {
   if (Array.isArray(column)) return { kind: 'text', values: column }
-  const data =
-    column.dtype === 'float64'
-      ? new Float64Array(column.data)
-      : column.dtype === 'bigint64'
-        ? new BigInt64Array(column.data)
-        : new Uint8Array(column.data)
+  const data = new TYPED_ARRAYS[column.dtype as keyof typeof TYPED_ARRAYS](column.data)
   const validity = new Uint8Array(column.validity)
   // The number in place of a NULL is part of the behaviour too, so it is kept.
   const values = Array.from(data as ArrayLike<unknown>, (value, i) =>
@@ -37,17 +45,12 @@ function readColumn(column: ColumnData): { kind: string; values: unknown[] } {
   return { kind: column.dtype, values }
 }
 
-function columnValue(column: Column, inRows: unknown): unknown {
-  if (column === 'uint8') return inRows ? 1 : 0
+function columnValue(inRows: unknown): unknown {
+  if (typeof inRows === 'boolean') return inRows ? 1 : 0
   return inRows
 }
 
-const nullInColumn: Record<Column, unknown> = {
-  float64: 'NULL as 0, marked 0',
-  bigint64: 'NULL as 0, marked 0',
-  uint8: 'NULL as 0, marked 0',
-  text: null,
-}
+const nullInColumn = (column: Column) => (column === 'text' ? null : 'NULL as 0, marked 0')
 
 async function checkType(db: Database, checks: Checks, testCase: TypeCase) {
   const { type, name = type, column, setup = [], values } = testCase
@@ -57,8 +60,8 @@ async function checkType(db: Database, checks: Checks, testCase: TypeCase) {
   const sql = `SELECT v FROM (VALUES ${rows.join(', ')}) t(i, v) ORDER BY i`
   const inRows = [...values.map((value) => value[1]), null]
   const inColumn = [
-    ...values.map((value) => (value.length > 2 ? value[2] : columnValue(column, value[1]))),
-    nullInColumn[column],
+    ...values.map((value) => (value.length > 2 ? value[2] : columnValue(value[1]))),
+    nullInColumn(column),
   ]
 
   const check = (how: string, result: QueryResult) => {
@@ -108,7 +111,7 @@ registerTypes('Numbers and booleans', [
   },
   {
     type: 'TINYINT',
-    column: 'float64',
+    column: 'int8',
     values: [
       ['-128', -128],
       ['0', 0],
@@ -117,7 +120,7 @@ registerTypes('Numbers and booleans', [
   },
   {
     type: 'SMALLINT',
-    column: 'float64',
+    column: 'int16',
     values: [
       ['-32768', -32768],
       ['32767', 32767],
@@ -125,7 +128,7 @@ registerTypes('Numbers and booleans', [
   },
   {
     type: 'INTEGER',
-    column: 'float64',
+    column: 'int32',
     values: [
       ['-2147483648', -2147483648],
       ['2147483647', 2147483647],
@@ -133,17 +136,17 @@ registerTypes('Numbers and booleans', [
   },
   {
     type: 'UTINYINT',
-    column: 'float64',
+    column: 'uint8',
     values: [
       ['0', 0],
       ['255', 255],
     ],
   },
-  { type: 'USMALLINT', column: 'float64', values: [['65535', 65535]] },
-  { type: 'UINTEGER', column: 'float64', values: [['4294967295', 4294967295]] },
+  { type: 'USMALLINT', column: 'uint16', values: [['65535', 65535]] },
+  { type: 'UINTEGER', column: 'uint32', values: [['4294967295', 4294967295]] },
   {
     type: 'FLOAT',
-    column: 'float64',
+    column: 'float32',
     values: [
       ['0.1', 0.10000000149011612],
       ["'-0.0'", -0],
@@ -179,12 +182,11 @@ registerTypes('Large integers and decimals', [
   },
   {
     type: 'UBIGINT',
-    column: 'bigint64',
+    column: 'biguint64',
     values: [
       ['9223372036854775807', BigInt('9223372036854775807')],
-      // A bug: values from 2^63 on come back negative.
-      ['9223372036854775808', BigInt('-9223372036854775808')],
-      ['18446744073709551615', BigInt(-1)],
+      ['9223372036854775808', BigInt('9223372036854775808')],
+      ['18446744073709551615', BigInt('18446744073709551615')],
     ],
   },
   {
@@ -320,7 +322,7 @@ registerTypes('Named types', [
   {
     type: 'cents',
     name: 'INTEGER',
-    column: 'float64',
+    column: 'int32',
     setup: ['CREATE TYPE cents AS INTEGER'],
     values: [['5', 5]],
   },
@@ -355,7 +357,6 @@ registerTypes('Dates and times', [
       ["'24:00:00'", '24:00:00'],
     ],
   },
-  { type: 'TIME_NS', column: 'text', values: [["'10:30:00.123456789'", '10:30:00.123456789']] },
   {
     type: 'TIMETZ',
     name: 'TIME WITH TIME ZONE',
@@ -542,6 +543,61 @@ registerTypes('Nested types', [
     ],
   },
 ])
+
+// DuckDB 1.4 does not pass this type on. It does from 2.0 on, and then this is a type like the others.
+TestRegistry.registerTest('Exact Values', 'TIME_NS has to be converted to text', async () => {
+  const db = HybridDuckDB.open(':memory:', {})
+  const checks = new Checks()
+  const message =
+    'Cannot read the column "t", because DuckDB does not pass on its type. ' +
+    'Convert it to text in the query, with CAST(... AS VARCHAR).'
+  try {
+    const sql = "SELECT '10:30:00.123456789'::TIME_NS AS t"
+    const check = async (how: string, call: () => unknown) => {
+      const error = await errorFrom(call)
+      checks.equal(how, error.includes(message) ? message : error, message)
+    }
+    await check('executeSync', () => db.executeSync(sql))
+    await check('in a list', () => db.execute(`SELECT [t] AS t FROM (${sql})`))
+    const stream = await db.stream(sql)
+    await check('stream', () => stream.fetchChunk())
+    stream.close()
+    checks.equal('as text', db.executeSync(`SELECT t::VARCHAR AS t FROM (${sql})`).toRows(), [
+      { t: '10:30:00.123456789' },
+    ])
+  } finally {
+    db.close()
+  }
+  checks.throwIfDifferent()
+})
+
+// We write the names of types ourselves, and DuckDB puts its keywords in quotes.
+TestRegistry.registerTest('Exact Values', 'Names of fields in a type', async () => {
+  const db = HybridDuckDB.open(':memory:', {})
+  const checks = new Checks()
+  try {
+    const keywords = db.executeSync('SELECT DISTINCT keyword_name AS k FROM duckdb_keywords()')
+    const words = keywords.toRows().map((row) => row.k as string)
+    const names = [
+      ...words,
+      ...words.map((word) => word.toUpperCase()),
+      ...words.map((word) => `${word}x`),
+      ...['Zug', 'zürich', 'a b', 'a""b', 'a1', '1a', '_'],
+    ]
+    const values = names.map((name) => `NULL::STRUCT("${name}" INTEGER)`)
+    const actual = db.executeSync(`SELECT ${values.join(', ')}`).columnTypes
+    const [expected] = db
+      .executeSync(`SELECT [${values.map((value) => `typeof(${value})`).join(', ')}] AS types`)
+      .toRows()
+    checks.equal('number of types', actual.length, names.length)
+    for (const [i, type] of (JSON.parse(expected!.types as string) as string[]).entries()) {
+      checks.equal(names[i]!, actual[i], type)
+    }
+  } finally {
+    db.close()
+  }
+  checks.throwIfDifferent()
+})
 
 TestRegistry.registerTest('Exact Values', 'Nested values are valid JSON', async () => {
   const db = HybridDuckDB.open(':memory:', {})

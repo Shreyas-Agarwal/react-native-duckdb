@@ -51,7 +51,7 @@ What we found:
 | Gap | Plan |
 |---|---|
 | No function for the full name of a type, such as `DECIMAL(10,2)` | Build the name ourselves |
-| `TIME_NS` is not recognised on 1.4.4 | Accept it until 2.0.1, which recognises it |
+| `TIME_NS` is not recognised on 1.4.4 | An error that says to convert it to text, until 2.0.1, which recognises it |
 | No message for a bad config value or an extra parameter | Write our own |
 | `duckdb_row_count` is deprecated | Count the rows while reading the chunks |
 | The appender writes by itself at 204,800 rows, outside our connection queue | Write earlier, in our own turn |
@@ -83,3 +83,10 @@ On both versions, a C connection is DuckDB's C++ connection object underneath, s
 - **#86 has to be decided before step 3**, because it decides how `INTEGER` columns are stored.
 
 **Update, 27/12/2026:** #86 is decided. `getColumn()` returns each number type in its own array, such as `Int32Array` for `INTEGER` and `Float32Array` for `FLOAT`. This is part of step 3, and is the one planned change to the JavaScript API in the port.
+
+**Update, 27/12/2026, after step 3:**
+
+- **The API changes in one more way.** `UBIGINT` columns get their own `dtype`, `biguint64`, and values from 2^63 on are no longer negative (#99).
+- **Two conversions do not go through DuckDB's value objects**, because that is slow: decimals of up to 18 digits, and UUIDs. We write that text ourselves. On a Linux computer, 4.8 million values of every type were the same as DuckDB's own text.
+- **DuckDB's list of keywords is copied into our code**, because a field name that is a keyword gets quotes in the name of a type. A test fails if the list changes.
+- **One more gap:** `duckdb_fetch_chunk` returns nothing both at the end and after an error. For a finished result, the only known cause is running out of memory while DuckDB copies up to 2,048 rows. Streaming has to check for an error in step 5.

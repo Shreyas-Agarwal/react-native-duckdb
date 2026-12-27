@@ -4,6 +4,7 @@
 #include "HybridQueryResult.hpp"
 #include "types.hpp"
 #include "capi/Connection.hpp"
+#include "capi/Type.hpp"
 #include "duckdb_includes.hpp"
 #include <atomic>
 #include <memory>
@@ -57,7 +58,7 @@ private:
 
   std::vector<std::string> _columnNames;
   std::vector<std::string> _columnTypes;
-  std::vector<duckdb::LogicalType> _logicalTypes;
+  std::vector<capi::Type> _types;
 
   static constexpr auto TAG = "StreamingResult";
 };

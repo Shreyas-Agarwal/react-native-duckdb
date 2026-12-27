@@ -1,5 +1,6 @@
 #include "queries.hpp"
 #include "capi/cppConnection.hpp"
+#include "capi/cppResult.hpp"
 #include <stdexcept>
 
 namespace margelo::nitro::rnduckdb {
@@ -15,14 +16,14 @@ std::unique_ptr<T> checked(std::unique_ptr<T> result) {
 }
 
 // Runs a query in its turn, so that cancel() can stop it.
-std::unique_ptr<duckdb::QueryResult> runPendingInTurn(
+capi::Result runPendingInTurn(
     const QueuedConnection::Turn& turn,
     std::unique_ptr<duckdb::PendingQueryResult> pending,
     const OnProgress& onProgress) {
   // Creating the pending query made DuckDB forget an earlier interrupt. Running it does not, so
   // from here on cancel() reaches the query by itself.
   if (turn.isCancelled()) turn.con.interrupt();
-  return runPending(turn.con, std::move(pending), onProgress);
+  return toResult(runPending(turn.con, std::move(pending), onProgress));
 }
 
 } // namespace
@@ -52,7 +53,7 @@ std::unique_ptr<duckdb::QueryResult> runPending(
   return checked<duckdb::QueryResult>(pending->Execute());
 }
 
-std::unique_ptr<duckdb::QueryResult> runQuery(
+capi::Result runQuery(
     const QueuedConnection::Turn& turn,
     const std::string& sql,
     const std::optional<DuckDBParams>& params,
@@ -73,11 +74,11 @@ std::unique_ptr<duckdb::QueryResult> runQuery(
   }
   if (statements.empty()) {
     // Only spaces or comments. DuckDB has an empty result for that.
-    return checked<duckdb::QueryResult>(con.Query(sql));
+    return toResult(checked<duckdb::QueryResult>(con.Query(sql)));
   }
 
   // With several statements, the result is that of the first one that returns rows.
-  std::unique_ptr<duckdb::QueryResult> result;
+  std::optional<capi::Result> result;
   bool hasRows = false;
   for (auto& statement : statements) {
     turn.throwIfCancelled();
@@ -90,10 +91,10 @@ std::unique_ptr<duckdb::QueryResult> runQuery(
       hasRows = returnsRows;
     }
   }
-  return result;
+  return std::move(*result);
 }
 
-std::unique_ptr<duckdb::QueryResult> runNamedQuery(
+capi::Result runNamedQuery(
     const QueuedConnection::Turn& turn,
     const std::string& sql,
     const DuckDBNamedParams& params,
@@ -103,7 +104,7 @@ std::unique_ptr<duckdb::QueryResult> runNamedQuery(
   return runPendingInTurn(turn, statement->PendingQuery(values, false), onProgress);
 }
 
-std::unique_ptr<duckdb::QueryResult> runStatement(
+capi::Result runStatement(
     const QueuedConnection::Turn& turn,
     duckdb::PreparedStatement& statement,
     const std::optional<DuckDBParams>& params) {
@@ -111,23 +112,12 @@ std::unique_ptr<duckdb::QueryResult> runStatement(
   return runPendingInTurn(turn, statement.PendingQuery(values, false), std::nullopt);
 }
 
-std::unique_ptr<duckdb::QueryResult> runNamedStatement(
+capi::Result runNamedStatement(
     const QueuedConnection::Turn& turn,
     duckdb::PreparedStatement& statement,
     const DuckDBNamedParams& params) {
   auto values = toNamedValues(params);
   return runPendingInTurn(turn, statement.PendingQuery(values, false), std::nullopt);
-}
-
-int64_t countChangedRows(duckdb::MaterializedQueryResult& result) {
-  auto returns = result.properties.return_type;
-  // DuckDB 1.4.4 marks CREATE TABLE ... AS as returning nothing, although it returns this number.
-  bool isCreate = result.statement_type == duckdb::StatementType::CREATE_STATEMENT &&
-    returns == duckdb::StatementReturnType::NOTHING;
-  if (returns != duckdb::StatementReturnType::CHANGED_ROWS && !isCreate) return 0;
-  // A plain CREATE TABLE has the column for it, but no row.
-  if (result.RowCount() != 1 || result.ColumnCount() != 1) return 0;
-  return result.GetValue(0, 0).GetValue<int64_t>();
 }
 
 BatchResult runBatch(const QueuedConnection::Turn& turn, const std::vector<BatchCommand>& commands) {
@@ -141,8 +131,7 @@ BatchResult runBatch(const QueuedConnection::Turn& turn, const std::vector<Batch
     double rowsAffected = 0;
     for (const auto& command : commands) {
       turn.throwIfCancelled();
-      auto queryResult = runQuery(turn, command.query, command.params);
-      rowsAffected += countChangedRows(queryResult->Cast<duckdb::MaterializedQueryResult>());
+      rowsAffected += runQuery(turn, command.query, command.params).changedRows();
     }
     turn.throwIfCancelled();
     checked(runTransactionStep("COMMIT"));

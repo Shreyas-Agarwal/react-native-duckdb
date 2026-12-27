@@ -59,6 +59,8 @@ void HybridAppender::appendSingleValue(const DuckDBValue& val) {
     _appender->Append<double>(std::get<double>(val));
   } else if (std::holds_alternative<int64_t>(val)) {
     _appender->Append<int64_t>(std::get<int64_t>(val));
+  } else if (std::holds_alternative<uint64_t>(val)) {
+    _appender->Append<uint64_t>(std::get<uint64_t>(val));
   } else if (std::holds_alternative<std::string>(val)) {
     _appender->Append<duckdb::Value>(duckdb::Value(std::get<std::string>(val)));
   } else if (std::holds_alternative<std::shared_ptr<ArrayBuffer>>(val)) {
