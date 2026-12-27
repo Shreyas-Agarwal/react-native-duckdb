@@ -684,13 +684,13 @@ const rows = result.toRows()
 
 ### `getColumn(index)`
 
-Returns a single column's data in columnar format. Most numeric columns and boolean columns return a `NumericColumn` with raw buffers; all other columns, including `DECIMAL` and `HUGEINT`, return `(string | null)[]`.
+Returns a single column's data in columnar format. Most numeric columns and boolean columns return a `NumericColumn` with raw buffers; `BLOB` columns return `(ArrayBuffer | null)[]`; all other columns, including `DECIMAL` and `HUGEINT`, return `(string | null)[]`.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | index | `number` | Yes | Zero-based column index |
 
-**Returns:** `ColumnData` — `NumericColumn | (string | null)[]`
+**Returns:** `ColumnData` — `NumericColumn | (string | null)[] | (ArrayBuffer | null)[]`
 
 ```ts
 // INTEGER column — dtype is 'int32'
@@ -699,6 +699,9 @@ const view = new Int32Array(col.data)
 
 // String column — returns plain array
 const names = result.getColumn(1) as (string | null)[]
+
+// BLOB column — returns the binary values
+const photos = result.getColumn(2) as (ArrayBuffer | null)[]
 ```
 
 See [NumericColumn](#numericcolumn) for the typed array to use for each `dtype`, and for how to check for NULL.
@@ -1201,10 +1204,10 @@ The buffers are not a copy, so treat them as read-only: a change also shows up i
 Union type returned by `QueryResult.getColumn()`.
 
 ```ts
-type ColumnData = NumericColumn | (string | null)[]
+type ColumnData = NumericColumn | (string | null)[] | (ArrayBuffer | null)[]
 ```
 
-The types listed under [NumericColumn](#numericcolumn) return `NumericColumn`. All other types (VARCHAR, TIMESTAMP, DECIMAL, HUGEINT, complex types) return `(string | null)[]`.
+The types listed under [NumericColumn](#numericcolumn) return `NumericColumn`, and `BLOB` returns `(ArrayBuffer | null)[]`. All other types (VARCHAR, TIMESTAMP, DECIMAL, HUGEINT, complex types) return `(string | null)[]`. `columnTypes` tells whether a column is a `BLOB`.
 
 ---
 

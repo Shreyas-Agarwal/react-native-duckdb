@@ -20,8 +20,11 @@ using DuckDBValue = std::variant<NullType, bool, int64_t, uint64_t, std::shared_
 using DuckDBParams = std::vector<DuckDBValue>;
 
 // Matches the Nitrogen-generated variant for ColumnData:
-// TS: NumericColumn | (string | null)[]
-using ColumnData = std::variant<NumericColumn, std::vector<std::variant<NullType, std::string>>>;
+// TS: NumericColumn | (string | null)[] | (ArrayBuffer | null)[]
+using ColumnData = std::variant<
+  NumericColumn,
+  std::vector<std::variant<NullType, std::string>>,
+  std::vector<std::variant<NullType, std::shared_ptr<ArrayBuffer>>>>;
 
 // Deep-copy ArrayBuffer params for safe background thread access.
 // JS ArrayBuffers are only valid during the synchronous call.

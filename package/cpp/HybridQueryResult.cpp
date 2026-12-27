@@ -32,6 +32,31 @@ std::shared_ptr<ArrayBuffer> share(const std::shared_ptr<capi::Bytes>& bytes) {
   return ArrayBuffer::wrap(bytes->data(), bytes->size(), [bytes]() {});
 }
 
+std::string textAt(const capi::Column& column, size_t row) {
+  return std::string(column.bytes(row));
+}
+
+std::shared_ptr<ArrayBuffer> blobAt(const capi::Column& column, size_t row) {
+  auto bytes = column.bytes(row);
+  return ArrayBuffer::copy(reinterpret_cast<const uint8_t*>(bytes.data()), bytes.size());
+}
+
+// For getColumn(), with one entry per row.
+template <typename TValue>
+std::vector<std::variant<NullType, TValue>> listOf(
+    const capi::Rows& rows, const capi::Column& column, TValue (*valueAt)(const capi::Column&, size_t)) {
+  std::vector<std::variant<NullType, TValue>> values;
+  values.reserve(rows.count);
+  for (size_t row = 0; row < rows.count; row++) {
+    if (column.isNull(row)) {
+      values.emplace_back(nitro::null);
+    } else {
+      values.emplace_back(valueAt(column, row));
+    }
+  }
+  return values;
+}
+
 DuckDBValue valueAt(const capi::Column& column, size_t row) {
   if (column.isNull(row)) return nitro::null;
   switch (column.kind) {
@@ -46,11 +71,8 @@ DuckDBValue valueAt(const capi::Column& column, size_t row) {
     case Kind::Uint64: return column.number<uint64_t>(row);
     case Kind::Float: return static_cast<double>(column.number<float>(row));
     case Kind::Double: return column.number<double>(row);
-    case Kind::Text: return std::string(column.bytes(row));
-    case Kind::Blob: {
-      auto bytes = column.bytes(row);
-      return ArrayBuffer::copy(reinterpret_cast<const uint8_t*>(bytes.data()), bytes.size());
-    }
+    case Kind::Text: return textAt(column, row);
+    case Kind::Blob: return blobAt(column, row);
   }
   return nitro::null;
 }
@@ -104,17 +126,8 @@ ColumnData HybridQueryResult::getColumn(double index) {
     return NumericColumn(share(column.values), share(column.validity), dtype);
   }
 
-  std::vector<std::variant<NullType, std::string>> texts;
-  texts.reserve(_rows.count);
-  for (size_t row = 0; row < _rows.count; row++) {
-    if (column.isNull(row)) {
-      texts.emplace_back(nitro::null);
-    } else {
-      // A BLOB becomes empty text, which is a bug: #82.
-      texts.emplace_back(std::string(column.kind == Kind::Blob ? "" : column.bytes(row)));
-    }
-  }
-  return texts;
+  if (column.kind == Kind::Blob) return listOf(_rows, column, blobAt);
+  return listOf(_rows, column, textAt);
 }
 
 std::vector<std::unordered_map<std::string, DuckDBValue>> HybridQueryResult::toRows() {
