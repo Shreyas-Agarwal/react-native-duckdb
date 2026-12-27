@@ -124,6 +124,11 @@ const nested = JSON.parse(result.toRows()[0].nested)
 // { items: [1, 2], meta: { k: 'v' } }
 ```
 
+### Values that JSON does not have
+
+- `NaN` and infinity become `null`. Outside a nested value, they stay the numbers `NaN` and `Infinity`.
+- A `BLOB` becomes text with its bytes in hexadecimal, such as `\x00ff`.
+
 ## Special Types
 
 | DuckDB Type | JS Type | Example Value |

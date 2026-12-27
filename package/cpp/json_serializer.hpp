@@ -1,6 +1,7 @@
 #pragma once
 
 #include "duckdb_includes.hpp"
+#include <cctype>
 #include <string>
 #include <sstream>
 
@@ -27,6 +28,16 @@ inline std::string escapeJsonString(const std::string& s) {
     }
   }
   return out;
+}
+
+// DuckDB writes some numbers in a way that JSON does not have.
+inline std::string numberToJson(std::string number) {
+  size_t start = number[0] == '-' ? 1 : 0;
+  // nan, inf and -inf. JSON.stringify() also makes these null.
+  if (std::isalpha(static_cast<unsigned char>(number[start]))) return "null";
+  // .50, if the type has no room for digits before the point.
+  if (number[start] == '.') number.insert(start, "0");
+  return number;
 }
 
 inline std::string valueToJson(const duckdb::Value& val) {
@@ -97,7 +108,7 @@ inline std::string valueToJson(const duckdb::Value& val) {
         snprintf(buf, sizeof(buf), "%02x", c);
         hex += buf;
       }
-      return "\"" + hex + "\"";
+      return "\"" + escapeJsonString(hex) + "\"";
     }
     case duckdb::LogicalTypeId::TINYINT:
     case duckdb::LogicalTypeId::SMALLINT:
@@ -112,7 +123,7 @@ inline std::string valueToJson(const duckdb::Value& val) {
     case duckdb::LogicalTypeId::FLOAT:
     case duckdb::LogicalTypeId::DOUBLE:
     case duckdb::LogicalTypeId::DECIMAL: {
-      return val.ToString();
+      return numberToJson(val.ToString());
     }
     default: {
       return "\"" + escapeJsonString(val.ToString()) + "\"";
