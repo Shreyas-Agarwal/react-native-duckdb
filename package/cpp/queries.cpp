@@ -149,6 +149,17 @@ std::unique_ptr<duckdb::QueryResult> runNamedStatement(
   return runPendingInTurn(turn, statement.PendingQuery(values, false), std::nullopt);
 }
 
+int64_t countChangedRows(duckdb::MaterializedQueryResult& result) {
+  auto returns = result.properties.return_type;
+  // DuckDB 1.4.4 marks CREATE TABLE ... AS as returning nothing, although it returns this number.
+  bool isCreate = result.statement_type == duckdb::StatementType::CREATE_STATEMENT &&
+    returns == duckdb::StatementReturnType::NOTHING;
+  if (returns != duckdb::StatementReturnType::CHANGED_ROWS && !isCreate) return 0;
+  // A plain CREATE TABLE has the column for it, but no row.
+  if (result.RowCount() != 1 || result.ColumnCount() != 1) return 0;
+  return result.GetValue(0, 0).GetValue<int64_t>();
+}
+
 BatchResult runBatch(const QueuedConnection::Turn& turn, const std::vector<BatchCommand>& commands) {
   // If one of these is interrupted halfway, the transaction stays open for the next call.
   auto runTransactionStep = [&](const char* sql) {
@@ -161,10 +172,7 @@ BatchResult runBatch(const QueuedConnection::Turn& turn, const std::vector<Batch
     for (const auto& command : commands) {
       turn.throwIfCancelled();
       auto queryResult = runQuery(turn, command.query, command.params);
-      auto& result = queryResult->Cast<duckdb::MaterializedQueryResult>();
-      if (result.ColumnCount() == 1 && result.names[0] == "Count") {
-        rowsAffected += result.GetValue(0, 0).GetValue<int64_t>();
-      }
+      rowsAffected += countChangedRows(queryResult->Cast<duckdb::MaterializedQueryResult>());
     }
     turn.throwIfCancelled();
     checked(runTransactionStep("COMMIT"));
