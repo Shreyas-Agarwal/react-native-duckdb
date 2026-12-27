@@ -2,48 +2,14 @@
 
 #include "HybridAppenderSpec.hpp"
 #include "types.hpp"
-#include "duckdb_includes.hpp"
 #include "QueuedConnection.hpp"
+#include "capi/Appender.hpp"
 #include <jsi/jsi.h>
 #include <memory>
 #include <string>
 #include <optional>
 
 namespace margelo::nitro::rnduckdb {
-
-// DuckDB's appender collects rows, and writes them when it is told to, when it has many, and when
-// it is closed. This one waits for its turn on the connection each time it writes.
-class QueuedAppender : public duckdb::Appender {
-public:
-  QueuedAppender(const std::shared_ptr<QueuedConnection>& queue, duckdb::Connection& con,
-                 const std::string& table)
-      : duckdb::Appender(con, table), _queue(queue) {}
-
-  ~QueuedAppender() override {
-    // Rows that are left here could not be written. DuckDB's destructor would try once more, and
-    // it no longer calls FlushInternal() below.
-    column = 0;
-    chunk.Reset();
-    collection->Reset();
-  }
-
-  bool hasUnwrittenRows() const { return chunk.size() > 0 || collection->Count() > 0; }
-
-protected:
-  void FlushInternal(duckdb::ColumnDataCollection& rows) override {
-    auto queue = _queue.lock();
-    if (!queue) {
-      // The connection is closed. DuckDB has an error for that.
-      duckdb::Appender::FlushInternal(rows);
-      return;
-    }
-    queue->run([&](const auto&) { duckdb::Appender::FlushInternal(rows); });
-  }
-
-private:
-  // Does not keep the connection open, like DuckDB's own appender.
-  std::weak_ptr<QueuedConnection> _queue;
-};
 
 class HybridAppender : public HybridAppenderSpec {
 public:
@@ -68,18 +34,22 @@ public:
 
 protected:
   // Override to register raw JSI methods that shadow the typed Nitro methods
-  // for appendRow/appendRows — see HybridAppender.cpp for details.
+  // for appendRow, appendRows and appendColumns — see HybridAppender.cpp for details.
   void loadHybridMethods() override;
 
 private:
   void ensureOpen();
+
+  // Ends a row, and writes the collected rows if there are enough of them.
+  void endRow();
+  // Writes the collected rows, in this appender's turn on the connection.
+  void write();
 
   // Typed path: receives values already converted by Nitro's JSIConverter<variant>
   void appendSingleValue(const DuckDBValue& val);
 
   // Raw JSI path: reads jsi::Value directly, skipping variant allocation.
   // appendJSIValue handles the type dispatch (null/bool/number/string/bigint/blob).
-  // appendJSIRow wraps a single row with BeginRow/EndRow + flush bookkeeping.
   void appendJSIValue(jsi::Runtime& rt, const jsi::Value& val);
   void appendJSIRow(jsi::Runtime& rt, const jsi::Array& row, size_t colCount);
 
@@ -90,7 +60,12 @@ private:
   jsi::Value appendRowsRaw(jsi::Runtime& rt, const jsi::Value& thisVal,
                            const jsi::Value* args, size_t count);
 
-  std::unique_ptr<QueuedAppender> _appender;
+  jsi::Value appendColumnsRaw(jsi::Runtime& rt, const jsi::Value& thisVal,
+                              const jsi::Value* args, size_t count);
+
+  // Does not keep the connection open, like DuckDB's own appender.
+  std::weak_ptr<QueuedConnection> _con;
+  std::unique_ptr<capi::Appender> _appender;
   bool _closed = false;
   bool _invalidated = false;
   uint64_t _rowCount = 0;

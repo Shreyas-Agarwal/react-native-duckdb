@@ -223,6 +223,37 @@ TestRegistry.registerTest(CATEGORY, 'An appender takes turns with queries', asyn
   }
 })
 
+TestRegistry.registerTest(CATEGORY, 'A large appender does not write into a batch', async () => {
+  const db = HybridDuckDB.open(':memory:', {})
+  try {
+    db.executeSync('CREATE TABLE t (n INTEGER)')
+    db.executeSync('CREATE TABLE other (n INTEGER)')
+    // DuckDB writes by itself at 204,800 rows. In a batch that fails, those would be lost.
+    const appender = db.createAppender('t')
+    const rows = Array.from({ length: 50000 }, (_, n) => [n])
+    const calls = []
+    for (let i = 0; i < 9; i++) {
+      calls.push(
+        db
+          .executeBatch([
+            { query: 'INSERT INTO other SELECT * FROM range(1000000)' },
+            { query: "SELECT error('undo')" },
+          ])
+          .catch((error) => error.message)
+      )
+      appender.appendRows(rows)
+    }
+    appender.close()
+    for (const error of await Promise.all(calls)) {
+      if (!String(error).includes('undo')) throw new Error(`Expected the batch to fail: ${error}`)
+    }
+    expectEqual(count(db), 450000, 'appended rows')
+    expectEqual(count(db, 'other'), 0, 'rows of failed batches')
+  } finally {
+    db.close()
+  }
+})
+
 TestRegistry.registerTest(CATEGORY, 'Waiting calls still run after close()', async () => {
   const name = 'test_concurrent_close.db'
   try {

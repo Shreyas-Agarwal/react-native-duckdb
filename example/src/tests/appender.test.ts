@@ -270,12 +270,6 @@ TestRegistry.registerTest('Appender', 'Large bigint values — exact, or an erro
       for (const value of [tooLarge, tooSmall]) {
         const refused = await store('HUGEINT', () => append(value))
         checks.equal(`${way}, ${value}`, refused.stored, [])
-        if (way === 'appendColumns') {
-          // Nitro refuses it before our code runs, with its own text.
-          if (refused.error === 'no error')
-            throw new Error(`${way}: expected an error for ${value}`)
-          continue
-        }
         checks.equal(
           `${way}, error for ${value}`,
           refused.error.replace(/^.*?(?=\[DuckDB\])/, ''),
