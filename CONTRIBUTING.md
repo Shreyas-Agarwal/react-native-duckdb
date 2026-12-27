@@ -86,6 +86,7 @@ CI runs these on every pull request:
 
 - **Type check:** `bun run typecheck` across both workspaces.
 - **Lint:** `bun run lint`, or `bun run lint:fix` to apply fixes.
+- **DuckDB headers:** `bun run lint:cpp`. Our C++ code only uses DuckDB's C API, see [record 0007](docs/decisions/0007-c-api-port.md).
 - **Format:** `bun run format:check`, or `bun run format` to apply it.
 - **Unit tests:** `bun run test` covers the library's TypeScript helpers and the Expo plugin, in Node.
 - **Expo plugin build:** if you change `package/plugin/src/`, run `bun run --cwd package build:plugin` and commit the result.

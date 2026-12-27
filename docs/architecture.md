@@ -29,7 +29,7 @@ A call goes from the app's code down through the four layers of this library. Al
 - `executeSync()` blocks the app's JavaScript until the query is done. `execute()` and `stream()` run on a background thread.
 - Calls on the same connection take turns, in the order they were made. A waiting call does not hold a thread.
 - Extensions are built into the app and cannot be added later, because iOS does not let an app load new native code.
-- The C++ layer uses DuckDB's internal C++ classes, which change between DuckDB versions. That is why [section 9](#9-where-duckdb-is-going) starts with replacing them.
+- The C++ layer talks to DuckDB through its stable C API, in the classes in `package/cpp/capi`. DuckDB's own C++ classes can change in any version, so only `profiling.cpp` uses them, for `getProfilingInfo()`. CI fails if another file does, see [record 0007](decisions/0007-c-api-port.md).
 
 ## 3. How it gets built
 
@@ -116,8 +116,8 @@ The on-device tests run inside the example app. They are in `example/src/tests`.
 
 ## 9. Where DuckDB is going
 
-DuckDB 1.4 is no longer supported by its makers. We get to 2.0 in two steps, so that a failure points at one change, see [0002](decisions/0002-duckdb-upgrade-path.md).
+DuckDB 1.4 is no longer supported by its makers. We get to 2.0 in two steps, so that a failure points at one change, see [0002](decisions/0002-duckdb-upgrade-path.md). The first one, moving to the C API, is done.
 
-![Now DuckDB 1.4.4 with internal C++ classes, next 1.4.4 with the stable C API, then DuckDB 2.0, then the first release, then each long-term support version.](assets/diagrams/duckdb-path.png)
+![Before, DuckDB 1.4.4 with internal C++ classes. Now, 1.4.4 with the stable C API. Next, DuckDB 2.0, then the first release, then each long-term support version.](assets/diagrams/duckdb-path.png)
 
 DuckDB 1.5 is skipped, and nothing is released on 1.4.
