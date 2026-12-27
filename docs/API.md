@@ -944,7 +944,9 @@ appender.flush()
 
 ### `close()`
 
-Flushes remaining buffered rows and releases the appender's resources.
+Writes the remaining rows and releases the appender's resources. Throws if these rows cannot be written, for example because a key already exists, or because `appendRow()` failed partway through a later row. They are then lost, and the appender is closed all the same.
+
+It does not throw for rows that a failed `flush()` has already reported.
 
 **Returns:** `void`
 
@@ -1044,7 +1046,7 @@ for await (const chunk of streamChunks(stream)) {
 
 ### `withAppender(db, table, callback, options?)`
 
-Creates an appender, runs a callback, and auto-closes. If the callback throws, the appender is still closed and the error is wrapped in `DuckDBError`.
+Creates an appender, runs a callback, and auto-closes. If the callback throws, or the last rows cannot be written, the appender is still closed and the error is wrapped in `DuckDBError`.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|

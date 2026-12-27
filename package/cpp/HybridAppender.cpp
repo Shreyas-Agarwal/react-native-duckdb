@@ -227,17 +227,22 @@ void HybridAppender::flush() {
 
 void HybridAppender::close() {
   if (_closed) return;
-
-  if (!_invalidated && _appender) {
-    try {
-      _appender->Close();
-    } catch (...) {
-      // close auto-flushes, but if that fails we still release
-    }
-  }
-
-  _appender.reset();
   _closed = true;
+  auto appender = std::move(_appender);
+
+  // If flush() failed, it has already reported these rows.
+  if (_invalidated || !appender->hasUnwrittenRows()) return;
+
+  const std::string message = "[DuckDB] Appender is closed, but its last rows were not written: ";
+  if (appender->CurrentColumn() != 0) {
+    // DuckDB cannot continue after half a row, and its Close() would skip the rows without a word.
+    throw std::runtime_error(message + "a row after them could not be appended");
+  }
+  try {
+    appender->Close();
+  } catch (const std::exception& e) {
+    throw std::runtime_error(message + duckdb::ErrorData(e).Message());
+  }
 }
 
 size_t HybridAppender::getExternalMemorySize() noexcept {
