@@ -1140,8 +1140,10 @@ Common configuration keys:
 | Key | Default | Description |
 |-----|---------|-------------|
 | `threads` | platform default | Number of threads |
-| `memory_limit` | platform default | Maximum memory usage (e.g., `"256MB"`) |
+| `memory_limit` | `"256MB"` | Maximum memory usage |
 | `default_order` | `"asc"` | Default sort order |
+
+`open()` throws if a key or value is not valid. Settings of a single connection, such as `enable_progress_bar`, cannot be used here. Change those with `SET` after opening.
 
 ---
 

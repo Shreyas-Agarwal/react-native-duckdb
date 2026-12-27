@@ -119,6 +119,12 @@ if(RNDUCKDB_WARNINGS_AS_ERRORS)
 endif()
 set_source_files_properties(${cpp_files} PROPERTIES COMPILE_OPTIONS "${_our_warnings}")
 
+# Hides the functions that DuckDB may remove from its C API. Only for the files that call the C
+# API, because DuckDB's C++ headers, which the others still use, need those functions.
+set(_capi_files ${cpp_files})
+list(FILTER _capi_files INCLUDE REGEX "/cpp/capi/")
+set_source_files_properties(${_capi_files} PROPERTIES COMPILE_DEFINITIONS DUCKDB_API_NO_DEPRECATED)
+
 add_library(${CMAKE_PROJECT_NAME} SHARED ${cpp_files})
 
 include(${CMAKE_SOURCE_DIR}/../nitrogen/generated/android/RNDuckDB+autolinking.cmake)

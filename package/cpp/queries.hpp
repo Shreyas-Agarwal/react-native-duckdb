@@ -20,7 +20,7 @@ using OnProgress = std::optional<std::function<void(double)>>;
 
 // Runs a query that DuckDB has prepared, and reports its progress.
 std::unique_ptr<duckdb::QueryResult> runPending(
-    duckdb::Connection& con,
+    capi::Connection& con,
     std::unique_ptr<duckdb::PendingQueryResult> pending,
     const OnProgress& onProgress);
 

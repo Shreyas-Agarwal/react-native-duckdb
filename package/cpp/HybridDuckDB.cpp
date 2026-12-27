@@ -2,14 +2,13 @@
 #include "HybridDatabase.hpp"
 #include "StoragePaths.hpp"
 #include "utils.hpp"
-#include "duckdb.hpp"
 #include <cstdio>
 #include <stdexcept>
 
 namespace margelo::nitro::rnduckdb {
 
 std::string HybridDuckDB::getVersion() {
-  return std::string(duckdb::DuckDB::LibraryVersion());
+  return duckdb_library_version();
 }
 
 std::string HybridDuckDB::getDocumentsPath() { return storagePaths().documents; }
@@ -23,34 +22,17 @@ std::shared_ptr<HybridDatabaseSpec> HybridDuckDB::open(
     const std::unordered_map<std::string, std::string>& config) {
 
   const auto& docPath = storagePaths().documents;
-  duckdb::DBConfig dbConfig;
+  const capi::Database::Settings defaults = {
+    {"memory_limit", "256MB"},
+    {"temp_directory", docPath + "/.duckdb_tmp"},
+  };
 
-  // Mobile-safe defaults via SetOptionByName (validates against compile-time capabilities)
-  dbConfig.SetOptionByName("memory_limit", duckdb::Value("256MB"));
-  dbConfig.options.use_temporary_directory = true;
-  dbConfig.options.temporary_directory = docPath + "/.duckdb_tmp";
-
-  // Apply user config overrides (may include threads, memory_limit, etc.)
-  for (const auto& [key, value] : config) {
-    dbConfig.SetOptionByName(key, duckdb::Value(value));
-  }
-
-  auto resolvedPath = resolvePath(docPath, path);
-
-  std::shared_ptr<duckdb::DuckDB> db;
-  if (resolvedPath == ":memory:") {
-    db = std::make_shared<duckdb::DuckDB>(nullptr, &dbConfig);
-  } else {
-    db = std::make_shared<duckdb::DuckDB>(resolvedPath, &dbConfig);
-  }
-
+  auto db = std::make_shared<capi::Database>(resolvePath(docPath, path), defaults, config);
   auto con = std::make_shared<QueuedConnection>(*db);
 
   // Set home_directory at runtime so duckdb_extensions() and ATTACH relative
   // paths work on mobile (no $HOME env var on Android/iOS).
-  con->run([&](const auto& turn) {
-    return turn.con.Query("SET home_directory='" + docPath + "'");
-  });
+  con->run([&](const auto& turn) { turn.con.set("home_directory", docPath); });
 
   return std::make_shared<HybridDatabase>(std::move(db), std::move(con), docPath);
 }

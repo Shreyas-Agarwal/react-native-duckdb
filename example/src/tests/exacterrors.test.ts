@@ -1,7 +1,7 @@
 // Fixes the text of today's errors, because apps show them and check for them.
 //
-// Errors from opening a database and from the appender contain JSON, because our code passes on
-// DuckDB's internal text. That is a bug, and stays until it is fixed on purpose.
+// Errors from the appender contain JSON, because our code passes on DuckDB's internal text. That is
+// a bug (#98), and goes away when the appender moves to DuckDB's C API (#94).
 import { TestRegistry } from '../testing/TestRegistry'
 import { Checks, errorFrom } from '../testing/expect'
 import { DEFAULT_PATH, HybridDuckDB, streamChunks, withAppender } from 'react-native-duckdb'
@@ -151,26 +151,35 @@ registerErrors('Parameters', (db) => {
   ]
 })
 
+const badSetting = (name: string, value: string) =>
+  `DuckDB.open(...): [DuckDB] Cannot open a database with the setting ${name} = '${value}'. ` +
+  'Either the value is not valid, or this setting can only be changed with SET after opening.'
+
 registerErrors('Opening a database', () => [
   [
     'unknown setting',
     () => HybridDuckDB.open(':memory:', { no_such_setting: '1' }),
-    'DuckDB.open(...): {"exception_type":"Invalid Input","exception_message":"The following options were not recognized: no_such_setting"}',
+    'DuckDB.open(...): [DuckDB] Invalid Input Error: The following options were not recognized: no_such_setting',
   ],
   [
     'wrong value',
     () => HybridDuckDB.open(':memory:', { threads: 'many' }),
-    `DuckDB.open(...): {"exception_type":"Invalid Input","exception_message":"Failed to cast value: Could not convert string 'many' to INT64"}`,
+    badSetting('threads', 'many'),
   ],
   [
     'wrong memory limit',
     () => HybridDuckDB.open(':memory:', { memory_limit: '1 boat' }),
-    `DuckDB.open(...): {"exception_type":"Parser","exception_message":"Unknown unit for memory: 'boat' (expected: KB, MB, GB, TB for 1000^i units or KiB, MiB, GiB, TiB for 1024^i units)"}`,
+    badSetting('memory_limit', '1 boat'),
   ],
   [
     'wrong choice',
     () => HybridDuckDB.open(':memory:', { access_mode: 'sometimes' }),
-    'DuckDB.open(...): {"exception_type":"Not implemented","exception_message":"Enum value: unrecognized value \\"SOMETIMES\\" for enum \\"AccessMode\\"\\n\\nCandidates: \\"UNDEFINED\\", \\"AUTOMATIC\\", \\"READ_WRITE\\""}',
+    badSetting('access_mode', 'sometimes'),
+  ],
+  [
+    'setting of a connection',
+    () => HybridDuckDB.open(':memory:', { enable_progress_bar: 'false' }),
+    badSetting('enable_progress_bar', 'false'),
   ],
 ])
 

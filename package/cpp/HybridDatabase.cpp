@@ -3,6 +3,7 @@
 #include "HybridStreamingResult.hpp"
 #include "HybridAppender.hpp"
 #include "background.hpp"
+#include "capi/cppConnection.hpp"
 #include "queries.hpp"
 #include "utils.hpp"
 
@@ -94,7 +95,7 @@ std::shared_ptr<HybridPreparedStatementSpec> HybridDatabase::prepare(
     const std::string& sql) {
   ensureOpen();
   std::shared_ptr<duckdb::PreparedStatement> stmt =
-    _con->run([&](const auto& turn) { return turn.con.Prepare(sql); });
+    _con->run([&](const auto& turn) { return cppConnection(turn.con).Prepare(sql); });
   if (stmt->HasError()) {
     throw std::runtime_error("[DuckDB] " + stmt->GetError());
   }
@@ -113,12 +114,13 @@ void HybridDatabase::cancel() {
 std::string HybridDatabase::getProfilingInfo() {
   ensureOpen();
   return _con->run([](const auto& turn) -> std::string {
-    auto& config = duckdb::ClientConfig::GetConfig(*turn.con.context);
+    auto& con = cppConnection(turn.con);
+    auto& config = duckdb::ClientConfig::GetConfig(*con.context);
     if (!config.enable_profiler) {
       throw std::runtime_error(
         "[DuckDB] Profiling is not enabled. Run: PRAGMA enable_profiling = 'json'");
     }
-    return turn.con.GetProfilingInformation(duckdb::ProfilerPrintFormat::JSON);
+    return con.GetProfilingInformation(duckdb::ProfilerPrintFormat::JSON);
   });
 }
 
@@ -230,23 +232,21 @@ std::shared_ptr<Promise<std::shared_ptr<HybridStreamingResultSpec>>> HybridDatab
   }
 
   return runInBackground<std::shared_ptr<HybridStreamingResultSpec>>(
-    _db, [sql, copiedParams, onProgress](duckdb::DuckDB& db) -> std::shared_ptr<HybridStreamingResultSpec> {
-      auto streamCon = std::make_unique<duckdb::Connection>(db);
+    _db, [sql, copiedParams, onProgress](const capi::Database& db) -> std::shared_ptr<HybridStreamingResultSpec> {
+      auto streamCon = std::make_unique<capi::Connection>(db);
+      auto& con = cppConnection(*streamCon);
 
       if (onProgress) {
-        streamCon->context->config.enable_progress_bar = true;
-        streamCon->context->config.print_progress_bar = false;
-
         std::unique_ptr<duckdb::PendingQueryResult> pending;
         if (copiedParams && !copiedParams->empty()) {
-          auto prepared = streamCon->Prepare(sql);
+          auto prepared = con.Prepare(sql);
           if (prepared->HasError()) {
             throw std::runtime_error("[DuckDB] " + prepared->GetError());
           }
           auto values = toValues(*copiedParams);
           pending = prepared->PendingQuery(values, true);
         } else {
-          pending = streamCon->PendingQuery(sql, true);
+          pending = con.PendingQuery(sql, true);
         }
 
         auto result = runPending(*streamCon, std::move(pending), onProgress);
@@ -256,14 +256,14 @@ std::shared_ptr<Promise<std::shared_ptr<HybridStreamingResultSpec>>> HybridDatab
 
       std::unique_ptr<duckdb::QueryResult> result;
       if (copiedParams && !copiedParams->empty()) {
-        auto prepared = streamCon->Prepare(sql);
+        auto prepared = con.Prepare(sql);
         if (prepared->HasError()) {
           throw std::runtime_error("[DuckDB] " + prepared->GetError());
         }
         auto values = toValues(*copiedParams);
         result = prepared->Execute(values, true);
       } else {
-        result = streamCon->SendQuery(sql);
+        result = con.SendQuery(sql);
       }
 
       if (result->HasError()) {
@@ -292,14 +292,12 @@ std::shared_ptr<Promise<std::shared_ptr<HybridStreamingResultSpec>>> HybridDatab
   }
 
   return runInBackground<std::shared_ptr<HybridStreamingResultSpec>>(
-    _db, [sql, copiedParams = std::move(copiedParams), onProgress](duckdb::DuckDB& db) -> std::shared_ptr<HybridStreamingResultSpec> {
-      auto streamCon = std::make_unique<duckdb::Connection>(db);
+    _db, [sql, copiedParams = std::move(copiedParams), onProgress](const capi::Database& db) -> std::shared_ptr<HybridStreamingResultSpec> {
+      auto streamCon = std::make_unique<capi::Connection>(db);
+      auto& con = cppConnection(*streamCon);
 
       if (onProgress) {
-        streamCon->context->config.enable_progress_bar = true;
-        streamCon->context->config.print_progress_bar = false;
-
-        auto prepared = streamCon->Prepare(sql);
+        auto prepared = con.Prepare(sql);
         if (prepared->HasError()) {
           throw std::runtime_error("[DuckDB] " + prepared->GetError());
         }
@@ -311,7 +309,7 @@ std::shared_ptr<Promise<std::shared_ptr<HybridStreamingResultSpec>>> HybridDatab
           std::move(result), std::move(streamCon));
       }
 
-      auto prepared = streamCon->Prepare(sql);
+      auto prepared = con.Prepare(sql);
       if (prepared->HasError()) {
         throw std::runtime_error("[DuckDB] " + prepared->GetError());
       }
@@ -370,7 +368,7 @@ void HybridDatabase::attach(const std::string& path, const std::string& alias,
     sql += ")";
   }
 
-  auto result = _con->run([&](const auto& turn) { return turn.con.Query(sql); });
+  auto result = _con->run([&](const auto& turn) { return cppConnection(turn.con).Query(sql); });
   if (result->HasError()) {
     throw std::runtime_error("[DuckDB] " + result->GetError());
   }
@@ -379,7 +377,7 @@ void HybridDatabase::attach(const std::string& path, const std::string& alias,
 void HybridDatabase::detach(const std::string& alias) {
   ensureOpen();
 
-  auto result = _con->run([&](const auto& turn) { return turn.con.Query("DETACH " + alias); });
+  auto result = _con->run([&](const auto& turn) { return cppConnection(turn.con).Query("DETACH " + alias); });
   if (result->HasError()) {
     throw std::runtime_error("[DuckDB] " + result->GetError());
   }
