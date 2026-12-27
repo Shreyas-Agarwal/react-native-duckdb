@@ -266,4 +266,17 @@ registerResults('Values from an appender', async (db, checks) => {
   const rows = db.executeSync('SELECT * FROM a').toRows()
   checks.equal('number of rows', rows.length, 6)
   rows.forEach((actual, i) => checks.equal(`row ${i}`, show(actual), expected[i % 3]))
+
+  // Text for other types of columns.
+  db.executeSync('CREATE TABLE c (moment TIMESTAMPTZ, wait INTERVAL, list INTEGER[], t VARCHAR)')
+  const converted = db.createAppender('c')
+  converted.appendRow(['2024-01-02 03:04:05+02', '3 days', '[1, 2]', 'a\0b'])
+  converted.close()
+  checks.equal(
+    'converted text',
+    db
+      .executeSync('SELECT epoch(moment) AS moment, wait::VARCHAR AS wait, list[2] AS n, t FROM c')
+      .toRows(),
+    [{ moment: 1704157445, wait: '3 days', n: 2, t: 'a\0b' }]
+  )
 })

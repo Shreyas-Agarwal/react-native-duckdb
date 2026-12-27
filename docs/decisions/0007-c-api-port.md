@@ -103,3 +103,10 @@ On both versions, a C connection is DuckDB's C++ connection object underneath, s
 - **A query that streams is always prepared first**, because the C API cannot stream in one step. A CSV file on a server is then downloaded twice, as with parameters or `onProgress`. Streaming itself was as fast as before in a test on Linux with 5 million rows.
 - **A stream refuses several statements** (#101). DuckDB makes two statements of a `PIVOT` that has to find its own columns, and that still works.
 - **Our code checks every end of the data.** `duckdb_fetch_chunk` returns nothing both at the end and after an error, so we ask DuckDB for the error, and then once more for rows. Only running out of memory on the very last chunk can still go unnoticed.
+
+**Update, 28/12/2026, after step 6:**
+
+- **The appender writes at 200,000 rows in our own turn**, so DuckDB never reaches the 204,800 rows at which it writes by itself.
+- **Closing an appender never writes the rows of a failed write again.** DuckDB does not write in the middle of a row, so we start one before we destroy the appender. This also works without `duckdb_appender_clear`, which 1.4.4 does not have.
+- **`duckdb_append_varchar_length` is only used for text columns**, where it was about four times as fast on Linux. For a `TIMESTAMPTZ` it ignores the time zone without an error, and it cannot convert text to an `INTERVAL`. Other columns use `duckdb_append_value`, which converts like before.
+- **Errors from the appender are readable** (#98). The C API gives the kind of an error as a number, so our code has a list of DuckDB's names for them.

@@ -1,14 +1,36 @@
 #include "HybridAppender.hpp"
-#include "capi/cppConnection.hpp"
+#include <stdexcept>
+#include <string_view>
+#include <type_traits>
 
 namespace margelo::nitro::rnduckdb {
 
+namespace {
+
+// For an error that becomes part of a longer one.
+std::string withoutPrefix(const std::exception& error) {
+  constexpr std::string_view prefix = "[DuckDB] ";
+  std::string_view text = error.what();
+  if (text.starts_with(prefix)) text.remove_prefix(prefix.size());
+  return std::string(text);
+}
+
+// getInt64() and getUint64() cut off what does not fit, so this checks first.
+std::variant<int64_t, uint64_t> toInteger(jsi::Runtime& rt, const jsi::BigInt& bigint) {
+  if (bigint.isInt64(rt)) return bigint.getInt64(rt);
+  if (bigint.isUint64(rt)) return bigint.getUint64(rt);
+  throw std::runtime_error(
+    "[DuckDB] Cannot append the bigint " + bigint.toString(rt).utf8(rt) +
+    ", because it does not fit in 64 bits. Append it as a string instead.");
+}
+
+} // namespace
+
 HybridAppender::HybridAppender(const std::shared_ptr<QueuedConnection>& con, const std::string& table,
                                std::optional<double> flushEvery)
-    : HybridObject(TAG) {
-  _appender = con->run([&](const auto& turn) {
-    return std::make_unique<QueuedAppender>(con, cppConnection(turn.con), table);
-  });
+    : HybridObject(TAG), _con(con) {
+  _appender = con->run(
+    [&](const auto& turn) { return std::make_unique<capi::Appender>(turn.con, table); });
   if (flushEvery && *flushEvery > 0) {
     _flushEvery = static_cast<uint64_t>(*flushEvery);
   }
@@ -28,8 +50,11 @@ void HybridAppender::loadHybridMethods() {
   //   3. Copy strings into std::string variants
   //   4. Pass the vector to appendRow(), which then unpacks each variant
   //
-  // The raw path reads jsi::Value directly and calls DuckDB Append<T> inline,
+  // The raw path reads jsi::Value directly and hands it to DuckDB,
   // cutting heap allocations to zero and JSI calls to ~5/row.
+  //
+  // appendColumns is raw for another reason: a clear error for a bigint that is too large, which
+  // Nitro otherwise refuses with a list of C++ types.
   //
   // registerHybrids with HybridAppender's own type key creates a separate
   // Prototype from HybridAppenderSpec's, so these raw methods shadow (not
@@ -37,6 +62,7 @@ void HybridAppender::loadHybridMethods() {
   registerHybrids(this, [](Prototype& prototype) {
     prototype.registerRawHybridMethod("appendRow", 1, &HybridAppender::appendRowRaw);
     prototype.registerRawHybridMethod("appendRows", 1, &HybridAppender::appendRowsRaw);
+    prototype.registerRawHybridMethod("appendColumns", 1, &HybridAppender::appendColumnsRaw);
   });
 }
 
@@ -50,24 +76,36 @@ void HybridAppender::ensureOpen() {
   }
 }
 
-void HybridAppender::appendSingleValue(const DuckDBValue& val) {
-  if (std::holds_alternative<NullType>(val)) {
-    _appender->Append<std::nullptr_t>(nullptr);
-  } else if (std::holds_alternative<bool>(val)) {
-    _appender->Append<bool>(std::get<bool>(val));
-  } else if (std::holds_alternative<double>(val)) {
-    _appender->Append<double>(std::get<double>(val));
-  } else if (std::holds_alternative<int64_t>(val)) {
-    _appender->Append<int64_t>(std::get<int64_t>(val));
-  } else if (std::holds_alternative<uint64_t>(val)) {
-    _appender->Append<uint64_t>(std::get<uint64_t>(val));
-  } else if (std::holds_alternative<std::string>(val)) {
-    _appender->Append<duckdb::Value>(duckdb::Value(std::get<std::string>(val)));
-  } else if (std::holds_alternative<std::shared_ptr<ArrayBuffer>>(val)) {
-    const auto& buf = std::get<std::shared_ptr<ArrayBuffer>>(val);
-    _appender->Append<duckdb::Value>(
-      duckdb::Value::BLOB(reinterpret_cast<const uint8_t*>(buf->data()), buf->size()));
+void HybridAppender::endRow() {
+  _appender->endRow();
+  _rowCount++;
+  bool isDue = _flushEvery && _rowCount % *_flushEvery == 0;
+  if (isDue || _appender->rowCount() >= capi::Appender::maxRows) flush();
+}
+
+void HybridAppender::write() {
+  auto con = _con.lock();
+  // Without rows there is nothing to wait for. Without a connection, DuckDB has an error for that.
+  if (!con || _appender->rowCount() == 0) {
+    _appender->flush();
+    return;
   }
+  con->run([&](const auto&) { _appender->flush(); });
+}
+
+void HybridAppender::appendSingleValue(const DuckDBValue& val) {
+  std::visit([&](const auto& v) {
+    using T = std::decay_t<decltype(v)>;
+    if constexpr (std::is_same_v<T, NullType>) {
+      _appender->addNull();
+    } else if constexpr (std::is_same_v<T, std::shared_ptr<ArrayBuffer>>) {
+      _appender->addBlob(v->data(), v->size());
+    } else if constexpr (std::is_same_v<T, std::string>) {
+      _appender->add(std::string_view(v));
+    } else {
+      _appender->add(v);
+    }
+  }, val);
 }
 
 // Type-dispatch a single jsi::Value and append it directly to DuckDB.
@@ -75,31 +113,20 @@ void HybridAppender::appendSingleValue(const DuckDBValue& val) {
 // std::variant, avoiding the variant construction + holds_alternative chain.
 void HybridAppender::appendJSIValue(jsi::Runtime& rt, const jsi::Value& val) {
   if (val.isNull() || val.isUndefined()) {
-    _appender->Append<std::nullptr_t>(nullptr);
+    _appender->addNull();
   } else if (val.isBool()) {
-    _appender->Append<bool>(val.getBool());
+    _appender->add(val.getBool());
   } else if (val.isNumber()) {
-    _appender->Append<double>(val.getNumber());
+    _appender->add(val.getNumber());
   } else if (val.isString()) {
-    _appender->Append<duckdb::Value>(duckdb::Value(val.getString(rt).utf8(rt)));
+    _appender->add(std::string_view(val.getString(rt).utf8(rt)));
   } else if (val.isBigInt()) {
-    // getInt64() and getUint64() cut off what does not fit, so check first.
-    auto bigint = val.getBigInt(rt);
-    if (bigint.isInt64(rt)) {
-      _appender->Append<int64_t>(bigint.getInt64(rt));
-    } else if (bigint.isUint64(rt)) {
-      _appender->Append<uint64_t>(bigint.getUint64(rt));
-    } else {
-      throw std::runtime_error(
-        "[DuckDB] Cannot append the bigint " + bigint.toString(rt).utf8(rt) +
-        ", because it does not fit in 64 bits. Append it as a string instead.");
-    }
+    std::visit([&](auto integer) { _appender->add(integer); }, toInteger(rt, val.getBigInt(rt)));
   } else if (val.isObject()) {
     auto obj = val.getObject(rt);
     if (obj.isArrayBuffer(rt)) {
       auto buf = obj.getArrayBuffer(rt);
-      _appender->Append<duckdb::Value>(
-        duckdb::Value::BLOB(buf.data(rt), buf.size(rt)));
+      _appender->addBlob(buf.data(rt), buf.size(rt));
     } else {
       throw std::runtime_error("[DuckDB] Unsupported value type in appendRow");
     }
@@ -108,19 +135,12 @@ void HybridAppender::appendJSIValue(jsi::Runtime& rt, const jsi::Value& val) {
   }
 }
 
-// Append one row from a JS array directly — wraps BeginRow/EndRow with
-// per-element appendJSIValue and handles the flush-every-N bookkeeping.
+// Append one row from a JS array directly.
 void HybridAppender::appendJSIRow(jsi::Runtime& rt, const jsi::Array& row, size_t colCount) {
-  _appender->BeginRow();
   for (size_t i = 0; i < colCount; i++) {
     appendJSIValue(rt, row.getValueAtIndex(rt, i));
   }
-  _appender->EndRow();
-  _rowCount++;
-
-  if (_flushEvery && (_rowCount % *_flushEvery == 0)) {
-    flush();
-  }
+  endRow();
 }
 
 // Raw JSI entry point for appendRow([val1, val2, ...]).
@@ -133,18 +153,7 @@ jsi::Value HybridAppender::appendRowRaw(jsi::Runtime& rt, const jsi::Value& /*th
   ensureOpen();
 
   auto arr = args[0].getObject(rt).getArray(rt);
-  size_t len = arr.size(rt);
-
-  _appender->BeginRow();
-  for (size_t i = 0; i < len; i++) {
-    appendJSIValue(rt, arr.getValueAtIndex(rt, i));
-  }
-  _appender->EndRow();
-  _rowCount++;
-
-  if (_flushEvery && (_rowCount % *_flushEvery == 0)) {
-    flush();
-  }
+  appendJSIRow(rt, arr, arr.size(rt));
 
   return jsi::Value::undefined();
 }
@@ -178,18 +187,42 @@ jsi::Value HybridAppender::appendRowsRaw(jsi::Runtime& rt, const jsi::Value& /*t
   return jsi::Value::undefined();
 }
 
+// Raw JSI entry point for appendColumns([[column1], [column2], ...]).
+// Converts all values first, so that no row is added if one of them has an unsupported type.
+jsi::Value HybridAppender::appendColumnsRaw(jsi::Runtime& rt, const jsi::Value& /*thisVal*/,
+                                            const jsi::Value* args, size_t count) {
+  try {
+    if (count < 1) throw std::runtime_error("[DuckDB] appendColumns expects an array argument");
+    auto columnArrays = args[0].asObject(rt).asArray(rt);
+    std::vector<std::vector<DuckDBValue>> columns(columnArrays.size(rt));
+    for (size_t c = 0; c < columns.size(); c++) {
+      auto array = columnArrays.getValueAtIndex(rt, c).asObject(rt).asArray(rt);
+      auto size = array.size(rt);
+      columns[c].reserve(size);
+      for (size_t r = 0; r < size; r++) {
+        auto value = array.getValueAtIndex(rt, r);
+        if (value.isBigInt()) {
+          std::visit([&](auto integer) { columns[c].emplace_back(integer); },
+                     toInteger(rt, value.getBigInt(rt)));
+        } else {
+          columns[c].push_back(JSIConverter<DuckDBValue>::fromJSI(rt, value));
+        }
+      }
+    }
+    appendColumns(columns);
+  } catch (const std::exception& e) {
+    // Nitro puts the name of the method in front for the typed methods.
+    throw jsi::JSError(rt, std::string("Appender.appendColumns(...): ") + e.what());
+  }
+  return jsi::Value::undefined();
+}
+
 void HybridAppender::appendRow(const std::vector<DuckDBValue>& values) {
   ensureOpen();
-  _appender->BeginRow();
   for (const auto& val : values) {
     appendSingleValue(val);
   }
-  _appender->EndRow();
-  _rowCount++;
-
-  if (_flushEvery && (_rowCount % *_flushEvery == 0)) {
-    flush();
-  }
+  endRow();
 }
 
 void HybridAppender::appendRows(const std::vector<std::vector<DuckDBValue>>& rows) {
@@ -213,48 +246,45 @@ void HybridAppender::appendColumns(const std::vector<std::vector<DuckDBValue>>& 
 
   ensureOpen();
   for (size_t r = 0; r < rowCount; r++) {
-    _appender->BeginRow();
     for (size_t c = 0; c < columns.size(); c++) {
       appendSingleValue(columns[c][r]);
     }
-    _appender->EndRow();
-    _rowCount++;
-
-    if (_flushEvery && (_rowCount % *_flushEvery == 0)) {
-      flush();
-    }
+    endRow();
   }
 }
 
 void HybridAppender::flush() {
   ensureOpen();
   try {
-    _appender->Flush();
+    write();
   } catch (const std::exception& e) {
     _invalidated = true;
     throw std::runtime_error(
       std::string("[DuckDB] Appender flush failed — appender is now invalid, create a new one: ") +
-      e.what());
+      withoutPrefix(e));
   }
 }
 
 void HybridAppender::close() {
   if (_closed) return;
   _closed = true;
-  auto appender = std::move(_appender);
+  // Released at the end, without writing anything.
+  struct Release {
+    std::unique_ptr<capi::Appender>& appender;
+    ~Release() { appender.reset(); }
+  } releaseAfterwards{_appender};
 
   // If flush() failed, it has already reported these rows.
-  if (_invalidated || !appender->hasUnwrittenRows()) return;
+  if (_invalidated || _appender->rowCount() == 0) return;
 
   const std::string message = "[DuckDB] Appender is closed, but its last rows were not written: ";
-  if (appender->CurrentColumn() != 0) {
-    // DuckDB cannot continue after half a row, and its Close() would skip the rows without a word.
+  if (_appender->isInsideRow()) {
     throw std::runtime_error(message + "a row after them could not be appended");
   }
   try {
-    appender->Close();
+    write();
   } catch (const std::exception& e) {
-    throw std::runtime_error(message + duckdb::ErrorData(e).Message());
+    throw std::runtime_error(message + withoutPrefix(e));
   }
 }
 

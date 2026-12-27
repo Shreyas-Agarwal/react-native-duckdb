@@ -1,7 +1,4 @@
 // Fixes the text of today's errors, because apps show them and check for them.
-//
-// Errors from the appender contain JSON, because our code passes on DuckDB's internal text. That is
-// a bug (#98), and goes away when the appender moves to DuckDB's C API (#94).
 import { TestRegistry } from '../testing/TestRegistry'
 import { Checks, errorFrom } from '../testing/expect'
 import { DEFAULT_PATH, HybridDuckDB, streamChunks, withAppender } from 'react-native-duckdb'
@@ -275,37 +272,37 @@ registerErrors('Appender', (db) => {
     [
       'unknown table',
       () => db.createAppender('missing'),
-      'Database.createAppender(...): {"exception_type":"Catalog","exception_message":"Table \\".main.missing\\" could not be found"}',
+      'Database.createAppender(...): [DuckDB] Catalog Error: Table ".main.missing" could not be found',
     ],
     [
       'too few columns',
       () => append([2]),
-      'Exception in HostFunction: {"exception_type":"Invalid Input","exception_message":"Call to EndRow before all columns have been appended to!"}',
+      'Exception in HostFunction: [DuckDB] Invalid Input Error: Call to EndRow before all columns have been appended to!',
     ],
     [
       'too many columns',
       () => append([2, null, 3]),
-      'Exception in HostFunction: {"exception_type":"Invalid Input","exception_message":"Too many appends for chunk!"}',
+      'Exception in HostFunction: [DuckDB] Invalid Input Error: Too many appends for chunk!',
     ],
     [
       'wrong text for a DATE',
       () => append([2, 'someday']),
-      'Exception in HostFunction: {"exception_type":"Invalid Input","exception_message":"Failed to cast value: invalid date field format: \\"someday\\", expected format is (YYYY-MM-DD)"}',
+      'Exception in HostFunction: [DuckDB] Invalid Input Error: Failed to cast value: invalid date field format: "someday", expected format is (YYYY-MM-DD)',
     ],
     [
       'number too large',
       () => append([3e9, null]),
-      `Exception in HostFunction: {"exception_type":"Invalid Input","exception_message":"Type DOUBLE with value 3000000000.0 can't be cast because the value is out of range for the destination type INT32"}`,
+      `Exception in HostFunction: [DuckDB] Invalid Input Error: Type DOUBLE with value 3000000000.0 can't be cast because the value is out of range for the destination type INT32`,
     ],
     [
       'key exists',
       () => append([1, null]),
-      'Appender.flush(...): [DuckDB] Appender flush failed — appender is now invalid, create a new one: {"exception_type":"Constraint","exception_message":"Failed to append: Duplicate key \\"id: 1\\" violates primary key constraint."}',
+      'Appender.flush(...): [DuckDB] Appender flush failed — appender is now invalid, create a new one: Constraint Error: Failed to append: Duplicate key "id: 1" violates primary key constraint.',
     ],
     [
       'key is NULL',
       () => append([null, null]),
-      'Appender.flush(...): [DuckDB] Appender flush failed — appender is now invalid, create a new one: {"exception_type":"Constraint","exception_message":"Failed to append: NOT NULL constraint failed: a.id"}',
+      'Appender.flush(...): [DuckDB] Appender flush failed — appender is now invalid, create a new one: Constraint Error: Failed to append: NOT NULL constraint failed: a.id',
     ],
     [
       'columns of different length',
@@ -320,17 +317,31 @@ registerErrors('Appender', (db) => {
     [
       'failed flush',
       () => {
-        failed.appendRow([1, null])
+        failed.appendRows([
+          [4, null],
+          [1, null],
+        ])
         failed.flush()
       },
-      'Appender.flush(...): [DuckDB] Appender flush failed — appender is now invalid, create a new one: {"exception_type":"Constraint","exception_message":"Failed to append: Duplicate key \\"id: 1\\" violates primary key constraint."}',
+      'Appender.flush(...): [DuckDB] Appender flush failed — appender is now invalid, create a new one: Constraint Error: Failed to append: Duplicate key "id: 1" violates primary key constraint.',
     ],
     [
       'after a failed flush',
       () => failed.appendRow([5, null]),
       'Exception in HostFunction: [DuckDB] Appender is invalidated after a failed flush. Create a new appender.',
     ],
-    ['close after a failed flush', () => failed.close(), 'no error'],
+    [
+      // DuckDB would try to write its rows again, which now works.
+      'close after a failed flush',
+      () => {
+        db.executeSync('DELETE FROM a')
+        failed.close()
+        const { c } = db.executeSync('SELECT count(*) AS c FROM a').toRows()[0]!
+        db.executeSync('INSERT INTO a VALUES (1, NULL)')
+        throw new Error(`rows written: ${c}`)
+      },
+      'rows written: 0',
+    ],
     [
       'close with rows that cannot be written',
       () => {
