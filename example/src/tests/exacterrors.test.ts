@@ -139,6 +139,22 @@ registerErrors('Parameters', (db) => {
       'PreparedStatement.executeSyncNamed(...): [DuckDB] Invalid Input Error: Values were not provided for the following prepared statement parameters: a',
     ],
     [
+      'a number is skipped',
+      () => db.executeSyncNamed('SELECT $2 AS v', { 2: 5 }),
+      'Database.executeSyncNamed(...): [DuckDB] The parameters skip a number. Use $1, $2 and so on, without gaps.',
+    ],
+    [
+      // Nitro refuses it before our code sees it. The rest of its text is a list of C++ types.
+      'bigint of 2^64',
+      async () => {
+        const error = await errorFrom(() =>
+          db.executeSync('SELECT ? AS v', [BigInt('18446744073709551616')])
+        )
+        throw new Error(error.replace(/ to any type in .*/s, ''))
+      },
+      'Database.executeSync(...): Cannot convert "18446744073709551616"',
+    ],
+    [
       'stream, missing',
       () => db.stream('SELECT ? AS a, ? AS b', [1]),
       '[DuckDB] Invalid Input Error: Values were not provided for the following prepared statement parameters: 2',

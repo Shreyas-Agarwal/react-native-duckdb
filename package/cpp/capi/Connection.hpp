@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Database.hpp"
+#include "Result.hpp"
 #include <string>
 
 namespace margelo::nitro::rnduckdb::capi {
@@ -13,6 +14,9 @@ public:
 
   Connection(const Connection&) = delete;
   Connection& operator=(const Connection&) = delete;
+
+  // Runs SQL text without parameters. With several statements, the result is that of the last one.
+  Result query(const std::string& sql);
 
   // Changes a setting of this connection. Returns false if DuckDB refuses, which it always does
   // when the app has locked the settings with lock_configuration.

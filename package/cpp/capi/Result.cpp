@@ -1,17 +1,25 @@
 #include "Result.hpp"
 #include "RowsReader.hpp"
+#include <stdexcept>
 #include <utility>
 
 namespace margelo::nitro::rnduckdb::capi {
 
-Result::Result(duckdb_result handle) : _handle(handle) {
-  auto count = duckdb_column_count(&_handle);
+Result Result::checked(duckdb_state state, duckdb_result handle) {
+  Result result;
+  result._handle = handle;
+  if (state != DuckDBSuccess) {
+    auto* error = duckdb_result_error(&handle);
+    throw std::runtime_error(std::string("[DuckDB] ") + (error ? error : "Cannot run the statement"));
+  }
+  auto count = duckdb_column_count(&handle);
   for (idx_t i = 0; i < count; i++) {
-    _names.emplace_back(duckdb_column_name(&_handle, i));
-    auto type = duckdb_column_logical_type(&_handle, i);
-    _types.emplace_back(type);
+    result._names.emplace_back(duckdb_column_name(&handle, i));
+    auto type = duckdb_column_logical_type(&handle, i);
+    result._types.emplace_back(type);
     duckdb_destroy_logical_type(&type);
   }
+  return result;
 }
 
 Result::Result(Result&& other) noexcept
@@ -52,6 +60,10 @@ Rows& Result::rows() {
 
 Rows Result::takeRows() {
   return std::move(rows());
+}
+
+bool Result::returnsRows() const {
+  return duckdb_result_return_type(_handle) == DUCKDB_RESULT_TYPE_QUERY_RESULT;
 }
 
 int64_t Result::changedRows() {

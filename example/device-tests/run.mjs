@@ -134,6 +134,9 @@ function onEvent(event) {
   }
 }
 
+// How often each file was downloaded, in whole or in part.
+const downloads = {}
+
 // DuckDB reads Parquet over HTTP in ranges, so the server has to support them.
 async function serveFixture(request, response) {
   const file = path.join(FIXTURES, path.basename(new URL(request.url, 'http://x').pathname))
@@ -151,6 +154,8 @@ async function serveFixture(request, response) {
   if (range) headers['Content-Range'] = `bytes ${start}-${end}/${info.size}`
   response.writeHead(range ? 206 : 200, headers)
   if (request.method === 'HEAD') return response.end()
+  const name = path.basename(file)
+  downloads[name] = (downloads[name] ?? 0) + 1
   createReadStream(file, { start, end }).pipe(response)
 }
 
@@ -163,6 +168,8 @@ const server = createServer(async (request, response) => {
     for await (const chunk of request) body += chunk
     onEvent(JSON.parse(body))
     response.end('{}')
+  } else if (request.url === '/downloads') {
+    response.end(JSON.stringify(downloads))
   } else if (request.url.startsWith('/fixtures/')) {
     await serveFixture(request, response)
   } else {

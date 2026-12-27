@@ -63,3 +63,35 @@ TestRegistry.registerTest('Query Cancellation', 'Connection reusable after cance
     db.close()
   }
 })
+
+// DuckDB forgets an interrupt that comes just before a query starts.
+TestRegistry.registerTest('Query Cancellation', 'Cancel while the query starts', async () => {
+  const db = HybridDuckDB.open(':memory:', {})
+  const heavy = 'SELECT count(*) FROM range(100000000000)'
+  const starts: [string, () => Promise<unknown>][] = [
+    ['one statement', () => db.execute(heavy)],
+    ['several statements', () => db.execute(`SELECT 1; ${heavy}`)],
+    ['with a parameter', () => db.execute(`${heavy} WHERE range > ?`, [1])],
+    ['with progress', () => db.execute(heavy, undefined, { onProgress: () => {} })],
+  ]
+  try {
+    for (const [name, start] of starts) {
+      for (let round = 0; round < 40; round++) {
+        const query = start()
+        // From 0 to 2 milliseconds later, without letting other JavaScript run.
+        const from = performance.now()
+        while (performance.now() - from < round / 20);
+        db.cancel()
+        const error = await query.then(
+          () => 'no error',
+          (e: Error) => e.message
+        )
+        if (!error.includes('Interrupted')) throw new Error(`${name}, round ${round}: ${error}`)
+      }
+    }
+    const [row] = db.executeSync('SELECT 42 AS v').toRows()
+    if (row!.v !== 42) throw new Error('Expected the connection to work after cancel()')
+  } finally {
+    db.close()
+  }
+})

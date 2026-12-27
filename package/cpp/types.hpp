@@ -24,6 +24,8 @@ using DuckDBParams = std::vector<DuckDBValue>;
 // TS: NumericColumn | (string | null)[]
 using ColumnData = std::variant<NumericColumn, std::vector<std::variant<NullType, std::string>>>;
 
+// These three are only for streaming, which has not moved to the C API yet. The other calls bind
+// their parameters in queries.cpp.
 inline duckdb::Value toValue(const DuckDBValue& value) {
   if (std::holds_alternative<bool>(value)) return duckdb::Value::BOOLEAN(std::get<bool>(value));
   if (std::holds_alternative<double>(value)) return duckdb::Value(std::get<double>(value));

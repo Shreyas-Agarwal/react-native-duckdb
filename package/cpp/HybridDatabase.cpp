@@ -94,12 +94,9 @@ std::shared_ptr<Promise<std::shared_ptr<HybridQueryResultSpec>>> HybridDatabase:
 std::shared_ptr<HybridPreparedStatementSpec> HybridDatabase::prepare(
     const std::string& sql) {
   ensureOpen();
-  std::shared_ptr<duckdb::PreparedStatement> stmt =
-    _con->run([&](const auto& turn) { return cppConnection(turn.con).Prepare(sql); });
-  if (stmt->HasError()) {
-    throw std::runtime_error("[DuckDB] " + stmt->GetError());
-  }
-  return std::make_shared<HybridPreparedStatement>(_con, std::move(stmt));
+  auto statement = _con->run(
+    [&](const auto& turn) { return std::make_shared<capi::Statement>(turn.con, sql); });
+  return std::make_shared<HybridPreparedStatement>(_con, std::move(statement));
 }
 
 // --- Query cancellation ---
@@ -217,6 +214,30 @@ void ConnectionTracker::closeAll() {
 
 // --- Streaming ---
 
+// Like runInTurn() in queries.cpp, until streaming moves to the C API too.
+static std::unique_ptr<duckdb::QueryResult> runPending(
+    capi::Connection& con,
+    std::unique_ptr<duckdb::PendingQueryResult> pending,
+    const std::function<void(double)>& onProgress) {
+  if (pending->HasError()) throw std::runtime_error("[DuckDB] " + pending->GetError());
+
+  duckdb::PendingExecutionResult status;
+  int lastPctInt = -1;
+  while (!duckdb::PendingQueryResult::IsResultReady(status = pending->ExecuteTask())) {
+    if (status == duckdb::PendingExecutionResult::BLOCKED) pending->WaitForTask();
+    double pct = con.progress();
+    int pctInt = static_cast<int>(pct);
+    if (pct >= 0 && pctInt != lastPctInt) {
+      onProgress(pct);
+      lastPctInt = pctInt;
+    }
+  }
+
+  auto result = pending->Execute();
+  if (result->HasError()) throw std::runtime_error("[DuckDB] " + result->GetError());
+  return result;
+}
+
 std::shared_ptr<Promise<std::shared_ptr<HybridStreamingResultSpec>>> HybridDatabase::stream(
     const std::string& sql,
     const std::optional<std::vector<DuckDBValue>>& params,
@@ -249,7 +270,7 @@ std::shared_ptr<Promise<std::shared_ptr<HybridStreamingResultSpec>>> HybridDatab
           pending = con.PendingQuery(sql, true);
         }
 
-        auto result = runPending(*streamCon, std::move(pending), onProgress);
+        auto result = runPending(*streamCon, std::move(pending), *onProgress);
         return std::make_shared<HybridStreamingResult>(
           std::move(result), std::move(streamCon));
       }
@@ -304,7 +325,7 @@ std::shared_ptr<Promise<std::shared_ptr<HybridStreamingResultSpec>>> HybridDatab
         auto namedValues = toNamedValues(copiedParams);
         auto pending = prepared->PendingQuery(namedValues, true);
 
-        auto result = runPending(*streamCon, std::move(pending), onProgress);
+        auto result = runPending(*streamCon, std::move(pending), *onProgress);
         return std::make_shared<HybridStreamingResult>(
           std::move(result), std::move(streamCon));
       }

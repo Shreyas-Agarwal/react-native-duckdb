@@ -3,8 +3,8 @@
 #include "HybridPreparedStatementSpec.hpp"
 #include "HybridQueryResult.hpp"
 #include "types.hpp"
-#include "duckdb_includes.hpp"
 #include "QueuedConnection.hpp"
+#include "capi/Statement.hpp"
 #include <memory>
 #include <NitroModules/Promise.hpp>
 
@@ -13,7 +13,7 @@ namespace margelo::nitro::rnduckdb {
 class HybridPreparedStatement : public HybridPreparedStatementSpec {
 public:
   HybridPreparedStatement(std::shared_ptr<QueuedConnection> con,
-                          std::shared_ptr<duckdb::PreparedStatement> stmt)
+                          std::shared_ptr<capi::Statement> stmt)
       : HybridObject(TAG), _con(std::move(con)), _stmt(std::move(stmt)), _finalized(false) {}
 
   ~HybridPreparedStatement() override {
@@ -41,7 +41,7 @@ private:
 
   // Shared with the background tasks that use them.
   std::shared_ptr<QueuedConnection> _con;
-  std::shared_ptr<duckdb::PreparedStatement> _stmt;
+  std::shared_ptr<capi::Statement> _stmt;
   bool _finalized;
 
   static constexpr auto TAG = "PreparedStatement";
