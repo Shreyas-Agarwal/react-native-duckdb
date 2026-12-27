@@ -693,9 +693,9 @@ Returns a single column's data in columnar format. Most numeric columns and bool
 **Returns:** `ColumnData` — `NumericColumn | (string | null)[]`
 
 ```ts
-// INTEGER column — dtype is 'float64'
+// INTEGER column — dtype is 'int32'
 const col = result.getColumn(0) as NumericColumn
-const view = new Float64Array(col.data)
+const view = new Int32Array(col.data)
 
 // String column — returns plain array
 const names = result.getColumn(1) as (string | null)[]
@@ -1103,7 +1103,7 @@ import type {
 The universal value type for DuckDB data. A union of all types that can appear in query results or be passed as parameters.
 
 ```ts
-type DuckDBValue = null | boolean | number | Int64 | string | ArrayBuffer
+type DuckDBValue = null | boolean | number | Int64 | UInt64 | string | ArrayBuffer
 ```
 
 | Variant | JS Type | DuckDB Types |
@@ -1111,11 +1111,12 @@ type DuckDBValue = null | boolean | number | Int64 | string | ArrayBuffer
 | `null` | `null` | NULL |
 | `boolean` | `boolean` | BOOLEAN |
 | `number` | `number` | INTEGER, FLOAT, DOUBLE, SMALLINT, TINYINT |
-| `Int64` | `bigint` | BIGINT, UBIGINT |
+| `Int64` | `bigint` | BIGINT |
+| `UInt64` | `bigint` | UBIGINT |
 | `string` | `string` | VARCHAR, HUGEINT, DECIMAL, TIMESTAMP, DATE, TIME, UUID, ENUM, complex types |
 | `ArrayBuffer` | `ArrayBuffer` | BLOB |
 
-> `Int64` is from `react-native-nitro-modules` and maps to JavaScript `bigint`.
+> `Int64` and `UInt64` are from `react-native-nitro-modules`, and both are a JavaScript `bigint`. As a parameter, a `bigint` can be from -2^63 to 2^64 - 1.
 
 ---
 
@@ -1157,7 +1158,7 @@ Columnar data for numeric and boolean columns. Returned by `QueryResult.getColum
 interface NumericColumn {
   data: ArrayBuffer     // Raw values, read them with the typed array for dtype
   validity: ArrayBuffer // One byte per row: 1 = value, 0 = NULL
-  dtype: string         // 'float64', 'bigint64' or 'uint8'
+  dtype: string         // Which typed array, such as 'int32'
 }
 ```
 
@@ -1165,23 +1166,33 @@ interface NumericColumn {
 |-------|------|-------------|
 | data | `ArrayBuffer` | Raw column data. `dtype` tells which typed array to read it with, see the table below. NULL rows contain `0`. |
 | validity | `ArrayBuffer` | One byte per row: `1` for a value, `0` for NULL. Read it with `Uint8Array`. |
-| dtype | `string` | Format of `data`: `"float64"`, `"bigint64"` or `"uint8"`. This is not the DuckDB type; use `result.columnTypes` for that. |
+| dtype | `string` | Format of `data`, see the table below. This is not the DuckDB type; use `result.columnTypes` for that. |
 
 | DuckDB type | `dtype` | Read `data` with |
 |-------------|---------|------------------|
-| `TINYINT`, `SMALLINT`, `INTEGER`, `UTINYINT`, `USMALLINT`, `UINTEGER`, `FLOAT`, `DOUBLE` | `"float64"` | `Float64Array` |
-| `BIGINT`, `UBIGINT` | `"bigint64"` | `BigInt64Array` |
+| `TINYINT` | `"int8"` | `Int8Array` |
+| `SMALLINT` | `"int16"` | `Int16Array` |
+| `INTEGER` | `"int32"` | `Int32Array` |
+| `BIGINT` | `"bigint64"` | `BigInt64Array` |
+| `UTINYINT` | `"uint8"` | `Uint8Array` |
+| `USMALLINT` | `"uint16"` | `Uint16Array` |
+| `UINTEGER` | `"uint32"` | `Uint32Array` |
+| `UBIGINT` | `"biguint64"` | `BigUint64Array` |
+| `FLOAT` | `"float32"` | `Float32Array` |
+| `DOUBLE` | `"float64"` | `Float64Array` |
 | `BOOLEAN` | `"uint8"` | `Uint8Array` (`1` = true, `0` = false) |
 
 ```ts
 const col = result.getColumn(0) as NumericColumn
-const values = new Float64Array(col.data) // dtype is 'float64'
+const values = new Int32Array(col.data) // dtype is 'int32'
 const validity = new Uint8Array(col.validity)
 
 for (let i = 0; i < result.rowCount; i++) {
   if (validity[i]) console.log(values[i])
 }
 ```
+
+The buffers are not a copy, so treat them as read-only: a change also shows up in `toRows()` and in the next `getColumn()`. They stay valid for as long as your code holds on to them, even after the database is closed.
 
 ---
 

@@ -167,8 +167,8 @@ TestRegistry.registerTest('Query Execution', 'Columnar access via getColumn()', 
     // INTEGER column returns NumericColumn with typed ArrayBuffer
     if (!('data' in col0) || !('validity' in col0) || !('dtype' in col0))
       throw new Error(`Expected NumericColumn for INTEGER, got ${JSON.stringify(col0)}`)
-    if (col0.dtype !== 'float64') throw new Error(`Expected dtype='float64', got ${col0.dtype}`)
-    const data = new Float64Array(col0.data)
+    if (col0.dtype !== 'int32') throw new Error(`Expected dtype='int32', got ${col0.dtype}`)
+    const data = new Int32Array(col0.data)
     const validity = new Uint8Array(col0.validity)
     if (data[0] !== 1 || data[1] !== 2 || data[2] !== 3)
       throw new Error(`Expected data=[1,2,3], got [${data[0]},${data[1]},${data[2]}]`)

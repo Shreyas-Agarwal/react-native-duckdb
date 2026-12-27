@@ -3,6 +3,7 @@
 #include "BatchCommand.hpp"
 #include "BatchResult.hpp"
 #include "QueuedConnection.hpp"
+#include "capi/Result.hpp"
 #include "duckdb_includes.hpp"
 #include "types.hpp"
 #include <functional>
@@ -24,30 +25,27 @@ std::unique_ptr<duckdb::QueryResult> runPending(
     std::unique_ptr<duckdb::PendingQueryResult> pending,
     const OnProgress& onProgress);
 
-std::unique_ptr<duckdb::QueryResult> runQuery(
+capi::Result runQuery(
     const QueuedConnection::Turn& turn,
     const std::string& sql,
     const std::optional<DuckDBParams>& params,
     const OnProgress& onProgress = std::nullopt);
 
-std::unique_ptr<duckdb::QueryResult> runNamedQuery(
+capi::Result runNamedQuery(
     const QueuedConnection::Turn& turn,
     const std::string& sql,
     const DuckDBNamedParams& params,
     const OnProgress& onProgress = std::nullopt);
 
-std::unique_ptr<duckdb::QueryResult> runStatement(
+capi::Result runStatement(
     const QueuedConnection::Turn& turn,
     duckdb::PreparedStatement& statement,
     const std::optional<DuckDBParams>& params);
 
-std::unique_ptr<duckdb::QueryResult> runNamedStatement(
+capi::Result runNamedStatement(
     const QueuedConnection::Turn& turn,
     duckdb::PreparedStatement& statement,
     const DuckDBNamedParams& params);
-
-// How many rows the statement behind this result inserted, updated or deleted.
-int64_t countChangedRows(duckdb::MaterializedQueryResult& result);
 
 // Runs all commands in one transaction, and rolls it back if one of them fails.
 BatchResult runBatch(const QueuedConnection::Turn& turn, const std::vector<BatchCommand>& commands);

@@ -1,5 +1,6 @@
 #include "HybridStreamingResult.hpp"
 #include "capi/cppConnection.hpp"
+#include "capi/cppResult.hpp"
 
 namespace margelo::nitro::rnduckdb {
 
@@ -15,8 +16,8 @@ HybridStreamingResult::HybridStreamingResult(
     _columnNames.push_back(name);
   }
   for (auto& type : _stream->types) {
-    _columnTypes.push_back(type.ToString());
-    _logicalTypes.push_back(type);
+    _types.push_back(toType(type));
+    _columnTypes.push_back(_types.back().name);
   }
 }
 
@@ -55,18 +56,8 @@ std::shared_ptr<HybridQueryResultSpec> HybridStreamingResult::fetchNextChunk() {
       return nullptr;
     }
 
-    auto chunkSize = dataChunk->size();
-    auto colCount = _logicalTypes.size();
-
-    std::vector<std::vector<DuckDBValue>> columns(colCount);
-    for (size_t c = 0; c < colCount; c++) {
-      columns[c].reserve(chunkSize);
-    }
-
-    HybridQueryResult::materializeChunk(*dataChunk, _logicalTypes, columns);
-
     return std::make_shared<HybridQueryResult>(
-      chunkSize, _columnNames, _columnTypes, std::move(columns));
+      _columnNames, _columnTypes, toRows(*dataChunk, _columnNames, _types));
   } catch (const std::exception& e) {
     // close() interrupted this fetch.
     if (_closed) return nullptr;

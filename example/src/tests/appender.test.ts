@@ -235,6 +235,7 @@ TestRegistry.registerTest('Appender', 'Large bigint values — exact, or an erro
   const ways: [string, (value: bigint | string) => Promise<unknown>][] = [
     ['appendRow', (value) => withAppender(db, 'big', (a) => a.appendRow([value]))],
     ['appendRows', (value) => withAppender(db, 'big', (a) => a.appendRows([[value]]))],
+    ['appendColumns', (value) => withAppender(db, 'big', (a) => a.appendColumns([[value]]))],
   ]
   // Returns what is in the table afterwards, and whether there was an error.
   const store = async (type: string, append: () => Promise<unknown>) => {
@@ -269,6 +270,12 @@ TestRegistry.registerTest('Appender', 'Large bigint values — exact, or an erro
       for (const value of [tooLarge, tooSmall]) {
         const refused = await store('HUGEINT', () => append(value))
         checks.equal(`${way}, ${value}`, refused.stored, [])
+        if (way === 'appendColumns') {
+          // Nitro refuses it before our code runs, with its own text.
+          if (refused.error === 'no error')
+            throw new Error(`${way}: expected an error for ${value}`)
+          continue
+        }
         checks.equal(
           `${way}, error for ${value}`,
           refused.error.replace(/^.*?(?=\[DuckDB\])/, ''),

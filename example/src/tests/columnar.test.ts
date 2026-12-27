@@ -13,9 +13,9 @@ TestRegistry.registerTest('Columnar Access', 'Numeric column typed array', async
     if (!('data' in col) || !('validity' in col) || !('dtype' in col))
       throw new Error(`Expected NumericColumn, got ${JSON.stringify(col)}`)
     const nc = col as NumericColumn
-    if (nc.dtype !== 'float64') throw new Error(`Expected dtype='float64', got ${nc.dtype}`)
+    if (nc.dtype !== 'int32') throw new Error(`Expected dtype='int32', got ${nc.dtype}`)
 
-    const data = new Float64Array(nc.data)
+    const data = new Int32Array(nc.data)
     const validity = new Uint8Array(nc.validity)
     console.debug(
       `numeric col: data=[${data[0]},${data[1]},${data[2]}], validity=[${validity[0]},${validity[1]},${validity[2]}]`
@@ -109,7 +109,7 @@ TestRegistry.registerTest('Columnar Access', 'Null handling in typed arrays', as
     if (!('data' in col) || !('validity' in col))
       throw new Error(`Expected NumericColumn, got ${JSON.stringify(col)}`)
     const nc = col as NumericColumn
-    const data = new Float64Array(nc.data)
+    const data = new Int32Array(nc.data)
     const validity = new Uint8Array(nc.validity)
     console.debug(
       `null col: data=[${data[0]},${data[1]},${data[2]}], validity=[${validity[0]},${validity[1]},${validity[2]}]`

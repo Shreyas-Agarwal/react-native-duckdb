@@ -16,37 +16,32 @@ namespace margelo::nitro::rnduckdb {
 using namespace margelo::nitro;
 
 // Matches the Nitrogen-generated variant for DuckDBValue:
-// TS: null | boolean | number | Int64 | string | ArrayBuffer
-using DuckDBValue = std::variant<NullType, bool, int64_t, std::shared_ptr<ArrayBuffer>, std::string, double>;
+// TS: null | boolean | number | Int64 | UInt64 | string | ArrayBuffer
+using DuckDBValue = std::variant<NullType, bool, int64_t, uint64_t, std::shared_ptr<ArrayBuffer>, std::string, double>;
 using DuckDBParams = std::vector<DuckDBValue>;
 
 // Matches the Nitrogen-generated variant for ColumnData:
 // TS: NumericColumn | (string | null)[]
 using ColumnData = std::variant<NumericColumn, std::vector<std::variant<NullType, std::string>>>;
 
+inline duckdb::Value toValue(const DuckDBValue& value) {
+  if (std::holds_alternative<bool>(value)) return duckdb::Value::BOOLEAN(std::get<bool>(value));
+  if (std::holds_alternative<double>(value)) return duckdb::Value(std::get<double>(value));
+  if (std::holds_alternative<int64_t>(value)) return duckdb::Value::BIGINT(std::get<int64_t>(value));
+  if (std::holds_alternative<uint64_t>(value)) return duckdb::Value::UBIGINT(std::get<uint64_t>(value));
+  if (std::holds_alternative<std::string>(value)) return duckdb::Value(std::get<std::string>(value));
+  if (std::holds_alternative<std::shared_ptr<ArrayBuffer>>(value)) {
+    const auto& buffer = std::get<std::shared_ptr<ArrayBuffer>>(value);
+    return duckdb::Value::BLOB(buffer->data(), buffer->size());
+  }
+  return duckdb::Value();
+}
+
 // Convert JS param values to DuckDB Values for PreparedStatement::Execute()
 inline duckdb::vector<duckdb::Value> toValues(const DuckDBParams& params) {
   duckdb::vector<duckdb::Value> values;
   values.reserve(params.size());
-
-  for (const auto& val : params) {
-    if (std::holds_alternative<NullType>(val)) {
-      values.push_back(duckdb::Value());
-    } else if (std::holds_alternative<bool>(val)) {
-      values.push_back(duckdb::Value::BOOLEAN(std::get<bool>(val)));
-    } else if (std::holds_alternative<double>(val)) {
-      values.push_back(duckdb::Value(std::get<double>(val)));
-    } else if (std::holds_alternative<int64_t>(val)) {
-      values.push_back(duckdb::Value::BIGINT(std::get<int64_t>(val)));
-    } else if (std::holds_alternative<std::string>(val)) {
-      values.push_back(duckdb::Value(std::get<std::string>(val)));
-    } else if (std::holds_alternative<std::shared_ptr<ArrayBuffer>>(val)) {
-      const auto& buf = std::get<std::shared_ptr<ArrayBuffer>>(val);
-      values.push_back(duckdb::Value::BLOB(
-        reinterpret_cast<const uint8_t*>(buf->data()), buf->size()));
-    }
-  }
-
+  for (const auto& value : params) values.push_back(toValue(value));
   return values;
 }
 
@@ -75,25 +70,7 @@ using DuckDBNamedParams = std::unordered_map<std::string, DuckDBValue>;
 inline duckdb::case_insensitive_map_t<duckdb::BoundParameterData> toNamedValues(
     const DuckDBNamedParams& params) {
   duckdb::case_insensitive_map_t<duckdb::BoundParameterData> named;
-  for (const auto& [key, val] : params) {
-    duckdb::Value dval;
-    if (std::holds_alternative<NullType>(val)) {
-      dval = duckdb::Value();
-    } else if (std::holds_alternative<bool>(val)) {
-      dval = duckdb::Value::BOOLEAN(std::get<bool>(val));
-    } else if (std::holds_alternative<double>(val)) {
-      dval = duckdb::Value(std::get<double>(val));
-    } else if (std::holds_alternative<int64_t>(val)) {
-      dval = duckdb::Value::BIGINT(std::get<int64_t>(val));
-    } else if (std::holds_alternative<std::string>(val)) {
-      dval = duckdb::Value(std::get<std::string>(val));
-    } else if (std::holds_alternative<std::shared_ptr<ArrayBuffer>>(val)) {
-      const auto& buf = std::get<std::shared_ptr<ArrayBuffer>>(val);
-      dval = duckdb::Value::BLOB(
-        reinterpret_cast<const uint8_t*>(buf->data()), buf->size());
-    }
-    named[key] = duckdb::BoundParameterData(dval);
-  }
+  for (const auto& [key, value] : params) named[key] = duckdb::BoundParameterData(toValue(value));
   return named;
 }
 

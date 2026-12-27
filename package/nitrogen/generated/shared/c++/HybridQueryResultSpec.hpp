@@ -60,7 +60,7 @@ namespace margelo::nitro::rnduckdb {
     public:
       // Methods
       virtual std::variant<NumericColumn, std::vector<std::variant<nitro::NullType, std::string>>> getColumn(double index) = 0;
-      virtual std::vector<std::unordered_map<std::string, std::variant<nitro::NullType, bool, int64_t, std::shared_ptr<ArrayBuffer>, std::string, double>>> toRows() = 0;
+      virtual std::vector<std::unordered_map<std::string, std::variant<nitro::NullType, bool, int64_t, uint64_t, std::shared_ptr<ArrayBuffer>, std::string, double>>> toRows() = 0;
 
     protected:
       // Hybrid Setup
