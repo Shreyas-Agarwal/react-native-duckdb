@@ -214,89 +214,21 @@ void ConnectionTracker::closeAll() {
 
 // --- Streaming ---
 
-// Like runInTurn() in queries.cpp, until streaming moves to the C API too.
-static std::unique_ptr<duckdb::QueryResult> runPending(
-    capi::Connection& con,
-    std::unique_ptr<duckdb::PendingQueryResult> pending,
-    const std::function<void(double)>& onProgress) {
-  if (pending->HasError()) throw std::runtime_error("[DuckDB] " + pending->GetError());
-
-  duckdb::PendingExecutionResult status;
-  int lastPctInt = -1;
-  while (!duckdb::PendingQueryResult::IsResultReady(status = pending->ExecuteTask())) {
-    if (status == duckdb::PendingExecutionResult::BLOCKED) pending->WaitForTask();
-    double pct = con.progress();
-    int pctInt = static_cast<int>(pct);
-    if (pct >= 0 && pctInt != lastPctInt) {
-      onProgress(pct);
-      lastPctInt = pctInt;
-    }
-  }
-
-  auto result = pending->Execute();
-  if (result->HasError()) throw std::runtime_error("[DuckDB] " + result->GetError());
-  return result;
-}
-
 std::shared_ptr<Promise<std::shared_ptr<HybridStreamingResultSpec>>> HybridDatabase::stream(
     const std::string& sql,
     const std::optional<std::vector<DuckDBValue>>& params,
     const std::optional<ExecuteOptions>& options) {
   ensureOpen();
-  auto copiedParams = copyParamsForBackground(params);
-
-  std::optional<std::function<void(double)>> onProgress;
-  if (options && options->onProgress.has_value()) {
-    onProgress = options->onProgress;
-  } else if (_progressCallback.has_value()) {
-    onProgress = _progressCallback;
-  }
+  auto copiedParams = copyParamsForBackground(params).value_or(DuckDBParams());
+  auto onProgress = options && options->onProgress ? options->onProgress : _progressCallback;
 
   return runInBackground<std::shared_ptr<HybridStreamingResultSpec>>(
-    _db, [sql, copiedParams, onProgress](const capi::Database& db) -> std::shared_ptr<HybridStreamingResultSpec> {
-      auto streamCon = std::make_unique<capi::Connection>(db);
-      auto& con = cppConnection(*streamCon);
-
-      if (onProgress) {
-        std::unique_ptr<duckdb::PendingQueryResult> pending;
-        if (copiedParams && !copiedParams->empty()) {
-          auto prepared = con.Prepare(sql);
-          if (prepared->HasError()) {
-            throw std::runtime_error("[DuckDB] " + prepared->GetError());
-          }
-          auto values = toValues(*copiedParams);
-          pending = prepared->PendingQuery(values, true);
-        } else {
-          pending = con.PendingQuery(sql, true);
-        }
-
-        auto result = runPending(*streamCon, std::move(pending), *onProgress);
-        return std::make_shared<HybridStreamingResult>(
-          std::move(result), std::move(streamCon));
-      }
-
-      std::unique_ptr<duckdb::QueryResult> result;
-      if (copiedParams && !copiedParams->empty()) {
-        auto prepared = con.Prepare(sql);
-        if (prepared->HasError()) {
-          throw std::runtime_error("[DuckDB] " + prepared->GetError());
-        }
-        auto values = toValues(*copiedParams);
-        result = prepared->Execute(values, true);
-      } else {
-        result = con.SendQuery(sql);
-      }
-
-      if (result->HasError()) {
-        throw std::runtime_error("[DuckDB] " + result->GetError());
-      }
-
-      return std::make_shared<HybridStreamingResult>(
-        std::move(result), std::move(streamCon));
+    _db, [sql, copiedParams = std::move(copiedParams), onProgress](const capi::Database& db) {
+      auto con = std::make_unique<capi::Connection>(db);
+      auto result = startStream(*con, sql, copiedParams, onProgress);
+      return std::make_shared<HybridStreamingResult>(std::move(result), std::move(con));
     });
 }
-
-// --- Streaming (named params) ---
 
 std::shared_ptr<Promise<std::shared_ptr<HybridStreamingResultSpec>>> HybridDatabase::streamNamed(
     const std::string& sql,
@@ -304,45 +236,13 @@ std::shared_ptr<Promise<std::shared_ptr<HybridStreamingResultSpec>>> HybridDatab
     const std::optional<ExecuteOptions>& options) {
   ensureOpen();
   auto copiedParams = copyNamedParamsForBackground(params);
-
-  std::optional<std::function<void(double)>> onProgress;
-  if (options && options->onProgress.has_value()) {
-    onProgress = options->onProgress;
-  } else if (_progressCallback.has_value()) {
-    onProgress = _progressCallback;
-  }
+  auto onProgress = options && options->onProgress ? options->onProgress : _progressCallback;
 
   return runInBackground<std::shared_ptr<HybridStreamingResultSpec>>(
-    _db, [sql, copiedParams = std::move(copiedParams), onProgress](const capi::Database& db) -> std::shared_ptr<HybridStreamingResultSpec> {
-      auto streamCon = std::make_unique<capi::Connection>(db);
-      auto& con = cppConnection(*streamCon);
-
-      if (onProgress) {
-        auto prepared = con.Prepare(sql);
-        if (prepared->HasError()) {
-          throw std::runtime_error("[DuckDB] " + prepared->GetError());
-        }
-        auto namedValues = toNamedValues(copiedParams);
-        auto pending = prepared->PendingQuery(namedValues, true);
-
-        auto result = runPending(*streamCon, std::move(pending), *onProgress);
-        return std::make_shared<HybridStreamingResult>(
-          std::move(result), std::move(streamCon));
-      }
-
-      auto prepared = con.Prepare(sql);
-      if (prepared->HasError()) {
-        throw std::runtime_error("[DuckDB] " + prepared->GetError());
-      }
-      auto namedValues = toNamedValues(copiedParams);
-      auto result = prepared->Execute(namedValues, true);
-
-      if (result->HasError()) {
-        throw std::runtime_error("[DuckDB] " + result->GetError());
-      }
-
-      return std::make_shared<HybridStreamingResult>(
-        std::move(result), std::move(streamCon));
+    _db, [sql, copiedParams = std::move(copiedParams), onProgress](const capi::Database& db) {
+      auto con = std::make_unique<capi::Connection>(db);
+      auto result = startNamedStream(*con, sql, copiedParams, onProgress);
+      return std::make_shared<HybridStreamingResult>(std::move(result), std::move(con));
     });
 }
 

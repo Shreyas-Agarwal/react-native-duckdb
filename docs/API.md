@@ -338,7 +338,7 @@ Executes a query and returns a streaming result for chunk-by-chunk processing. U
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| sql | `string` | Yes | SQL statement |
+| sql | `string` | Yes | One SQL statement. Several are an error |
 | params | `DuckDBValue[]` | No | Positional parameters |
 | options | `ExecuteOptions` | No | `{ onProgress?: (percentage: number) => void }` |
 

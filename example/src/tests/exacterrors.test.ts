@@ -46,6 +46,7 @@ registerErrors('SQL', (db) => {
       sql: 'SELECT 1; SELECT * FROM missing',
       error: missing,
       prepared: '[DuckDB] Invalid Input Error: Cannot prepare multiple statements at once!',
+      streamed: '[DuckDB] A stream can only run one statement. Use execute() to run several.',
     },
   ]
   // The error of a synchronous call starts with the name of the method.

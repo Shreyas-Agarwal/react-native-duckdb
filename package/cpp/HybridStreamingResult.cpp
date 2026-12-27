@@ -1,25 +1,15 @@
 #include "HybridStreamingResult.hpp"
-#include "capi/cppConnection.hpp"
-#include "capi/cppResult.hpp"
+#include <utility>
 
 namespace margelo::nitro::rnduckdb {
 
 HybridStreamingResult::HybridStreamingResult(
-    std::unique_ptr<duckdb::QueryResult> result,
-    std::unique_ptr<capi::Connection> ownedConnection)
+    capi::Result stream, std::unique_ptr<capi::Connection> connection)
     : HybridObject(TAG),
-      _stream(std::move(result)),
-      _ownedConnection(std::move(ownedConnection)),
-      _context(cppConnection(*_ownedConnection).context) {
-
-  for (auto& name : _stream->names) {
-    _columnNames.push_back(name);
-  }
-  for (auto& type : _stream->types) {
-    _types.push_back(toType(type));
-    _columnTypes.push_back(_types.back().name);
-  }
-}
+      _stream(std::move(stream)),
+      _connection(std::move(connection)),
+      _columnNames(_stream->columnNames()),
+      _columnTypes(_stream->columnTypes()) {}
 
 bool HybridStreamingResult::getIsDone() {
   return _isDone || _closed;
@@ -44,20 +34,13 @@ std::shared_ptr<HybridQueryResultSpec> HybridStreamingResult::fetchNextChunk() {
   if (_isDone) return nullptr;
 
   try {
-    auto dataChunk = _stream->FetchRaw();
-    // DuckDB reports a failed fetch on the result and returns no chunk, which
-    // otherwise looks the same as the end of the data.
-    if (_stream->HasError()) {
-      throw std::runtime_error("[DuckDB] " + _stream->GetError());
-    }
-    if (!dataChunk || dataChunk->size() == 0) {
+    auto rows = _stream->nextRows();
+    if (!rows) {
       _isDone = true;
       release();
       return nullptr;
     }
-
-    return std::make_shared<HybridQueryResult>(
-      _columnNames, _columnTypes, toRows(*dataChunk, _columnNames, _types));
+    return std::make_shared<HybridQueryResult>(_columnNames, _columnTypes, std::move(*rows));
   } catch (const std::exception& e) {
     // close() interrupted this fetch.
     if (_closed) return nullptr;
@@ -90,7 +73,10 @@ HybridStreamingResult::fetchChunk() {
 void HybridStreamingResult::close() {
   // Does not wait for a running fetch, because this is the JavaScript thread.
   _closed = true;
-  if (auto context = _context.lock()) context->Interrupt();
+  {
+    std::lock_guard<std::mutex> lock(_connectionMutex);
+    if (_connection) _connection->interrupt();
+  }
   releaseIfClosed();
 }
 
@@ -103,7 +89,13 @@ void HybridStreamingResult::releaseIfClosed() {
 
 void HybridStreamingResult::release() {
   _stream.reset();
-  _ownedConnection.reset();
+  std::unique_ptr<capi::Connection> connection;
+  {
+    std::lock_guard<std::mutex> lock(_connectionMutex);
+    connection = std::move(_connection);
+  }
+  // Outside the lock, because closing a connection can take a while.
+  connection.reset();
   _released = true;
 }
 

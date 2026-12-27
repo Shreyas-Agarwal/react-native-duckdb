@@ -97,3 +97,9 @@ On both versions, a C connection is DuckDB's C++ connection object underneath, s
 - **`cancel()` interrupts every 5 ms until the call has ended**, because DuckDB forgets an interrupt that comes just before `duckdb_query` starts. On Linux, 1,500 of 1,500 calls stopped, all within 8 ms.
 - **One more gap:** the C API cannot give a value to `$2` in a statement without `$1`. That is now an error when the statement is prepared.
 - **The loop that reports progress waits 1 ms** if DuckDB has nothing for it to do, because the C API cannot wait for DuckDB's own threads.
+
+**Update, 27/12/2026, after step 5:**
+
+- **A query that streams is always prepared first**, because the C API cannot stream in one step. A CSV file on a server is then downloaded twice, as with parameters or `onProgress`. Streaming itself was as fast as before in a test on Linux with 5 million rows.
+- **A stream refuses several statements** (#101). DuckDB makes two statements of a `PIVOT` that has to find its own columns, and that still works.
+- **Our code checks every end of the data.** `duckdb_fetch_chunk` returns nothing both at the end and after an error, so we ask DuckDB for the error, and then once more for rows. Only running out of memory on the very last chunk can still go unnoticed.

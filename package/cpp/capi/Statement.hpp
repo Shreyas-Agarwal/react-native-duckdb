@@ -28,7 +28,8 @@ public:
 private:
   friend class Statement;
   PendingResult() = default;
-  explicit PendingResult(duckdb_prepared_statement statement);
+  // Takes over what DuckDB returned, and throws if it is an error.
+  PendingResult(duckdb_state state, duckdb_pending_result handle);
 
   [[noreturn]] void throwError() const;
 
@@ -62,6 +63,9 @@ public:
   // Gets the statement ready to run. DuckDB forgets an earlier interrupt here, and not later.
   PendingResult start();
 
+  // The same, but the result then hands over its rows while the query is still running.
+  PendingResult startStreaming();
+
 private:
   friend class Script;
   Statement() = default;
@@ -78,6 +82,9 @@ private:
 // SQL text with any number of statements.
 class Script {
 public:
+  // How many statements DuckDB makes of the text, or nothing if there is a syntax error.
+  static std::optional<size_t> count(const Connection& connection, const std::string& sql);
+
   // Only checks the syntax. The connection has to exist for as long as the script.
   Script(const Connection& connection, const std::string& sql);
   ~Script() { duckdb_destroy_extracted(&_handle); }
