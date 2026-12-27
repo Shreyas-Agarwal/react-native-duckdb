@@ -16,7 +16,7 @@ react-native-duckdb maps DuckDB's type system to JavaScript values via Nitro Mod
 | `USMALLINT` | `number` | `42` | |
 | `UINTEGER` | `number` | `42` | |
 | `BIGINT` | `BigInt` | `42n` | Maps to JS BigInt via int64 |
-| `UBIGINT` | `BigInt` | `42n` | Cast to int64; may lose precision beyond 2^63 |
+| `UBIGINT` | `BigInt` | `42n` | Values from 2^63 on come back negative, which is a bug |
 | `VARCHAR` | `string` | `"hello"` | |
 | `NULL` | `null` | `null` | Any column can contain nulls |
 

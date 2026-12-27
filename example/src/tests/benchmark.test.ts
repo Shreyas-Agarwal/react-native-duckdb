@@ -1,5 +1,7 @@
 import { TestRegistry } from '../testing/TestRegistry'
 import { HybridDuckDB, withAppender, streamChunks } from 'react-native-duckdb'
+import type { QueryResult } from 'react-native-duckdb'
+import HeapMemory from '../specs/NativeHeapMemory'
 
 const ROW_COUNT = 10_000
 const BATCH_SIZE = 1_000
@@ -382,3 +384,138 @@ TestRegistry.registerTest('Benchmarks', 'Queries — 1M rows', async () => {
     db.close()
   }
 })
+
+// Reading results into JavaScript, which is what the storage of results decides. The tables are
+// filled beforehand, so that DuckDB itself has little to do.
+const READ_CASES: { name: string; rows: number; columns: string }[] = [
+  { name: 'Integers', rows: 500_000, columns: 'i::INTEGER AS n' },
+  {
+    name: 'BIGINT with NULLs',
+    rows: 500_000,
+    columns: 'CASE WHEN i % 5 = 0 THEN NULL ELSE i END AS b',
+  },
+  { name: 'Repeated text', rows: 500_000, columns: `'line ' || i % 200 AS s` },
+  {
+    name: 'Mixed',
+    rows: 200_000,
+    columns: `i::INTEGER AS id, 'stop ' || i AS name, i * 1.1::DOUBLE AS value, i % 2 = 0 AS flag`,
+  },
+  {
+    name: 'Timestamps, decimals and UUIDs',
+    rows: 100_000,
+    columns: `TIMESTAMP '2024-01-01' + to_seconds(i) AS at, (i / 100)::DECIMAL(12, 2) AS price,
+              md5(i::VARCHAR)::UUID AS id`,
+  },
+  {
+    name: 'Nested',
+    rows: 50_000,
+    columns: `[i, i + 1, NULL] AS list, {'name': 'stop ' || i, 'delay': i % 60} AS stop`,
+  },
+]
+
+// A debug build is far slower, and its numbers are not compared with anything.
+const READ_ROUNDS = __DEV__ ? 1 : 5
+const MEMORY_ROUNDS = __DEV__ ? 1 : 3
+
+const median = (values: number[]) =>
+  [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]!
+
+const inMB = (values: number[]) => `${(median(values) / 1e6).toFixed(1)}MB`
+
+// Frees earlier results. The engine frees native objects a little later than JavaScript ones, so
+// this waits until the memory stops going down.
+async function freeEarlierResults() {
+  let before = Infinity
+  for (let round = 0; round < 10; round++) {
+    ;(globalThis as { gc?: () => void }).gc?.()
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    const now = HeapMemory?.allocated() ?? 0
+    if (round > 0 && before - now < 100_000) return
+    before = now
+  }
+}
+
+// What a step returns is what an app would hold on to, so that its memory can be measured.
+type ReadStep = () => Promise<{ count: number; keep?: unknown }>
+
+// These two are functions of their own so that nothing holds on to the result afterwards.
+async function measureTime(run: ReadStep) {
+  await freeEarlierResults()
+  const start = performance.now()
+  const { count } = await run()
+  return { count, time: performance.now() - start }
+}
+
+async function measureMemory(memory: NonNullable<typeof HeapMemory>, run: ReadStep) {
+  await freeEarlierResults()
+  const before = memory.allocated()
+  memory.startWatching()
+  const held = await run()
+  const peak = memory.stopWatching() - before
+  return { count: held.count, peak, kept: memory.allocated() - before }
+}
+
+for (const { name, rows, columns } of READ_CASES) {
+  const title = `Read ${rows / 1000}K rows — ${name}`
+  TestRegistry.registerTest('Benchmarks', title, async () => {
+    const db = HybridDuckDB.open(':memory:', {})
+    try {
+      db.executeSync(`CREATE TABLE data AS SELECT ${columns} FROM range(${rows}) r(i)`)
+      const sql = 'SELECT * FROM data'
+      const getColumns = (result: QueryResult) =>
+        result.columnNames.map((_, i) => result.getColumn(i))
+
+      const steps: Record<string, ReadStep> = {
+        'stream + getColumn': async () => {
+          let count = 0
+          for await (const chunk of streamChunks(await db.stream(sql))) {
+            getColumns(chunk)
+            count += chunk.rowCount
+          }
+          return { count }
+        },
+        execute: async () => {
+          const result = await db.execute(sql)
+          return { count: result.rowCount, keep: result }
+        },
+        'execute + getColumn': async () => {
+          const result = await db.execute(sql)
+          return { count: result.rowCount, keep: [result, getColumns(result)] }
+        },
+        'execute + toRows': async () => {
+          const result = await db.execute(sql)
+          const objects = result.toRows()
+          return { count: objects.length, keep: [result, objects] }
+        },
+      }
+
+      for (const [step, run] of Object.entries(steps)) {
+        const check = (count: number) => {
+          if (count !== rows) throw new Error(`${step}: expected ${rows} rows, got ${count}`)
+        }
+        const times: number[] = []
+        for (let round = 0; round < READ_ROUNDS; round++) {
+          const { count, time } = await measureTime(run)
+          check(count)
+          times.push(time)
+        }
+
+        // In rounds of its own, because watching the memory takes time too.
+        const peaks: number[] = []
+        const kept: number[] = []
+        for (let round = 0; HeapMemory && round < MEMORY_ROUNDS; round++) {
+          const memory = await measureMemory(HeapMemory, run)
+          check(memory.count)
+          peaks.push(memory.peak)
+          kept.push(memory.kept)
+        }
+        const memory = HeapMemory
+          ? `${inMB(peaks)} at its peak, ${inMB(kept)} kept`
+          : 'memory not measured'
+        console.debug(`${step}: ${median(times).toFixed(1)}ms, ${memory}`)
+      }
+    } finally {
+      db.close()
+    }
+  })
+}

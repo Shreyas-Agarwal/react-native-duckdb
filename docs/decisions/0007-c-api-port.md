@@ -81,3 +81,5 @@ On both versions, a C connection is DuckDB's C++ connection object underneath, s
 - **Some conversions may get slower.** On a Linux computer, turning timestamps, decimals and UUIDs into text was 7 to 14% slower through the C API.
 - **The port is measured against [the baseline](../baseline.md)**: speed, binary size and peak memory, including the cost of progress tracking. The benchmarks need new cases first: 500,000 integers, nullable `BIGINT` values, repeated text, and mixed and nested columns.
 - **#86 has to be decided before step 3**, because it decides how `INTEGER` columns are stored.
+
+**Update, 27/12/2026:** #86 is decided. `getColumn()` returns each number type in its own array, such as `Int32Array` for `INTEGER` and `Float32Array` for `FLOAT`. This is part of step 3, and is the one planned change to the JavaScript API in the port.

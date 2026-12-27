@@ -118,9 +118,13 @@ TestRegistry.registerTest('Progress Callbacks', 'Progress values are non-negativ
   try {
     db.executeSync('CREATE TABLE prog5 AS SELECT range a FROM range(1000000)')
     const pcts: number[] = []
-    await db.execute('SELECT count(*) FROM prog5 t1, prog5 t2 WHERE t1.a < 100', undefined, {
-      onProgress: (pct) => pcts.push(pct),
-    })
+    await db.execute(
+      'SELECT count(*) FROM prog5 t1 INNER JOIN prog5 t2 ON (t1.a = t2.a)',
+      undefined,
+      {
+        onProgress: (pct) => pcts.push(pct),
+      }
+    )
     console.debug(
       `non-negative check: ${pcts.length} callbacks, min=${Math.min(...pcts)}, max=${Math.max(...pcts)}`
     )
