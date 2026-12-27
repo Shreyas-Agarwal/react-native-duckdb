@@ -1,4 +1,5 @@
 import { TestRegistry } from '../testing/TestRegistry'
+import { Checks, errorFrom } from '../testing/expect'
 import { HybridDuckDB, DuckDBError, withAppender } from 'react-native-duckdb'
 
 TestRegistry.registerTest('Appender', 'appendRow basic — 10 rows', async () => {
@@ -221,3 +222,62 @@ TestRegistry.registerTest(
     }
   }
 )
+
+TestRegistry.registerTest('Appender', 'Large bigint values — exact, or an error', async () => {
+  const db = HybridDuckDB.open(':memory:', {})
+  const checks = new Checks()
+  const max = BigInt('9223372036854775807')
+  const above = max + BigInt(1)
+  const maxUnsigned = BigInt('18446744073709551615')
+  const tooLarge = maxUnsigned + BigInt(1)
+  const tooSmall = -above - BigInt(1)
+
+  const ways: [string, (value: bigint | string) => Promise<unknown>][] = [
+    ['appendRow', (value) => withAppender(db, 'big', (a) => a.appendRow([value]))],
+    ['appendRows', (value) => withAppender(db, 'big', (a) => a.appendRows([[value]]))],
+  ]
+  // Returns what is in the table afterwards, and whether there was an error.
+  const store = async (type: string, append: () => Promise<unknown>) => {
+    db.executeSync(`CREATE OR REPLACE TABLE big (v ${type})`)
+    const error = await errorFrom(append)
+    const rows = db.executeSync('SELECT v::VARCHAR AS v FROM big').toRows()
+    return { stored: rows.map(({ v }) => v), error }
+  }
+
+  try {
+    for (const [way, append] of ways) {
+      const fits: [string, bigint | string][] = [
+        ['BIGINT', max],
+        ['BIGINT', -above],
+        ['UBIGINT', above],
+        ['UBIGINT', maxUnsigned],
+        ['HUGEINT', maxUnsigned],
+        ['VARCHAR', maxUnsigned],
+        ['HUGEINT', tooLarge.toString()],
+      ]
+      for (const [type, value] of fits) {
+        checks.equal(`${way}, ${value} in ${type}`, await store(type, () => append(value)), {
+          stored: [value.toString()],
+          error: 'no error',
+        })
+      }
+
+      // DuckDB refuses the first, and we refuse the others before DuckDB sees them.
+      const { stored, error } = await store('BIGINT', () => append(above))
+      checks.equal(`${way}, ${above} in BIGINT`, stored, [])
+      if (error === 'no error') throw new Error(`${way}: expected ${above} not to fit in BIGINT`)
+      for (const value of [tooLarge, tooSmall]) {
+        const refused = await store('HUGEINT', () => append(value))
+        checks.equal(`${way}, ${value}`, refused.stored, [])
+        checks.equal(
+          `${way}, error for ${value}`,
+          refused.error.replace(/^.*?(?=\[DuckDB\])/, ''),
+          `[DuckDB] Cannot append the bigint ${value}, because it does not fit in 64 bits. Append it as a string instead.`
+        )
+      }
+    }
+  } finally {
+    db.close()
+  }
+  checks.throwIfDifferent()
+})

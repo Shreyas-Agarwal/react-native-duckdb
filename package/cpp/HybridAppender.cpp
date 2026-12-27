@@ -80,7 +80,17 @@ void HybridAppender::appendJSIValue(jsi::Runtime& rt, const jsi::Value& val) {
   } else if (val.isString()) {
     _appender->Append<duckdb::Value>(duckdb::Value(val.getString(rt).utf8(rt)));
   } else if (val.isBigInt()) {
-    _appender->Append<int64_t>(val.getBigInt(rt).getInt64(rt));
+    // getInt64() and getUint64() cut off what does not fit, so check first.
+    auto bigint = val.getBigInt(rt);
+    if (bigint.isInt64(rt)) {
+      _appender->Append<int64_t>(bigint.getInt64(rt));
+    } else if (bigint.isUint64(rt)) {
+      _appender->Append<uint64_t>(bigint.getUint64(rt));
+    } else {
+      throw std::runtime_error(
+        "[DuckDB] Cannot append the bigint " + bigint.toString(rt).utf8(rt) +
+        ", because it does not fit in 64 bits. Append it as a string instead.");
+    }
   } else if (val.isObject()) {
     auto obj = val.getObject(rt);
     if (obj.isArrayBuffer(rt)) {
