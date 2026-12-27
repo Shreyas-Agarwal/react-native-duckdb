@@ -1,9 +1,14 @@
 name: Release build
 
-# Builds the example app the way an app ships it, for sizes and for speed on a real phone.
-# Nothing is cached, so the times are for a first build.
+# Builds the example app the way an app ships it. By default only the one to install on a phone,
+# with DuckDB from the cache. For docs/baseline.md, it can also build every variant from scratch.
 on:
   workflow_dispatch:
+    inputs:
+      measure:
+        description: Build all four variants without a cache, to measure sizes and build times
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,20 +23,19 @@ defaults:
 
 jobs:
   android:
-    name: ${{ matrix.abi }}, ${{ matrix.set.name }} extensions
+    name: ${{ matrix.abi }}, ${{ matrix.extensions }} extensions
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
+      NDK_VERSION: 28.2.13676358
       APK: example/android/app/build/outputs/apk/release/app-release.apk
     strategy:
       fail-fast: false
       matrix:
-        abi: [arm64-v8a, x86_64]
-        set:
-          # The list in example/package.json.
-          - { name: all, list: '' }
-          # What DuckDB builds when an app does not list any.
-          - { name: default, list: 'core_functions,parquet' }
+        abi: ${{ fromJSON(inputs.measure && '["arm64-v8a", "x86_64"]' || '["arm64-v8a"]') }}
+        # "all" is the list in example/package.json. "default" is what DuckDB builds when an app
+        # does not list any.
+        extensions: ${{ fromJSON(inputs.measure && '["all", "default"]' || '["all"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,13 +47,55 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Install the NDK and CMake
         run: |
-          { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358" "cmake;3.22.1" > /dev/null
+          { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" "cmake;3.22.1" > /dev/null
+
+      # The first two caches come from the Android workflow on main, and are only read here.
+      - name: Restore OpenSSL and libcurl
+        if: ${{ !inputs.measure }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            package/vendor/openssl
+            package/vendor/curl
+          key: openssl-curl-android-${{ matrix.abi }}-${{ env.NDK_VERSION }}-${{ hashFiles('package/scripts/build-openssl-curl.sh') }}
+      - name: Restore the Gradle caches
+        if: ${{ !inputs.measure }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/wrapper
+            ~/.gradle/caches/modules-2
+            ~/.gradle/caches/build-cache-1
+          key: gradle-android-${{ github.run_id }}
+          restore-keys: gradle-android-
+      # Of its own, because a release build compiles DuckDB with other settings.
+      - name: Restore compiled code
+        if: ${{ !inputs.measure }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-release-${{ matrix.abi }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-release-${{ matrix.abi }}-
+      - name: Set up ccache
+        if: ${{ !inputs.measure }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -qq ccache
+          {
+            echo "CMAKE_C_COMPILER_LAUNCHER=ccache"
+            echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
+            echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache"
+            echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
+            echo "CCACHE_COMPILERCHECK=content"
+            echo "CCACHE_MAXSIZE=1G"
+            echo "CCACHE_NOHASHDIR=true"
+          } >> "$GITHUB_ENV"
+          CCACHE_DIR="$GITHUB_WORKSPACE/.ccache" ccache --zero-stats
 
       - name: Build the example app
         working-directory: example/android
         env:
           ABI: ${{ matrix.abi }}
-          EXTENSIONS: ${{ matrix.set.list }}
+          EXTENSIONS: ${{ matrix.extensions == 'default' && 'core_functions,parquet' || '' }}
         run: |
           ./gradlew :app:assembleRelease --console=plain --no-daemon \
             -PreactNativeArchitectures="$ABI" ${EXTENSIONS:+-PRNDuckDB_extensions="$EXTENSIONS"} \
@@ -58,12 +104,12 @@ jobs:
       - name: Upload the app
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: example-${{ matrix.abi }}-${{ matrix.set.name }}
+          name: example-${{ matrix.abi }}-${{ matrix.extensions }}
           path: ${{ env.APK }}
           retention-days: 14
       - name: Measure
         env:
-          TITLE: ${{ matrix.abi }}, ${{ matrix.set.name }} extensions
+          TITLE: ${{ matrix.abi }}, ${{ matrix.extensions }} extensions
         run: |
           unzip -q "$APK" 'lib/*' -d "$RUNNER_TEMP/apk"
           {
@@ -77,10 +123,26 @@ jobs:
               echo "| $(basename "$file") | $(stat -c %s "$file") | $(gzip -6 -c "$file" | wc -c) |"
             done
           } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Report ccache use
+        id: ccache
+        if: ${{ !cancelled() && !inputs.measure }}
+        run: |
+          command -v ccache > /dev/null || exit 0
+          ccache --show-stats
+          misses=$(ccache --print-stats | awk '$1 == "cache_miss" {print $2}')
+          echo "misses=${misses:-0}" >> "$GITHUB_OUTPUT"
+      # A branch can only use its own caches and those of main, so run this on main now and then.
+      - name: Save compiled code
+        if: ${{ !cancelled() && steps.ccache.outputs.misses > 50 }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-release-${{ matrix.abi }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload the build log
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: log-${{ matrix.abi }}-${{ matrix.set.name }}
+          name: log-${{ matrix.abi }}-${{ matrix.extensions }}
           path: ${{ runner.temp }}/build.log
           retention-days: 5
