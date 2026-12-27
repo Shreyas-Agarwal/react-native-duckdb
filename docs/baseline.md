@@ -119,7 +119,7 @@ Memory is what native code allocated, not what JavaScript objects take up. "Peak
 
 ## Measure again
 
-1. Run the **Release build** workflow. The sizes are in its summary, and the build times in its logs.
+1. Run the **Release build** workflow with **measure** ticked, so that it builds every variant from scratch. The sizes are in its summary, and the build times in its logs.
 2. Install the `example-arm64-v8a-all` app on the same phone. Charge the phone, unplug it, turn off battery saver and close other apps.
 3. In the **Tests** tab, tap **Run the benchmarks 3 times and share the results**. This takes about 6 minutes. With a cable connected, the numbers are also in the output of `adb logcat`.
 
