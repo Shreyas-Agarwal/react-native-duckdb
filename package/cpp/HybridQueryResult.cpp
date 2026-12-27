@@ -32,27 +32,54 @@ std::shared_ptr<ArrayBuffer> share(const std::shared_ptr<capi::Bytes>& bytes) {
   return ArrayBuffer::wrap(bytes->data(), bytes->size(), [bytes]() {});
 }
 
-DuckDBValue valueAt(const capi::Column& column, size_t row) {
-  if (column.isNull(row)) return nitro::null;
+std::string textAt(const capi::Column& column, size_t row) {
+  return std::string(column.bytes(row));
+}
+
+std::shared_ptr<ArrayBuffer> blobAt(const capi::Column& column, size_t row) {
+  auto bytes = column.bytes(row);
+  return ArrayBuffer::copy(reinterpret_cast<const uint8_t*>(bytes.data()), bytes.size());
+}
+
+// For getColumn(), with one entry per row.
+template <typename TValue>
+std::vector<std::variant<NullType, TValue>> listOf(
+    const capi::Rows& rows, const capi::Column& column, TValue (*valueAt)(const capi::Column&, size_t)) {
+  std::vector<std::variant<NullType, TValue>> values;
+  values.reserve(rows.count);
+  for (size_t row = 0; row < rows.count; row++) {
+    if (column.isNull(row)) {
+      values.emplace_back(nitro::null);
+    } else {
+      values.emplace_back(valueAt(column, row));
+    }
+  }
+  return values;
+}
+
+jsi::Value valueAt(jsi::Runtime& rt, const capi::Column& column, size_t row) {
+  if (column.isNull(row)) return jsi::Value::null();
   switch (column.kind) {
     case Kind::Boolean: return column.number<bool>(row);
     case Kind::Int8: return static_cast<double>(column.number<int8_t>(row));
     case Kind::Int16: return static_cast<double>(column.number<int16_t>(row));
     case Kind::Int32: return static_cast<double>(column.number<int32_t>(row));
-    case Kind::Int64: return column.number<int64_t>(row);
+    case Kind::Int64: return jsi::BigInt::fromInt64(rt, column.number<int64_t>(row));
     case Kind::Uint8: return static_cast<double>(column.number<uint8_t>(row));
     case Kind::Uint16: return static_cast<double>(column.number<uint16_t>(row));
     case Kind::Uint32: return static_cast<double>(column.number<uint32_t>(row));
-    case Kind::Uint64: return column.number<uint64_t>(row);
+    case Kind::Uint64: return jsi::BigInt::fromUint64(rt, column.number<uint64_t>(row));
     case Kind::Float: return static_cast<double>(column.number<float>(row));
     case Kind::Double: return column.number<double>(row);
-    case Kind::Text: return std::string(column.bytes(row));
-    case Kind::Blob: {
-      auto bytes = column.bytes(row);
-      return ArrayBuffer::copy(reinterpret_cast<const uint8_t*>(bytes.data()), bytes.size());
+    case Kind::Text: {
+      auto text = column.bytes(row);
+      return jsi::String::createFromUtf8(
+        rt, reinterpret_cast<const uint8_t*>(text.data()), text.size());
     }
+    case Kind::Blob:
+      return JSIConverter<std::shared_ptr<ArrayBuffer>>::toJSI(rt, blobAt(column, row));
   }
-  return nitro::null;
+  return jsi::Value::null();
 }
 
 } // namespace
@@ -104,31 +131,39 @@ ColumnData HybridQueryResult::getColumn(double index) {
     return NumericColumn(share(column.values), share(column.validity), dtype);
   }
 
-  std::vector<std::variant<NullType, std::string>> texts;
-  texts.reserve(_rows.count);
-  for (size_t row = 0; row < _rows.count; row++) {
-    if (column.isNull(row)) {
-      texts.emplace_back(nitro::null);
-    } else {
-      // A BLOB becomes empty text, which is a bug: #82.
-      texts.emplace_back(std::string(column.kind == Kind::Blob ? "" : column.bytes(row)));
+  if (column.kind == Kind::Blob) return listOf(_rows, column, blobAt);
+  return listOf(_rows, column, textAt);
+}
+
+void HybridQueryResult::loadHybridMethods() {
+  HybridQueryResultSpec::loadHybridMethods();
+  // In place of toRows() below. Nitro would first need all rows as C++ values, which takes several
+  // times the memory of the result.
+  registerHybrids(this, [](Prototype& prototype) {
+    prototype.registerRawHybridMethod("toRows", 0, &HybridQueryResult::toRowsRaw);
+  });
+}
+
+jsi::Value HybridQueryResult::toRowsRaw(jsi::Runtime& rt, const jsi::Value& /*thisVal*/,
+                                        const jsi::Value* /*args*/, size_t /*count*/) {
+  std::vector<jsi::PropNameID> names;
+  names.reserve(_columnNames.size());
+  for (const auto& name : _columnNames) names.push_back(jsi::PropNameID::forUtf8(rt, name));
+
+  jsi::Array rows(rt, _rows.count);
+  for (size_t r = 0; r < _rows.count; r++) {
+    jsi::Object row(rt);
+    for (size_t c = 0; c < names.size(); c++) {
+      row.setProperty(rt, names[c], valueAt(rt, _rows.columns[c], r));
     }
+    rows.setValueAtIndex(rt, r, std::move(row));
   }
-  return texts;
+  return rows;
 }
 
 std::vector<std::unordered_map<std::string, DuckDBValue>> HybridQueryResult::toRows() {
-  std::vector<std::unordered_map<std::string, DuckDBValue>> rows;
-  rows.reserve(_rows.count);
-  for (size_t r = 0; r < _rows.count; r++) {
-    std::unordered_map<std::string, DuckDBValue> row;
-    row.reserve(_columnNames.size());
-    for (size_t c = 0; c < _columnNames.size(); c++) {
-      row[_columnNames[c]] = valueAt(_rows.columns[c], r);
-    }
-    rows.push_back(std::move(row));
-  }
-  return rows;
+  // Nitro needs this one to exist, but JavaScript always gets toRowsRaw().
+  throw std::runtime_error("[DuckDB] toRows() can only be called from JavaScript");
 }
 
 size_t HybridQueryResult::getExternalMemorySize() noexcept {

@@ -19,7 +19,8 @@ export interface NumericColumn {
    */
   dtype: string
 }
-export type ColumnData = NumericColumn | (string | null)[]
+/** Numbers and booleans, text, or the values of a BLOB column. */
+export type ColumnData = NumericColumn | (string | null)[] | (ArrayBuffer | null)[]
 
 export type BatchCommand = { query: string; params?: DuckDBValue[] }
 export type BatchResult = { rowsAffected: number }

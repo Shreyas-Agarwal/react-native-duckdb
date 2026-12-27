@@ -212,7 +212,7 @@ if ('data' in col) {
 
 ### String/Complex Columns
 
-All other types (`VARCHAR`, temporal types, complex types, special types) return `(string | null)[]`:
+All other types except `BLOB` (`VARCHAR`, temporal types, complex types, special types) return `(string | null)[]`:
 
 ```ts
 const col = result.getColumn(0)  // VARCHAR column
@@ -222,6 +222,16 @@ if (Array.isArray(col)) {
       // val is a string
     }
   }
+}
+```
+
+### BLOB Columns
+
+For `BLOB`, `getColumn()` returns `(ArrayBuffer | null)[]`, the same values as `toRows()`. Text columns are arrays too, so use `columnTypes` to tell them apart:
+
+```ts
+if (result.columnTypes[0] === 'BLOB') {
+  const col = result.getColumn(0) as (ArrayBuffer | null)[]
 }
 ```
 
@@ -240,6 +250,7 @@ if (Array.isArray(col)) {
 | `FLOAT` | `'float32'` | `Float32Array` |
 | `DOUBLE` | `'float64'` | `Float64Array` |
 | `BOOLEAN` | `'uint8'` | `Uint8Array` |
+| `BLOB` | N/A | `(ArrayBuffer \| null)[]` |
 | Everything else | N/A | `(string \| null)[]` |
 
 ---

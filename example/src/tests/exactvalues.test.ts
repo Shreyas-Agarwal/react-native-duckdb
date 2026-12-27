@@ -271,14 +271,13 @@ registerTypes('Text, BLOB, UUID, ENUM and BIT', [
       ["repeat('long', 2500)", 'long'.repeat(2500)],
     ],
   },
-  // A bug, see #82: getColumn() returns empty text for a BLOB.
   {
     type: 'BLOB',
     column: 'text',
     values: [
-      ["''", bytes(), ''],
-      ["'\\x00\\xFF\\x41'", bytes(0, 255, 65), ''],
-      ["repeat('A', 20)", bytes(...Array(20).fill(65)), ''],
+      ["''", bytes()],
+      ["'\\x00\\xFF\\x41'", bytes(0, 255, 65)],
+      ["repeat('A', 20)", bytes(...Array(20).fill(65))],
     ],
   },
   {
