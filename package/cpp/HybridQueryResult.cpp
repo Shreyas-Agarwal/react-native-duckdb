@@ -1,5 +1,6 @@
 #include "HybridQueryResult.hpp"
 #include "json_serializer.hpp"
+#include "queries.hpp"
 #include <stdexcept>
 
 namespace margelo::nitro::rnduckdb {
@@ -28,18 +29,11 @@ HybridQueryResult::HybridQueryResult(std::unique_ptr<duckdb::QueryResult> result
     _columnTypes.push_back(type.ToString());
   }
 
-  // Check if this is a DML statement that returns changed rows
-  bool isDML = result->properties.return_type == duckdb::StatementReturnType::CHANGED_ROWS;
-
   // Materialize the result
   auto& materialized = result->Cast<duckdb::MaterializedQueryResult>();
   _rowCount = materialized.RowCount();
 
-  if (isDML && _rowCount == 1 && _columnNames.size() == 1) {
-    // DML statements return a single row with the count of changed rows
-    auto val = materialized.GetValue(0, 0);
-    _rowsChanged = static_cast<size_t>(val.GetValue<int64_t>());
-  }
+  _rowsChanged = static_cast<size_t>(countChangedRows(materialized));
 
   materialize(materialized);
 

@@ -569,7 +569,7 @@ Executes multiple SQL commands in a single synchronous call. Useful for bulk ope
 |-----------|------|----------|-------------|
 | commands | `BatchCommand[]` | Yes | Array of `{ query: string; params?: DuckDBValue[] }` |
 
-**Returns:** `BatchResult` — `{ rowsAffected: number }`
+**Returns:** `BatchResult` — `{ rowsAffected: number }`, the sum of [`rowsChanged`](#rowschanged) over all commands
 
 ```ts
 const result = db.executeBatchSync([
@@ -622,7 +622,7 @@ console.log(result.rowCount) // 42
 
 ### `rowsChanged`
 
-Number of rows affected by INSERT, UPDATE, or DELETE statements.
+Number of rows that the statement inserted, updated or deleted, including those that `CREATE TABLE ... AS` wrote. It is 0 for queries that only read, and for statements with `RETURNING`.
 
 **Type:** `number` (readonly)
 

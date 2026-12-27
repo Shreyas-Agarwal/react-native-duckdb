@@ -46,6 +46,9 @@ std::unique_ptr<duckdb::QueryResult> runNamedStatement(
     duckdb::PreparedStatement& statement,
     const DuckDBNamedParams& params);
 
+// How many rows the statement behind this result inserted, updated or deleted.
+int64_t countChangedRows(duckdb::MaterializedQueryResult& result);
+
 // Runs all commands in one transaction, and rolls it back if one of them fails.
 BatchResult runBatch(const QueuedConnection::Turn& turn, const std::vector<BatchCommand>& commands);
 

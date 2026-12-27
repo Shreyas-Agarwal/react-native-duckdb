@@ -61,7 +61,7 @@ registerResults('Each kind of statement', async (db, checks) => {
     ['DELETE FROM t WHERE id = 1', 'Count BIGINT | rowCount 1 | rowsChanged 1 | [{Count: 1n}]'],
     [
       'CREATE TABLE copied AS SELECT * FROM t',
-      'Count BIGINT | rowCount 1 | rowsChanged 0 | [{Count: 3n}]',
+      'Count BIGINT | rowCount 1 | rowsChanged 3 | [{Count: 3n}]',
     ],
     ['SELECT * FROM t WHERE false', 'id INTEGER, name VARCHAR | rowCount 0 | rowsChanged 0 | []'],
     [
@@ -160,8 +160,24 @@ registerResults('Batches', async (db, checks) => {
   )
   await batch('CREATE TABLE AS', ['CREATE OR REPLACE TABLE c AS SELECT * FROM range(4)'], 4)
   await batch('no statements', [], 0)
-  // A bug, see #83: a SELECT does not change rows.
-  await batch('a column named Count', ['SELECT 5 AS "Count"'], 5)
+  // Only statements that change rows count, whatever a column is called.
+  await batch('a column named Count', ['SELECT 5 AS "Count"'], 0)
+  await batch('RETURNING', ['INSERT INTO b VALUES (7) RETURNING n AS "Count"'], 0)
+  await batch('a plain CREATE TABLE', ['CREATE OR REPLACE TABLE d (n INTEGER)'], 0)
+  await batch(
+    'all of them',
+    [
+      'CREATE OR REPLACE TABLE d (n INTEGER)',
+      'INSERT INTO d VALUES (1), (2)',
+      'SELECT count(*) AS "Count" FROM d',
+      'CREATE OR REPLACE VIEW v AS SELECT * FROM d',
+      'DELETE FROM d WHERE n = 1',
+    ],
+    3
+  )
+  checks.equal('the last batch was committed', db.executeSync('SELECT n FROM d').toRows(), [
+    { n: 2 },
+  ])
 })
 
 registerResults('Types of parameters', async (db, checks) => {

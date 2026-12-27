@@ -152,6 +152,8 @@ type BatchCommand = { query: string; params?: DuckDBValue[] }
 type BatchResult = { rowsAffected: number }
 ```
 
+`rowsAffected` is the number of rows that all commands together inserted, updated or deleted, including those that `CREATE TABLE ... AS` wrote. Queries that only read do not count, and neither do statements with `RETURNING`.
+
 ### When to Use Batch vs. Transaction
 
 | Use Case | Recommended |
