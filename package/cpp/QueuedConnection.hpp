@@ -2,6 +2,8 @@
 
 #include "capi/Connection.hpp"
 #include <atomic>
+#include <chrono>
+#include <cstdint>
 #include <exception>
 #include <functional>
 #include <future>
@@ -10,6 +12,7 @@
 #include <optional>
 #include <queue>
 #include <stdexcept>
+#include <thread>
 #include <utility>
 #include <NitroModules/Promise.hpp>
 #include <NitroModules/ThreadPool.hpp>
@@ -30,9 +33,9 @@ public:
   public:
     capi::Connection& con;
 
+    // cancel() also interrupts what runs in DuckDB, so this is only for between the steps.
     bool isCancelled() const { return _queue._cancelled; }
 
-    // For between the steps of a call. DuckDB forgets an interrupt when the next step starts.
     void throwIfCancelled() const {
       if (isCancelled()) throw std::runtime_error("[DuckDB] INTERRUPT Error: Interrupted!");
     }
@@ -55,7 +58,13 @@ public:
     QueuedConnection& _queue;
   };
 
-  explicit QueuedConnection(const capi::Database& db) : _con(db) {}
+  explicit QueuedConnection(const capi::Database& db)
+      : _con(db), _state(std::make_shared<State>(&_con)) {}
+
+  ~QueuedConnection() {
+    std::lock_guard<std::mutex> lock(_state->mutex);
+    _state->con = nullptr;
+  }
 
   QueuedConnection(const QueuedConnection&) = delete;
   QueuedConnection& operator=(const QueuedConnection&) = delete;
@@ -118,24 +127,52 @@ public:
   // waiting are not affected.
   void cancel() {
     // Under the lock, so that it cannot hit the next call instead.
-    std::lock_guard<std::mutex> lock(_mutex);
-    if (!_busy) return;
+    std::lock_guard<std::mutex> lock(_state->mutex);
+    if (!_busy || _cancelled) return;
     _cancelled = true;
-    if (_canInterrupt) _con.interrupt();
+    _state->interrupt();
+
+    // DuckDB forgets an interrupt that comes just before a query starts, and does not say when it
+    // has started. So interrupt again until the call has ended. This does not hold the connection,
+    // because that would keep the database open.
+    std::thread([state = _state, turn = _state->turn]() {
+      while (true) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        std::lock_guard<std::mutex> lock(state->mutex);
+        if (!state->con || state->turn != turn) return;
+        state->interrupt();
+      }
+    }).detach();
   }
 
 private:
+  // What cancel() needs. It can outlive the connection.
+  struct State {
+    explicit State(capi::Connection* connection) : con(connection) {}
+
+    // The caller must hold the mutex.
+    void interrupt() {
+      if (canInterrupt) con->interrupt();
+    }
+
+    std::mutex mutex;
+    capi::Connection* con;
+    bool canInterrupt = true;
+    // Goes up when a turn ends.
+    uint64_t turn = 0;
+  };
+
   void setCanInterrupt(bool canInterrupt) {
     // Waits for a cancel() that has started, so that its interrupt cannot arrive later.
-    std::lock_guard<std::mutex> lock(_mutex);
-    _canInterrupt = canInterrupt;
+    std::lock_guard<std::mutex> lock(_state->mutex);
+    _state->canInterrupt = canInterrupt;
   }
 
   // Calls `start` when it is this call's turn: right now, or later on the thread that ends the
   // turn before it.
   void takeTurn(std::function<void()> start) {
     {
-      std::lock_guard<std::mutex> lock(_mutex);
+      std::lock_guard<std::mutex> lock(_state->mutex);
       if (_busy) {
         _waiting.push(std::move(start));
         return;
@@ -149,7 +186,8 @@ private:
   void endTurn() {
     std::function<void()> startNext;
     {
-      std::lock_guard<std::mutex> lock(_mutex);
+      std::lock_guard<std::mutex> lock(_state->mutex);
+      _state->turn++;
       if (_waiting.empty()) {
         _busy = false;
         return;
@@ -162,10 +200,9 @@ private:
   }
 
   capi::Connection _con;
-  std::mutex _mutex;
+  const std::shared_ptr<State> _state;
   std::queue<std::function<void()>> _waiting;
   bool _busy = false;
-  bool _canInterrupt = true;
   std::atomic<bool> _cancelled = false;
 };
 

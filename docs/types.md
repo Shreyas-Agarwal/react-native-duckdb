@@ -276,6 +276,8 @@ db.executeSyncNamed(
 )
 ```
 
+Numbered placeholders such as `$1` work too, with the number as the key. They have to start at 1 and cannot skip a number.
+
 ### Binding JS Types to DuckDB
 
 | JS Value | DuckDB Receives | Notes |

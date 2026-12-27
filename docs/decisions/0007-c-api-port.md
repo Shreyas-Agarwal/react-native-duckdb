@@ -90,3 +90,10 @@ On both versions, a C connection is DuckDB's C++ connection object underneath, s
 - **Two conversions do not go through DuckDB's value objects**, because that is slow: decimals of up to 18 digits, and UUIDs. We write that text ourselves. On a Linux computer, 4.8 million values of every type were the same as DuckDB's own text.
 - **DuckDB's list of keywords is copied into our code**, because a field name that is a keyword gets quotes in the name of a type. A test fails if the list changes.
 - **One more gap:** `duckdb_fetch_chunk` returns nothing both at the end and after an error. For a finished result, the only known cause is running out of memory while DuckDB copies up to 2,048 rows. Streaming has to check for an error in step 5.
+
+**Update, 27/12/2026, after step 4:**
+
+- **A single query without parameters and without `onProgress` runs in one step, with `duckdb_query`.** The C API can otherwise only run a statement that was prepared first, and DuckDB then plans it a second time if it reads a file directly. In a test on Linux, a CSV file on a server was downloaded twice, and planning took 15 ms of a 37 ms query on a local one. Several statements in one call and queries with `onProgress` still have this cost. Queries with parameters always had it.
+- **`cancel()` interrupts every 5 ms until the call has ended**, because DuckDB forgets an interrupt that comes just before `duckdb_query` starts. On Linux, 1,500 of 1,500 calls stopped, all within 8 ms.
+- **One more gap:** the C API cannot give a value to `$2` in a statement without `$1`. That is now an error when the statement is prepared.
+- **The loop that reports progress waits 1 ms** if DuckDB has nothing for it to do, because the C API cannot wait for DuckDB's own threads.

@@ -104,8 +104,8 @@ endif()
 # children but NOT to our RNDuckDB target (which is defined in this file).
 add_subdirectory(duckdb-release-wrapper ${CMAKE_CURRENT_BINARY_DIR}/duckdb EXCLUDE_FROM_ALL)
 
-# Our library source files
-file(GLOB_RECURSE cpp_files RELATIVE ${CMAKE_SOURCE_DIR}
+# Our library source files. CONFIGURE_DEPENDS makes a build notice new files.
+file(GLOB_RECURSE cpp_files RELATIVE ${CMAKE_SOURCE_DIR} CONFIGURE_DEPENDS
   "../cpp/**.cpp"
   "cpp-adapter.cpp"
 )

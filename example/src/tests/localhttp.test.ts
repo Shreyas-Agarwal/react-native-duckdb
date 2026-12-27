@@ -52,6 +52,18 @@ export function registerLocalHttpTests(server: string) {
     )
   })
 
+  // DuckDB would download it twice if we prepared the query before running it.
+  TestRegistry.registerTest(CATEGORY, 'CSV is downloaded once', async () => {
+    const downloads = async (): Promise<number> => {
+      const response = await fetch(`${server}/downloads`)
+      return (await response.json())['stops.csv'] ?? 0
+    }
+    const before = await downloads()
+    withHttpfs((db) => db.executeSync(`SELECT count(*) FROM read_csv('${fixtures}/stops.csv')`))
+    const count = (await downloads()) - before
+    if (count !== 1) throw new Error(`Expected 1 download, got ${count}`)
+  })
+
   TestRegistry.registerTest(CATEGORY, 'JSON', async () => {
     withHttpfs((db) =>
       expectRow(

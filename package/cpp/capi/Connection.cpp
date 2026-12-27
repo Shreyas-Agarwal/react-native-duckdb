@@ -13,6 +13,12 @@ Connection::Connection(const Database& database) {
   set("enable_progress_bar", "true");
 }
 
+Result Connection::query(const std::string& sql) {
+  duckdb_result result{};
+  auto state = duckdb_query(_handle, sql.c_str(), &result);
+  return Result::checked(state, result);
+}
+
 bool Connection::set(const std::string& name, const std::string& value) {
   std::string sql = "SET " + name + " = '";
   for (char c : value) {
