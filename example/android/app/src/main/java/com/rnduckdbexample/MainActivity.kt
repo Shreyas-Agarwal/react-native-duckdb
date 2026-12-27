@@ -3,7 +3,6 @@ package com.rnduckdbexample
 import android.os.Bundle
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
-import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
 
 class MainActivity : ReactActivity() {
@@ -16,7 +15,7 @@ class MainActivity : ReactActivity() {
   override fun getMainComponentName(): String = "RNDuckDBExample"
 
   override fun createReactActivityDelegate(): ReactActivityDelegate =
-      object : DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled) {
+      object : DefaultReactActivityDelegate(this, mainComponentName) {
         // Set by example/device-tests/run.mjs to run the test suite.
         override fun getLaunchOptions(): Bundle? =
             intent.getStringExtra("testServer")?.let { server ->

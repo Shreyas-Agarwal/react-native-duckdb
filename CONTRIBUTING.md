@@ -15,9 +15,9 @@ By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ### Prerequisites
 
-- [Bun](https://bun.sh) 1.3.1 (the version pinned in `packageManager`) and Node.js 20 or newer. With [mise](https://mise.jdx.dev), `mise install` gets both.
+- [Bun](https://bun.sh) 1.3.1 (the version pinned in `packageManager`) and Node.js 22.22, 24.15 or 26 and newer. With [mise](https://mise.jdx.dev), `mise install` gets both.
 - **iOS:** macOS with Xcode, Ruby with Bundler (for CocoaPods), and CMake.
-- **Android:** the Android SDK, NDK 27.1.12297006, CMake 3.22.1 and JDK 17. Android Studio has them, or see [Android without Android Studio](#android-without-android-studio).
+- **Android:** the Android SDK, NDK 28.2.13676358, CMake 3.22.1 and JDK 17. Android Studio has them, or see [Android without Android Studio](#android-without-android-studio).
 
 ### Getting the code
 

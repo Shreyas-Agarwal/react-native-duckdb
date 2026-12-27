@@ -1,9 +1,8 @@
 {
-  "extends": "@react-native/typescript-config/tsconfig.json",
+  "extends": "@react-native/typescript-config",
   "include": ["src", "index.js", "../package/src"],
   "compilerOptions": {
-    "baseUrl": ".",
-    "lib": ["es2022"],
+    "types": ["node"],
     "paths": {
       "react-native-duckdb": ["../package/src"]
     }
