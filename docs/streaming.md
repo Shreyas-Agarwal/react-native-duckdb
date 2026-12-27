@@ -151,6 +151,8 @@ appender.close()
 
 > **Pitfall:** If `flush()` fails (e.g., type mismatch), the appender becomes **permanently invalidated**. Subsequent calls to any method will throw. You must create a new appender to continue.
 
+`close()` throws if the remaining rows cannot be written. An appender that is never closed cannot report this, so always close it, or use [`withAppender()`](#withappender).
+
 ### Full Example
 
 ```ts
@@ -174,7 +176,7 @@ console.log(count.toRows()[0].n)
 
 ## withAppender()
 
-Convenience wrapper that creates an appender, runs a callback, and auto-closes. If the callback throws, the appender is still closed and the error is wrapped in `DuckDBError`.
+Convenience wrapper that creates an appender, runs a callback, and auto-closes. If the callback throws, or the last rows cannot be written, the appender is still closed and the error is wrapped in `DuckDBError`.
 
 ```ts
 import { withAppender } from 'react-native-duckdb'

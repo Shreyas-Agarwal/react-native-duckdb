@@ -4,7 +4,7 @@
 // DuckDB's internal text. That is a bug, and stays until it is fixed on purpose.
 import { TestRegistry } from '../testing/TestRegistry'
 import { Checks, errorFrom } from '../testing/expect'
-import { DEFAULT_PATH, HybridDuckDB, streamChunks } from 'react-native-duckdb'
+import { DEFAULT_PATH, HybridDuckDB, streamChunks, withAppender } from 'react-native-duckdb'
 
 type Database = ReturnType<typeof HybridDuckDB.open>
 type ErrorCase = [what: string, call: () => unknown, expected: string]
@@ -244,6 +244,7 @@ registerErrors('Appender', (db) => {
   const closed = db.createAppender('a')
   closed.close()
   const failed = db.createAppender('a')
+  const notWritten = '[DuckDB] Appender is closed, but its last rows were not written: '
   return [
     [
       'unknown table',
@@ -305,14 +306,59 @@ registerErrors('Appender', (db) => {
     ],
     ['close after a failed flush', () => failed.close(), 'no error'],
     [
-      // The rows are lost without an error.
       'close with rows that cannot be written',
       () => {
         const appender = db.createAppender('a')
         appender.appendRow([1, null])
         appender.close()
       },
+      `Appender.close(...): ${notWritten}Constraint Error: Failed to append: Duplicate key "id: 1" violates primary key constraint.`,
+    ],
+    [
+      'close after a row that could not be appended',
+      async () => {
+        const appender = db.createAppender('a')
+        appender.appendRow([7, null])
+        await errorFrom(() => appender.appendRow([8, 'someday']))
+        appender.close()
+      },
+      `Appender.close(...): ${notWritten}a row after them could not be appended`,
+    ],
+    [
+      'close after the only row could not be appended',
+      async () => {
+        const appender = db.createAppender('a')
+        await errorFrom(() => appender.appendRow([8, 'someday']))
+        appender.close()
+      },
       'no error',
+    ],
+    [
+      'close after the database',
+      () => {
+        const other = HybridDuckDB.open(':memory:', {})
+        other.executeSync('CREATE TABLE a (id INTEGER)')
+        const appender = other.createAppender('a')
+        appender.appendRow([1])
+        other.close()
+        appender.close()
+      },
+      `Appender.close(...): ${notWritten}Invalid Input Error: Appender: Attempting to flush data to a closed connection`,
+    ],
+    [
+      'close again after a failed close',
+      async () => {
+        const appender = db.createAppender('a')
+        appender.appendRow([1, null])
+        await errorFrom(() => appender.close())
+        appender.close()
+      },
+      'no error',
+    ],
+    [
+      'withAppender, rows that cannot be written',
+      () => withAppender(db, 'a', (appender) => appender.appendRow([1, null])),
+      `Appender.close(...): ${notWritten}Constraint Error: Failed to append: Duplicate key "id: 1" violates primary key constraint.`,
     ],
     [
       'nothing was written',

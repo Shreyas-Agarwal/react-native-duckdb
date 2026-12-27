@@ -27,6 +27,8 @@ public:
     collection->Reset();
   }
 
+  bool hasUnwrittenRows() const { return chunk.size() > 0 || collection->Count() > 0; }
+
 protected:
   void FlushInternal(duckdb::ColumnDataCollection& rows) override {
     auto queue = _queue.lock();
@@ -52,7 +54,7 @@ public:
     try {
       close();
     } catch (...) {
-      // safety net — don't throw from destructor
+      // JavaScript dropped the appender without closing it, so there is nobody to tell.
     }
   }
 
