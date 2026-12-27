@@ -36,6 +36,9 @@ jobs:
       - name: Format
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun run format:check
+      - name: Only the C API of DuckDB
+        if: ${{ !cancelled() }}
+        run: scripts/check-duckdb-headers.sh
       - name: Unit tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun run test

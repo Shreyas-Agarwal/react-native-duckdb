@@ -110,3 +110,5 @@ On both versions, a C connection is DuckDB's C++ connection object underneath, s
 - **Closing an appender never writes the rows of a failed write again.** DuckDB does not write in the middle of a row, so we start one before we destroy the appender. This also works without `duckdb_appender_clear`, which 1.4.4 does not have.
 - **`duckdb_append_varchar_length` is only used for text columns**, where it was about four times as fast on Linux. For a `TIMESTAMPTZ` it ignores the time zone without an error, and it cannot convert text to an `INTERVAL`. Other columns use `duckdb_append_value`, which converts like before.
 - **Errors from the appender are readable** (#98). The C API gives the kind of an error as a number, so our code has a list of DuckDB's names for them.
+
+**Update, 28/12/2026, after step 7:** only `profiling.cpp` still includes DuckDB's C++ headers, and only `capi/Streaming.cpp` uses deprecated functions of the C API. `scripts/check-duckdb-headers.sh` checks both in CI.

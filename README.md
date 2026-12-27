@@ -5,7 +5,7 @@
 Run [DuckDB](https://duckdb.org) inside a React Native app. Query Parquet, CSV and JSON files with SQL on the device, without a server. The native code is C++, connected through [Nitro Modules](https://nitro.margelo.com/).
 
 > [!IMPORTANT]
-> **Not ready to use yet.** This is a fork in its setup phase, and nothing from it is on npm. The code is still upstream's 1.0.0 on DuckDB 1.4.4. See [where this is going](#where-this-is-going).
+> **Not ready to use yet.** This is a fork in its setup phase, and nothing from it is on npm. The code is still on DuckDB 1.4.4, which its makers no longer support. See [where this is going](#where-this-is-going).
 
 ```ts
 import { HybridDuckDB, DOCUMENTS_PATH } from 'react-native-duckdb'
@@ -70,7 +70,7 @@ Many DuckDB features come in extensions, which are built into the app. List the 
 The original library's last commit was in February 2026, and DuckDB 1.4 is no longer supported. This fork aims for a version that keeps up with DuckDB and is tested on real devices:
 
 1. **CI that builds and tests on Android and iOS**, starting from the code as it is.
-2. **A move to DuckDB's stable C API**, so that later upgrades are smaller.
+2. **A move to DuckDB's stable C API**, so that later upgrades are smaller. Done.
 3. **DuckDB 2.0**, the current long-term support version.
 4. **Prebuilt binaries**, so apps do not have to compile DuckDB.
 5. **A first release on npm**, under [a different name](docs/decisions/0005-package-name-and-versions.md).

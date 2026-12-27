@@ -10,6 +10,7 @@
   "scripts": {
     "typecheck": "bun --filter=\"**\" typecheck",
     "lint": "eslint .",
+    "lint:cpp": "scripts/check-duckdb-headers.sh",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

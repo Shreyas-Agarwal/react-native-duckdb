@@ -3,7 +3,7 @@
 #include "HybridStreamingResult.hpp"
 #include "HybridAppender.hpp"
 #include "background.hpp"
-#include "capi/cppConnection.hpp"
+#include "profiling.hpp"
 #include "queries.hpp"
 #include "utils.hpp"
 
@@ -110,15 +110,7 @@ void HybridDatabase::cancel() {
 
 std::string HybridDatabase::getProfilingInfo() {
   ensureOpen();
-  return _con->run([](const auto& turn) -> std::string {
-    auto& con = cppConnection(turn.con);
-    auto& config = duckdb::ClientConfig::GetConfig(*con.context);
-    if (!config.enable_profiler) {
-      throw std::runtime_error(
-        "[DuckDB] Profiling is not enabled. Run: PRAGMA enable_profiling = 'json'");
-    }
-    return con.GetProfilingInformation(duckdb::ProfilerPrintFormat::JSON);
-  });
+  return _con->run([](const auto& turn) { return profilingInfo(turn.con); });
 }
 
 // --- Progress callbacks ---
@@ -289,19 +281,12 @@ void HybridDatabase::attach(const std::string& path, const std::string& alias,
     sql += ")";
   }
 
-  auto result = _con->run([&](const auto& turn) { return cppConnection(turn.con).Query(sql); });
-  if (result->HasError()) {
-    throw std::runtime_error("[DuckDB] " + result->GetError());
-  }
+  _con->run([&](const auto& turn) { turn.con.query(sql); });
 }
 
 void HybridDatabase::detach(const std::string& alias) {
   ensureOpen();
-
-  auto result = _con->run([&](const auto& turn) { return cppConnection(turn.con).Query("DETACH " + alias); });
-  if (result->HasError()) {
-    throw std::runtime_error("[DuckDB] " + result->GetError());
-  }
+  _con->run([&](const auto& turn) { turn.con.query("DETACH " + alias); });
 }
 
 // --- Batch execution ---
