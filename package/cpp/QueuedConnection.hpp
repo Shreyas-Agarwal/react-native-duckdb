@@ -1,6 +1,6 @@
 #pragma once
 
-#include "duckdb_includes.hpp"
+#include "capi/Connection.hpp"
 #include <atomic>
 #include <exception>
 #include <functional>
@@ -28,7 +28,7 @@ public:
   // What a call gets while it has the connection to itself.
   class Turn {
   public:
-    duckdb::Connection& con;
+    capi::Connection& con;
 
     bool isCancelled() const { return _queue._cancelled; }
 
@@ -55,7 +55,7 @@ public:
     QueuedConnection& _queue;
   };
 
-  explicit QueuedConnection(duckdb::DuckDB& db) : _con(db) {}
+  explicit QueuedConnection(const capi::Database& db) : _con(db) {}
 
   QueuedConnection(const QueuedConnection&) = delete;
   QueuedConnection& operator=(const QueuedConnection&) = delete;
@@ -121,7 +121,7 @@ public:
     std::lock_guard<std::mutex> lock(_mutex);
     if (!_busy) return;
     _cancelled = true;
-    if (_canInterrupt) _con.Interrupt();
+    if (_canInterrupt) _con.interrupt();
   }
 
 private:
@@ -161,7 +161,7 @@ private:
     startNext();
   }
 
-  duckdb::Connection _con;
+  capi::Connection _con;
   std::mutex _mutex;
   std::queue<std::function<void()>> _waiting;
   bool _busy = false;

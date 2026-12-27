@@ -3,6 +3,7 @@
 #include "HybridStreamingResultSpec.hpp"
 #include "HybridQueryResult.hpp"
 #include "types.hpp"
+#include "capi/Connection.hpp"
 #include "duckdb_includes.hpp"
 #include <atomic>
 #include <memory>
@@ -17,7 +18,7 @@ namespace margelo::nitro::rnduckdb {
 class HybridStreamingResult : public HybridStreamingResultSpec {
 public:
   HybridStreamingResult(std::unique_ptr<duckdb::QueryResult> result,
-                        std::unique_ptr<duckdb::Connection> ownedConnection);
+                        std::unique_ptr<capi::Connection> ownedConnection);
 
   ~HybridStreamingResult() override {
     close();
@@ -43,7 +44,7 @@ private:
   void releaseIfClosed();
 
   std::unique_ptr<duckdb::QueryResult> _stream;
-  std::unique_ptr<duckdb::Connection> _ownedConnection;
+  std::unique_ptr<capi::Connection> _ownedConnection;
   // To interrupt a running fetch without holding _mutex.
   const duckdb::weak_ptr<duckdb::ClientContext> _context;
   // Set when a fetch fails, so that a failed stream never looks finished.

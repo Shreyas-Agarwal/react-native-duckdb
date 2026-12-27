@@ -1,0 +1,29 @@
+#include "Connection.hpp"
+#include <stdexcept>
+
+namespace margelo::nitro::rnduckdb::capi {
+
+Connection::Connection(const Database& database) {
+  if (duckdb_connect(database._handle, &_handle) != DuckDBSuccess) {
+    throw std::runtime_error("[DuckDB] Cannot connect to the database");
+  }
+  // DuckDB only knows the progress of a query if this is on when the query starts. It is turned
+  // on once, because it takes a statement of its own. If the settings are locked, it stays off.
+  set("enable_progress_bar_print", "false");
+  set("enable_progress_bar", "true");
+}
+
+bool Connection::set(const std::string& name, const std::string& value) {
+  std::string sql = "SET " + name + " = '";
+  for (char c : value) {
+    if (c == '\'') sql += '\'';
+    sql += c;
+  }
+  sql += "'";
+  duckdb_result result{};
+  auto state = duckdb_query(_handle, sql.c_str(), &result);
+  duckdb_destroy_result(&result);
+  return state == DuckDBSuccess;
+}
+
+} // namespace margelo::nitro::rnduckdb::capi

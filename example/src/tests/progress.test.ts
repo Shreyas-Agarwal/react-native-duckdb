@@ -155,3 +155,47 @@ TestRegistry.registerTest('Progress Callbacks', 'Works with several statements',
     db.close()
   }
 })
+
+TestRegistry.registerTest('Progress Callbacks', 'Settings behind the progress', async () => {
+  const db = HybridDuckDB.open(':memory:', ONE_THREAD)
+  const setting = (on: typeof db) =>
+    on.executeSync("SELECT current_setting('enable_progress_bar') AS tracked").toRows()[0]!.tracked
+  const countCallbacks = async (on: typeof db) => {
+    let count = 0
+    await on.execute(
+      'SELECT count(*) FROM tracked t1 INNER JOIN tracked t2 ON (t1.a = t2.a)',
+      undefined,
+      { onProgress: () => count++ }
+    )
+    return count
+  }
+  try {
+    db.executeSync('CREATE TABLE tracked AS SELECT range a FROM range(1000000)')
+    const connection = db.connect()
+    if (setting(db) !== true) throw new Error('Expected progress to be tracked')
+    if (setting(connection) !== true) throw new Error('Expected it on other connections too')
+
+    db.executeSync('SET enable_progress_bar = false')
+    if ((await countCallbacks(db)) !== 0) throw new Error('Expected no callbacks once turned off')
+    if ((await countCallbacks(connection)) === 0) {
+      throw new Error('Expected the other connection to keep its own setting')
+    }
+
+    db.executeSync('SET lock_configuration = true')
+    const locked = db.connect()
+    if (setting(locked) !== false) throw new Error('Expected locked settings to stay as they are')
+    if ((await countCallbacks(locked)) !== 0) throw new Error('Expected no callbacks when locked')
+  } finally {
+    db.close({ force: true })
+  }
+})
+
+TestRegistry.registerTest('Progress Callbacks', 'Opening with locked settings', async () => {
+  const db = HybridDuckDB.open(':memory:', { lock_configuration: 'true' })
+  try {
+    const { v } = db.executeSync('SELECT 42 AS v').toRows()[0]!
+    if (v !== 42) throw new Error(`Expected 42, got ${v}`)
+  } finally {
+    db.close()
+  }
+})

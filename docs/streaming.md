@@ -254,3 +254,10 @@ Progress callbacks fire only on async methods:
 ### Priority
 
 When both per-query and per-connection callbacks are set, the **per-query callback takes priority**.
+
+### DuckDB Settings
+
+DuckDB only knows the progress of a query while its `enable_progress_bar` setting is on, so the library turns it on for every connection. Nothing is printed. There are no progress callbacks if:
+
+- you turn it off with `SET enable_progress_bar = false`, which affects only that connection
+- the settings were locked with `lock_configuration` before the connection was opened. That includes the connection that `stream()` opens for itself.

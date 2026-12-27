@@ -1,14 +1,15 @@
 #include "HybridStreamingResult.hpp"
+#include "capi/cppConnection.hpp"
 
 namespace margelo::nitro::rnduckdb {
 
 HybridStreamingResult::HybridStreamingResult(
     std::unique_ptr<duckdb::QueryResult> result,
-    std::unique_ptr<duckdb::Connection> ownedConnection)
+    std::unique_ptr<capi::Connection> ownedConnection)
     : HybridObject(TAG),
       _stream(std::move(result)),
       _ownedConnection(std::move(ownedConnection)),
-      _context(_ownedConnection->context) {
+      _context(cppConnection(*_ownedConnection).context) {
 
   for (auto& name : _stream->names) {
     _columnNames.push_back(name);

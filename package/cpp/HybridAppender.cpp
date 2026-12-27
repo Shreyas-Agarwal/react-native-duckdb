@@ -1,4 +1,5 @@
 #include "HybridAppender.hpp"
+#include "capi/cppConnection.hpp"
 
 namespace margelo::nitro::rnduckdb {
 
@@ -6,7 +7,7 @@ HybridAppender::HybridAppender(const std::shared_ptr<QueuedConnection>& con, con
                                std::optional<double> flushEvery)
     : HybridObject(TAG) {
   _appender = con->run([&](const auto& turn) {
-    return std::make_unique<QueuedAppender>(con, turn.con, table);
+    return std::make_unique<QueuedAppender>(con, cppConnection(turn.con), table);
   });
   if (flushEvery && *flushEvery > 0) {
     _flushEvery = static_cast<uint64_t>(*flushEvery);

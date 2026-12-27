@@ -1,4 +1,5 @@
 #include "queries.hpp"
+#include "capi/cppConnection.hpp"
 #include <stdexcept>
 
 namespace margelo::nitro::rnduckdb {
@@ -13,36 +14,6 @@ std::unique_ptr<T> checked(std::unique_ptr<T> result) {
   return result;
 }
 
-// Makes DuckDB keep track of a query's progress, without printing it.
-class ProgressTracking {
-public:
-  ProgressTracking(duckdb::Connection& con, bool enable)
-      : _config(con.context->config),
-        _enable(enable),
-        _enabledBefore(_config.enable_progress_bar),
-        _printedBefore(_config.print_progress_bar) {
-    if (!_enable) return;
-    _config.enable_progress_bar = true;
-    _config.print_progress_bar = false;
-  }
-
-  ~ProgressTracking() {
-    // Without tracking, leave it alone: the query itself may have changed these settings.
-    if (!_enable) return;
-    _config.enable_progress_bar = _enabledBefore;
-    _config.print_progress_bar = _printedBefore;
-  }
-
-  ProgressTracking(const ProgressTracking&) = delete;
-  ProgressTracking& operator=(const ProgressTracking&) = delete;
-
-private:
-  duckdb::ClientConfig& _config;
-  bool _enable;
-  bool _enabledBefore;
-  bool _printedBefore;
-};
-
 // Runs a query in its turn, so that cancel() can stop it.
 std::unique_ptr<duckdb::QueryResult> runPendingInTurn(
     const QueuedConnection::Turn& turn,
@@ -50,14 +21,14 @@ std::unique_ptr<duckdb::QueryResult> runPendingInTurn(
     const OnProgress& onProgress) {
   // Creating the pending query made DuckDB forget an earlier interrupt. Running it does not, so
   // from here on cancel() reaches the query by itself.
-  if (turn.isCancelled()) turn.con.Interrupt();
+  if (turn.isCancelled()) turn.con.interrupt();
   return runPending(turn.con, std::move(pending), onProgress);
 }
 
 } // namespace
 
 std::unique_ptr<duckdb::QueryResult> runPending(
-    duckdb::Connection& con,
+    capi::Connection& con,
     std::unique_ptr<duckdb::PendingQueryResult> pending,
     const OnProgress& onProgress) {
   pending = checked(std::move(pending));
@@ -69,7 +40,7 @@ std::unique_ptr<duckdb::QueryResult> runPending(
       if (status == duckdb::PendingExecutionResult::BLOCKED) {
         pending->WaitForTask();
       }
-      double pct = con.GetQueryProgress();
+      double pct = con.progress();
       int pctInt = static_cast<int>(pct);
       if (pct >= 0 && pctInt != lastPctInt) {
         (*onProgress)(pct);
@@ -86,23 +57,23 @@ std::unique_ptr<duckdb::QueryResult> runQuery(
     const std::string& sql,
     const std::optional<DuckDBParams>& params,
     const OnProgress& onProgress) {
-  ProgressTracking tracking(turn.con, onProgress.has_value());
+  auto& con = cppConnection(turn.con);
 
   if (params && !params->empty()) {
-    auto statement = checked(turn.con.Prepare(sql));
+    auto statement = checked(con.Prepare(sql));
     auto values = toValues(*params);
     return runPendingInTurn(turn, statement->PendingQuery(values, false), onProgress);
   }
 
   duckdb::vector<duckdb::unique_ptr<duckdb::SQLStatement>> statements;
   try {
-    statements = turn.con.ExtractStatements(sql);
+    statements = con.ExtractStatements(sql);
   } catch (const std::exception& e) {
     throw std::runtime_error("[DuckDB] " + duckdb::ErrorData(e).Message());
   }
   if (statements.empty()) {
     // Only spaces or comments. DuckDB has an empty result for that.
-    return checked<duckdb::QueryResult>(turn.con.Query(sql));
+    return checked<duckdb::QueryResult>(con.Query(sql));
   }
 
   // With several statements, the result is that of the first one that returns rows.
@@ -110,7 +81,7 @@ std::unique_ptr<duckdb::QueryResult> runQuery(
   bool hasRows = false;
   for (auto& statement : statements) {
     turn.throwIfCancelled();
-    auto pending = turn.con.PendingQuery(std::move(statement), false);
+    auto pending = con.PendingQuery(std::move(statement), false);
     bool returnsRows = !pending->HasError() &&
       pending->properties.return_type == duckdb::StatementReturnType::QUERY_RESULT;
     auto current = runPendingInTurn(turn, std::move(pending), onProgress);
@@ -127,8 +98,7 @@ std::unique_ptr<duckdb::QueryResult> runNamedQuery(
     const std::string& sql,
     const DuckDBNamedParams& params,
     const OnProgress& onProgress) {
-  ProgressTracking tracking(turn.con, onProgress.has_value());
-  auto statement = checked(turn.con.Prepare(sql));
+  auto statement = checked(cppConnection(turn.con).Prepare(sql));
   auto values = toNamedValues(params);
   return runPendingInTurn(turn, statement->PendingQuery(values, false), onProgress);
 }
@@ -163,7 +133,7 @@ int64_t countChangedRows(duckdb::MaterializedQueryResult& result) {
 BatchResult runBatch(const QueuedConnection::Turn& turn, const std::vector<BatchCommand>& commands) {
   // If one of these is interrupted halfway, the transaction stays open for the next call.
   auto runTransactionStep = [&](const char* sql) {
-    return turn.runUninterrupted([&]() { return turn.con.Query(sql); });
+    return turn.runUninterrupted([&]() { return cppConnection(turn.con).Query(sql); });
   };
 
   checked(runTransactionStep("BEGIN TRANSACTION"));
