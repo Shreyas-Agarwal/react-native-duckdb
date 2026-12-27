@@ -112,3 +112,10 @@ On both versions, a C connection is DuckDB's C++ connection object underneath, s
 - **Errors from the appender are readable** (#98). The C API gives the kind of an error as a number, so our code has a list of DuckDB's names for them.
 
 **Update, 28/12/2026, after step 7:** only `profiling.cpp` still includes DuckDB's C++ headers, and only `capi/Streaming.cpp` uses deprecated functions of the C API. `scripts/check-duckdb-headers.sh` checks both in CI.
+
+**Update, 28/12/2026, measured on a phone:** the numbers are in [the baseline](../baseline.md#reading-results).
+
+- **500,000 integers keep 2.5 MB in use instead of 20.5 MB** with `getColumn()`, which is less than calculated above.
+- **Turning timestamps, decimals and UUIDs into text got faster**, not slower: about half the time for 100,000 rows of all three.
+- **Text got slower to copy out of DuckDB**, which `execute` shows. Reading it with `getColumn()` or `toRows()` is still faster than before.
+- **The app is practically the same size.** Our library grew by about 0.1 MB.
