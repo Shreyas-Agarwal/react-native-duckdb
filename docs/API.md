@@ -684,7 +684,7 @@ const rows = result.toRows()
 
 ### `getColumn(index)`
 
-Returns a single column's data in columnar format. Numeric columns return a `NumericColumn` with typed arrays; string columns return `(string | null)[]`.
+Returns a single column's data in columnar format. Most numeric columns and boolean columns return a `NumericColumn` with raw buffers; all other columns, including `DECIMAL` and `HUGEINT`, return `(string | null)[]`.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -693,15 +693,15 @@ Returns a single column's data in columnar format. Numeric columns return a `Num
 **Returns:** `ColumnData` — `NumericColumn | (string | null)[]`
 
 ```ts
-// Numeric column — returns typed ArrayBuffer
+// INTEGER column — dtype is 'float64'
 const col = result.getColumn(0) as NumericColumn
-const view = new Int32Array(col.data)
+const view = new Float64Array(col.data)
 
 // String column — returns plain array
 const names = result.getColumn(1) as (string | null)[]
 ```
 
-See [NumericColumn](#numericcolumn) for the typed array structure.
+See [NumericColumn](#numericcolumn) for the typed array to use for each `dtype`, and for how to check for NULL.
 
 ---
 
@@ -1149,26 +1149,31 @@ Columnar data for numeric and boolean columns. Returned by `QueryResult.getColum
 
 ```ts
 interface NumericColumn {
-  data: ArrayBuffer    // Typed array data
-  validity: ArrayBuffer // Bit mask — 1 = valid, 0 = null
-  dtype: string         // DuckDB type name
+  data: ArrayBuffer     // Raw values, read them with the typed array for dtype
+  validity: ArrayBuffer // One byte per row: 1 = value, 0 = NULL
+  dtype: string         // 'float64', 'bigint64' or 'uint8'
 }
 ```
 
 | Field | Type | Description |
 |-------|------|-------------|
-| data | `ArrayBuffer` | Raw column data. Interpret based on `dtype`: `Int32Array` for INTEGER, `Float64Array` for DOUBLE, `BigInt64Array` for BIGINT, `Uint8Array` for BOOLEAN, etc. |
-| validity | `ArrayBuffer` | Null bitmap. Each bit corresponds to a row: `1` = valid value, `0` = null. Use bitwise operations to check. |
-| dtype | `string` | DuckDB type string (e.g., `"INTEGER"`, `"DOUBLE"`, `"BIGINT"`, `"BOOLEAN"`) |
+| data | `ArrayBuffer` | Raw column data. `dtype` tells which typed array to read it with, see the table below. NULL rows contain `0`. |
+| validity | `ArrayBuffer` | One byte per row: `1` for a value, `0` for NULL. Read it with `Uint8Array`. |
+| dtype | `string` | Format of `data`: `"float64"`, `"bigint64"` or `"uint8"`. This is not the DuckDB type; use `result.columnTypes` for that. |
+
+| DuckDB type | `dtype` | Read `data` with |
+|-------------|---------|------------------|
+| `TINYINT`, `SMALLINT`, `INTEGER`, `UTINYINT`, `USMALLINT`, `UINTEGER`, `FLOAT`, `DOUBLE` | `"float64"` | `Float64Array` |
+| `BIGINT`, `UBIGINT` | `"bigint64"` | `BigInt64Array` |
+| `BOOLEAN` | `"uint8"` | `Uint8Array` (`1` = true, `0` = false) |
 
 ```ts
 const col = result.getColumn(0) as NumericColumn
-const values = new Int32Array(col.data)
-const validBits = new Uint8Array(col.validity)
+const values = new Float64Array(col.data) // dtype is 'float64'
+const validity = new Uint8Array(col.validity)
 
 for (let i = 0; i < result.rowCount; i++) {
-  const isValid = (validBits[Math.floor(i / 8)] >> (i % 8)) & 1
-  if (isValid) console.log(values[i])
+  if (validity[i]) console.log(values[i])
 }
 ```
 
@@ -1182,7 +1187,7 @@ Union type returned by `QueryResult.getColumn()`.
 type ColumnData = NumericColumn | (string | null)[]
 ```
 
-Numeric and boolean columns return `NumericColumn`. All other types (VARCHAR, TIMESTAMP, complex types) return `(string | null)[]`.
+The types listed under [NumericColumn](#numericcolumn) return `NumericColumn`. All other types (VARCHAR, TIMESTAMP, DECIMAL, HUGEINT, complex types) return `(string | null)[]`.
 
 ---
 
