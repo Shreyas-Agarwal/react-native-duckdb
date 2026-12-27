@@ -876,6 +876,8 @@ DuckDB's native bulk insert interface. Significantly faster than individual INSE
 
 Appends a single row. Values must match the target table's column order and types.
 
+A `bigint` can be from -2^63 to 2^64 - 1. A larger or smaller one throws an error; append it as a string instead.
+
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | values | `DuckDBValue[]` | Yes | Column values for one row |
