@@ -4,6 +4,7 @@
 #include "capi/Column.hpp"
 #include "capi/Result.hpp"
 #include "types.hpp"
+#include <jsi/jsi.h>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -34,7 +35,14 @@ public:
 
   size_t getExternalMemorySize() noexcept override;
 
+protected:
+  void loadHybridMethods() override;
+
 private:
+  // toRows(), but it creates the JavaScript objects directly from the columns.
+  jsi::Value toRowsRaw(jsi::Runtime& rt, const jsi::Value& thisVal, const jsi::Value* args,
+                       size_t count);
+
   std::vector<std::string> _columnNames;
   std::vector<std::string> _columnTypes;
   int64_t _rowsChanged = 0;

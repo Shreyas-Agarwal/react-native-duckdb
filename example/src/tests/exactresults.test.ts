@@ -149,6 +149,36 @@ registerResults('Streams', async (db, checks) => {
   }
 })
 
+registerResults('Keys of rows', async (db, checks) => {
+  const keys = async (what: string, sql: string, expected: string) => {
+    checks.equal(
+      `${what}, execute`,
+      show((await db.execute(sql)).toRows().map(Object.entries)),
+      expected
+    )
+    for await (const chunk of streamChunks(await db.stream(sql))) {
+      checks.equal(`${what}, stream`, show(chunk.toRows().map(Object.entries)), expected)
+    }
+  }
+  await keys(
+    'in the order of the columns',
+    'SELECT 1 AS zebra, NULL AS apple, 3 AS mango, 4 AS "Zürich 🚋", 6 AS b, 7 AS a',
+    '[[["zebra", 1], ["apple", null], ["mango", 3], ["Zürich 🚋", 4], ["b", 6], ["a", 7]]]'
+  )
+  await keys(
+    'the last one of the same name',
+    'SELECT 1 AS a, 2 AS b, 3 AS a',
+    '[[["a", 3], ["b", 2]]]'
+  )
+  checks.equal('no rows', db.executeSync('SELECT 1 AS a WHERE false').toRows(), [])
+  checks.equal('no columns', db.executeSync('-- nothing').toRows(), [])
+
+  // Each call creates new objects.
+  const result = db.executeSync('SELECT 1 AS a')
+  result.toRows()[0]!.a = 2
+  checks.equal('called again', result.toRows(), [{ a: 1 }])
+})
+
 registerResults('Batches', async (db, checks) => {
   const batch = async (what: string, queries: string[], expected: number) => {
     const commands = queries.map((query) => ({ query }))

@@ -57,24 +57,29 @@ std::vector<std::variant<NullType, TValue>> listOf(
   return values;
 }
 
-DuckDBValue valueAt(const capi::Column& column, size_t row) {
-  if (column.isNull(row)) return nitro::null;
+jsi::Value valueAt(jsi::Runtime& rt, const capi::Column& column, size_t row) {
+  if (column.isNull(row)) return jsi::Value::null();
   switch (column.kind) {
     case Kind::Boolean: return column.number<bool>(row);
     case Kind::Int8: return static_cast<double>(column.number<int8_t>(row));
     case Kind::Int16: return static_cast<double>(column.number<int16_t>(row));
     case Kind::Int32: return static_cast<double>(column.number<int32_t>(row));
-    case Kind::Int64: return column.number<int64_t>(row);
+    case Kind::Int64: return jsi::BigInt::fromInt64(rt, column.number<int64_t>(row));
     case Kind::Uint8: return static_cast<double>(column.number<uint8_t>(row));
     case Kind::Uint16: return static_cast<double>(column.number<uint16_t>(row));
     case Kind::Uint32: return static_cast<double>(column.number<uint32_t>(row));
-    case Kind::Uint64: return column.number<uint64_t>(row);
+    case Kind::Uint64: return jsi::BigInt::fromUint64(rt, column.number<uint64_t>(row));
     case Kind::Float: return static_cast<double>(column.number<float>(row));
     case Kind::Double: return column.number<double>(row);
-    case Kind::Text: return textAt(column, row);
-    case Kind::Blob: return blobAt(column, row);
+    case Kind::Text: {
+      auto text = column.bytes(row);
+      return jsi::String::createFromUtf8(
+        rt, reinterpret_cast<const uint8_t*>(text.data()), text.size());
+    }
+    case Kind::Blob:
+      return JSIConverter<std::shared_ptr<ArrayBuffer>>::toJSI(rt, blobAt(column, row));
   }
-  return nitro::null;
+  return jsi::Value::null();
 }
 
 } // namespace
@@ -130,18 +135,35 @@ ColumnData HybridQueryResult::getColumn(double index) {
   return listOf(_rows, column, textAt);
 }
 
-std::vector<std::unordered_map<std::string, DuckDBValue>> HybridQueryResult::toRows() {
-  std::vector<std::unordered_map<std::string, DuckDBValue>> rows;
-  rows.reserve(_rows.count);
+void HybridQueryResult::loadHybridMethods() {
+  HybridQueryResultSpec::loadHybridMethods();
+  // In place of toRows() below. Nitro would first need all rows as C++ values, which takes several
+  // times the memory of the result.
+  registerHybrids(this, [](Prototype& prototype) {
+    prototype.registerRawHybridMethod("toRows", 0, &HybridQueryResult::toRowsRaw);
+  });
+}
+
+jsi::Value HybridQueryResult::toRowsRaw(jsi::Runtime& rt, const jsi::Value& /*thisVal*/,
+                                        const jsi::Value* /*args*/, size_t /*count*/) {
+  std::vector<jsi::PropNameID> names;
+  names.reserve(_columnNames.size());
+  for (const auto& name : _columnNames) names.push_back(jsi::PropNameID::forUtf8(rt, name));
+
+  jsi::Array rows(rt, _rows.count);
   for (size_t r = 0; r < _rows.count; r++) {
-    std::unordered_map<std::string, DuckDBValue> row;
-    row.reserve(_columnNames.size());
-    for (size_t c = 0; c < _columnNames.size(); c++) {
-      row[_columnNames[c]] = valueAt(_rows.columns[c], r);
+    jsi::Object row(rt);
+    for (size_t c = 0; c < names.size(); c++) {
+      row.setProperty(rt, names[c], valueAt(rt, _rows.columns[c], r));
     }
-    rows.push_back(std::move(row));
+    rows.setValueAtIndex(rt, r, std::move(row));
   }
   return rows;
+}
+
+std::vector<std::unordered_map<std::string, DuckDBValue>> HybridQueryResult::toRows() {
+  // Nitro needs this one to exist, but JavaScript always gets toRowsRaw().
+  throw std::runtime_error("[DuckDB] toRows() can only be called from JavaScript");
 }
 
 size_t HybridQueryResult::getExternalMemorySize() noexcept {

@@ -680,6 +680,8 @@ const rows = result.toRows()
 // [{ id: 1, name: 'Alice', age: 30 }, { id: 2, name: 'Bob', age: 25 }]
 ```
 
+The keys are in the order of the columns. If two columns have the same name, the object has the value of the last one.
+
 ---
 
 ### `getColumn(index)`
