@@ -33,7 +33,7 @@ A call goes from the app's code down through the four layers of this library. Al
 
 ## 3. How it gets built
 
-DuckDB is compiled from source on the app developer's computer, so the first build is slow. Prebuilt files are [planned](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/20).
+DuckDB is compiled from source on the app developer's computer, so the first build is slow. Prebuilt files are planned, see [record 0008](decisions/0008-prebuilt-binaries.md).
 
 ![Expo and bare React Native apps pass a list of extensions to configure-extensions.js. Together with the DuckDB source, the extension sources and, with httpfs, OpenSSL and libcurl, it goes into the Android build, which makes a native library, and the iOS build, which makes DuckDB.xcframework.](assets/diagrams/build.png)
 

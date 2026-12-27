@@ -13,3 +13,4 @@ A record under discussion is an open pull request. Merging it accepts the decisi
 | [0005](0005-package-name-and-versions.md) | Publish under a personal npm scope, with our own version numbers | 24/12/2026 |
 | [0006](0006-android-test-versions.md) | Test on the oldest and the newest supported Android version | 26/12/2026 |
 | [0007](0007-c-api-port.md) | Port to C API v1 in one thin layer, with typed column buffers | 27/12/2026 |
+| [0008](0008-prebuilt-binaries.md) | Ship DuckDB prebuilt on GitHub releases, in one piece per extension | 27/12/2026 |
