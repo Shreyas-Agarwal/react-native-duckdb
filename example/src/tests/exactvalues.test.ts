@@ -448,10 +448,10 @@ registerTypes('Nested types', [
     values: [['[true, false, NULL]', '[true,false,null]']],
   },
   {
-    // nan and inf are not valid JSON, so JSON.parse() fails on these.
+    // JSON has no NaN and no infinity.
     type: 'DOUBLE[]',
     column: 'text',
-    values: [["[1, 0.1, 1e300, 'nan', '-infinity']", '[1.0,0.1,1e+300,nan,-inf]']],
+    values: [["[1, 0.1, 1e300, 'nan', '-infinity']", '[1.0,0.1,1e+300,null,null]']],
   },
   { type: 'FLOAT[]', column: 'text', values: [['[0.1, 2]', '[0.1,2.0]']] },
   {
@@ -468,10 +468,14 @@ registerTypes('Nested types', [
   },
   { type: 'DECIMAL(10,2)[]', column: 'text', values: [['[1.5, -2]', '[1.50,-2.00]']] },
   {
-    // A bug: \x is not valid JSON either.
     type: 'BLOB[]',
     column: 'text',
-    values: [["['\\x00\\xFF'::BLOB, ''::BLOB]", '["\\x00ff","\\x"]']],
+    values: [["['\\x00\\xFF'::BLOB, ''::BLOB]", '["\\\\x00ff","\\\\x"]']],
+  },
+  {
+    type: 'DECIMAL(2,2)[]',
+    column: 'text',
+    values: [['[0.5, -0.05, 0]', '[0.50,-0.05,0.00]']],
   },
   { type: 'DATE[]', column: 'text', values: [["['2024-03-15']", '["2024-03-15"]']] },
   {
@@ -538,6 +542,32 @@ registerTypes('Nested types', [
     ],
   },
 ])
+
+TestRegistry.registerTest('Exact Values', 'Nested values are valid JSON', async () => {
+  const db = HybridDuckDB.open(':memory:', {})
+  const checks = new Checks()
+  try {
+    const [row] = db
+      .executeSync(
+        `SELECT {'numbers': ['nan'::FLOAT, '-infinity'::FLOAT, 1.5],
+                 'price': 0.25::DECIMAL(2,2),
+                 'raw': '\\x00\\xFF'::BLOB,
+                 'text': 'a "b" \\ ' || chr(10) || chr(1),
+                 'delays': MAP {'nan'::DOUBLE: -0.5::DECIMAL(1,1)}} AS v`
+      )
+      .toRows()
+    checks.equal('parsed', JSON.parse(row!.v as string), {
+      numbers: [null, null, 1.5],
+      price: 0.25,
+      raw: '\\x00ff',
+      text: 'a "b" \\ \n\u0001',
+      delays: [{ key: null, value: -0.5 }],
+    })
+  } finally {
+    db.close()
+  }
+  checks.throwIfDifferent()
+})
 
 // DuckDB hands over 2,048 rows at a time, and can hand over a column as one repeated value or as
 // references to a list of values.
