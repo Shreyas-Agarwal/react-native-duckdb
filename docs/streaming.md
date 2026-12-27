@@ -12,6 +12,8 @@ Create a stream with `db.stream()`:
 const stream = await db.stream('SELECT * FROM large_table')
 ```
 
+A stream runs one statement. Several statements in one call are an error, because the results of the others would be lost. Use `execute()` for those.
+
 ### Properties
 
 | Property | Type | Description |

@@ -4,8 +4,7 @@
 #include "HybridQueryResult.hpp"
 #include "types.hpp"
 #include "capi/Connection.hpp"
-#include "capi/Type.hpp"
-#include "duckdb_includes.hpp"
+#include "capi/Result.hpp"
 #include <atomic>
 #include <memory>
 #include <mutex>
@@ -18,8 +17,8 @@ namespace margelo::nitro::rnduckdb {
 
 class HybridStreamingResult : public HybridStreamingResultSpec {
 public:
-  HybridStreamingResult(std::unique_ptr<duckdb::QueryResult> result,
-                        std::unique_ptr<capi::Connection> ownedConnection);
+  // The connection is only for this stream.
+  HybridStreamingResult(capi::Result stream, std::unique_ptr<capi::Connection> connection);
 
   ~HybridStreamingResult() override {
     close();
@@ -44,10 +43,10 @@ private:
   // Releases the stream after close(), unless a fetch is running, which then does it.
   void releaseIfClosed();
 
-  std::unique_ptr<duckdb::QueryResult> _stream;
-  std::unique_ptr<capi::Connection> _ownedConnection;
-  // To interrupt a running fetch without holding _mutex.
-  const duckdb::weak_ptr<duckdb::ClientContext> _context;
+  std::optional<capi::Result> _stream;
+  // Has its own mutex, so that close() can interrupt a running fetch, which holds _mutex.
+  std::unique_ptr<capi::Connection> _connection;
+  std::mutex _connectionMutex;
   // Set when a fetch fails, so that a failed stream never looks finished.
   std::optional<std::string> _error;
   // Atomic because JavaScript reads them while a background thread fetches.
@@ -58,7 +57,6 @@ private:
 
   std::vector<std::string> _columnNames;
   std::vector<std::string> _columnTypes;
-  std::vector<capi::Type> _types;
 
   static constexpr auto TAG = "StreamingResult";
 };

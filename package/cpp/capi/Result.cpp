@@ -43,16 +43,32 @@ std::vector<std::string> Result::columnTypes() const {
   return names;
 }
 
+Result::Chunk Result::nextChunk() {
+  Chunk chunk(duckdb_fetch_chunk(_handle));
+  if (chunk) return chunk;
+  if (auto* error = duckdb_result_error(&_handle)) {
+    throw std::runtime_error(std::string("[DuckDB] ") + error);
+  }
+  // DuckDB also returns nothing, without an error, if it runs out of memory while it copies a
+  // chunk. If there are more rows after it, this was not the end.
+  if (Chunk(duckdb_fetch_chunk(_handle))) {
+    throw std::runtime_error("[DuckDB] Cannot read all rows of the result");
+  }
+  return nullptr;
+}
+
+std::optional<Rows> Result::nextRows() {
+  auto chunk = nextChunk();
+  if (!chunk) return std::nullopt;
+  RowsReader reader(_names, _types);
+  reader.append(chunk.get());
+  return reader.finish();
+}
+
 Rows& Result::rows() {
   if (!_rows) {
     RowsReader reader(_names, _types);
-    while (auto chunk = duckdb_fetch_chunk(_handle)) {
-      struct Owner {
-        duckdb_data_chunk chunk;
-        ~Owner() { duckdb_destroy_data_chunk(&chunk); }
-      } owner{chunk};
-      reader.append(chunk);
-    }
+    while (auto chunk = nextChunk()) reader.append(chunk.get());
     _rows = reader.finish();
   }
   return *_rows;

@@ -26,8 +26,9 @@ std::string toLower(std::string text) {
 
 // --- PendingResult ---
 
-PendingResult::PendingResult(duckdb_prepared_statement statement) : PendingResult() {
-  if (duckdb_pending_prepared(statement, &_handle) != DuckDBSuccess) throwError();
+PendingResult::PendingResult(duckdb_state state, duckdb_pending_result handle) : PendingResult() {
+  _handle = handle;
+  if (state != DuckDBSuccess) throwError();
 }
 
 void PendingResult::throwError() const {
@@ -123,10 +124,19 @@ void Statement::bindBlob(idx_t parameter, const uint8_t* data, size_t size) {
 }
 
 PendingResult Statement::start() {
-  return PendingResult(_handle);
+  duckdb_pending_result pending = nullptr;
+  auto state = duckdb_pending_prepared(_handle, &pending);
+  return PendingResult(state, pending);
 }
 
 // --- Script ---
+
+std::optional<size_t> Script::count(const Connection& connection, const std::string& sql) {
+  Script script(connection);
+  script._size = duckdb_extract_statements(connection.handle(), sql.c_str(), &script._handle);
+  if (duckdb_extract_statements_error(script._handle)) return std::nullopt;
+  return script._size;
+}
 
 Script::Script(const Connection& connection, const std::string& sql) : Script(connection) {
   _size = duckdb_extract_statements(connection.handle(), sql.c_str(), &_handle);

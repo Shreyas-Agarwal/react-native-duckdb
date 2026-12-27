@@ -117,6 +117,7 @@ registerResults('Streams', async (db, checks) => {
     for await (const chunk of streamChunks(stream)) chunks.push(describe(chunk))
     return [head, ...chunks, `isDone ${stream.isDone}`].join(' / ')
   }
+  const several = '[DuckDB] A stream can only run one statement. Use execute() to run several.'
   const statements: [sql: string, expected: string][] = [
     ['SELECT * FROM s', '1 ["n"] ["INTEGER"] / isDone true'],
     [
@@ -127,23 +128,25 @@ registerResults('Streams', async (db, checks) => {
       'SELECT n FROM s ORDER BY n',
       '1 ["n"] ["INTEGER"] / n INTEGER | rowCount 2 | rowsChanged 0 | [{n: 1}, {n: 2}] / isDone true',
     ],
+    // DuckDB makes two statements of this one.
     [
-      'SELECT 1 AS a; SELECT 2 AS b',
-      '1 ["a"] ["INTEGER"] / a INTEGER | rowCount 1 | rowsChanged 0 | [{a: 1}] / isDone true',
+      'PIVOT s ON n USING count(*) -- one; statement',
+      '2 ["1", "2"] ["BIGINT", "BIGINT"] / 1 BIGINT, 2 BIGINT | rowCount 1 | rowsChanged 0 | [{1: 1n, 2: 1n}] / isDone true',
     ],
+    ['-- nothing', '0 [] [] / isDone true'],
+    ['SELECT 1 AS a; SELECT 2 AS b', several],
+    ["SELECT ';' AS a; SELECT 2 AS b", several],
     ['CREATE TABLE s2 (n INTEGER)', '1 ["Count"] ["BIGINT"] / isDone true'],
   ]
   for (const [sql, expected] of statements) {
     checks.equal(sql, await read(sql).catch((e) => e.message), expected)
   }
-  // With onProgress, the query is prepared first, and that takes only one statement.
-  const several = 'SELECT 1 AS a; SELECT 2 AS b'
-  const withProgress = await read(several, () => {}).catch((e) => e.message)
-  checks.equal(
-    `${several}, with onProgress`,
-    withProgress,
-    '[DuckDB] Invalid Input Error: Cannot prepare multiple statements at once!'
-  )
+  // They run in order: the last one creates a table, so it cannot run twice.
+  db.executeSync('DROP TABLE s2; DELETE FROM s')
+  for (const [sql, expected] of statements) {
+    const withProgress = await read(sql, () => {}).catch((e) => e.message)
+    checks.equal(`${sql}, with onProgress`, withProgress, expected)
+  }
 })
 
 registerResults('Batches', async (db, checks) => {

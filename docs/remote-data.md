@@ -47,7 +47,7 @@ LIMIT 10;
 
 Each format requires its corresponding extension (`parquet`, `json`). CSV is built-in.
 
-A CSV file is downloaded twice if the query has parameters or an `onProgress` callback, or if there are several statements in one call: once to find its columns, and once to read it. To download it once, copy it into a table first, with `CREATE TABLE data AS SELECT * FROM read_csv('https://...')` in a call of its own.
+A CSV file is downloaded twice if you stream the query, if it has parameters or an `onProgress` callback, or if there are several statements in one call: once to find its columns, and once to read it. To download it once, copy it into a table first, with `CREATE TABLE data AS SELECT * FROM read_csv('https://...')` in a call of its own.
 
 ## Configuration
 

@@ -40,6 +40,19 @@ capi::Result runNamedStatement(
     capi::Statement& statement,
     const DuckDBNamedParams& params);
 
+// Starts one statement on a connection of its own. The result hands over its rows with nextRows().
+capi::Result startStream(
+    capi::Connection& con,
+    const std::string& sql,
+    const DuckDBParams& params,
+    const OnProgress& onProgress);
+
+capi::Result startNamedStream(
+    capi::Connection& con,
+    const std::string& sql,
+    const DuckDBNamedParams& params,
+    const OnProgress& onProgress);
+
 // Runs all commands in one transaction, and rolls it back if one of them fails.
 BatchResult runBatch(const QueuedConnection::Turn& turn, const std::vector<BatchCommand>& commands);
 

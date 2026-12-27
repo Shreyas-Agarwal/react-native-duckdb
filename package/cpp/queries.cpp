@@ -68,17 +68,13 @@ void bindParameters(capi::Statement& statement, const DuckDBNamedParams& params)
   binder.throwIfTooMany();
 }
 
-// Runs a statement that has its parameters, so that cancel() can stop it.
-capi::Result runInTurn(
-    const QueuedConnection::Turn& turn, capi::Statement& statement, const OnProgress& onProgress) {
-  auto pending = statement.start();
-  // Starting the statement made DuckDB forget an earlier interrupt.
-  if (turn.isCancelled()) turn.con.interrupt();
-
+// Runs a query that has started, and reports how far it is.
+capi::Result finish(
+    capi::Connection& con, capi::PendingResult& pending, const OnProgress& onProgress) {
   if (onProgress) {
     int lastPctInt = -1;
     while (pending.runPart()) {
-      double pct = turn.con.progress();
+      double pct = con.progress();
       int pctInt = static_cast<int>(pct);
       if (pct >= 0 && pctInt != lastPctInt) {
         (*onProgress)(pct);
@@ -87,6 +83,15 @@ capi::Result runInTurn(
     }
   }
   return pending.finish();
+}
+
+// Runs a statement that has its parameters, so that cancel() can stop it.
+capi::Result runInTurn(
+    const QueuedConnection::Turn& turn, capi::Statement& statement, const OnProgress& onProgress) {
+  auto pending = statement.start();
+  // Starting the statement made DuckDB forget an earlier interrupt.
+  if (turn.isCancelled()) turn.con.interrupt();
+  return finish(turn.con, pending, onProgress);
 }
 
 // Runs the only statement of a script without preparing it first. That makes DuckDB plan it twice if
@@ -103,6 +108,49 @@ capi::Result runInOneStep(
     }
     throw;
   }
+}
+
+// Whether the text itself has several statements. DuckDB can also make several out of one, such as
+// for a PIVOT, which first has to find its columns.
+bool hasSeveralStatements(const capi::Connection& con, const std::string& sql, size_t count) {
+  // A semicolon separates statements if the text before it has some of them, but not all. If it is
+  // in a string, the text before it has a syntax error. In a comment, it already has them all.
+  for (auto end = sql.find(';'); end != std::string::npos; end = sql.find(';', end + 1)) {
+    auto before = capi::Script::count(con, sql.substr(0, end));
+    if (before && *before > 0 && *before < count) return true;
+  }
+  return false;
+}
+
+template <typename TParams>
+capi::Result startAnyStream(
+    capi::Connection& con,
+    const std::string& sql,
+    const TParams& params,
+    const OnProgress& onProgress) {
+  auto stream = [&](capi::Statement statement) {
+    bindParameters(statement, params);
+    auto pending = statement.startStreaming();
+    return finish(con, pending, onProgress);
+  };
+
+  auto count = capi::Script::count(con, sql);
+  if (count && *count > 1) {
+    if (hasSeveralStatements(con, sql, *count)) {
+      throw std::runtime_error(
+        "[DuckDB] A stream can only run one statement. Use execute() to run several.");
+    }
+    // With parameters, it is not known which of the statements they belong to, so that is left to
+    // the error below.
+    if (params.empty()) {
+      capi::Script script(con, sql);
+      for (size_t i = 0; i + 1 < script.size(); i++) script.prepare(i).start().finish();
+      return stream(script.prepare(script.size() - 1));
+    }
+  }
+  // Only spaces or comments. DuckDB has an empty result for that.
+  if (count && *count == 0 && params.empty()) return con.query(sql);
+  return stream(capi::Statement(con, sql));
 }
 
 } // namespace
@@ -158,6 +206,22 @@ capi::Result runNamedStatement(
     const DuckDBNamedParams& params) {
   bindParameters(statement, params);
   return runInTurn(turn, statement, std::nullopt);
+}
+
+capi::Result startStream(
+    capi::Connection& con,
+    const std::string& sql,
+    const DuckDBParams& params,
+    const OnProgress& onProgress) {
+  return startAnyStream(con, sql, params, onProgress);
+}
+
+capi::Result startNamedStream(
+    capi::Connection& con,
+    const std::string& sql,
+    const DuckDBNamedParams& params,
+    const OnProgress& onProgress) {
+  return startAnyStream(con, sql, params, onProgress);
 }
 
 BatchResult runBatch(const QueuedConnection::Turn& turn, const std::vector<BatchCommand>& commands) {

@@ -2,13 +2,14 @@
 
 #include "Column.hpp"
 #include "Type.hpp"
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
 namespace margelo::nitro::rnduckdb::capi {
 
-// What a query returned. DuckDB has already run it, and still holds the rows.
+// What a query returned. DuckDB still holds the rows, or finds them on the way if it is a stream.
 class Result {
 public:
   // Takes over what DuckDB returned, and throws if it is an error.
@@ -32,8 +33,20 @@ public:
   // Copies all rows out of DuckDB. Can be called once.
   Rows takeRows();
 
+  // Copies the next rows of a stream, or returns nothing at the end. Throws if the query fails
+  // partway through.
+  std::optional<Rows> nextRows();
+
 private:
   Result() = default;
+
+  struct DestroyChunk {
+    void operator()(duckdb_data_chunk chunk) const { duckdb_destroy_data_chunk(&chunk); }
+  };
+  using Chunk = std::unique_ptr<_duckdb_data_chunk, DestroyChunk>;
+
+  // Empty at the end.
+  Chunk nextChunk();
 
   // DuckDB hands over each row once, so they are kept from the first time they are needed.
   Rows& rows();
