@@ -2,7 +2,7 @@
 // cannot alter it unnoticed. A few of these are bugs. They are marked, and stay until they are
 // fixed on purpose.
 import { TestRegistry } from '../testing/TestRegistry'
-import { Checks, errorFrom } from '../testing/expect'
+import { Checks } from '../testing/expect'
 import { HybridDuckDB, streamChunks } from 'react-native-duckdb'
 import type { ColumnData, QueryResult } from 'react-native-duckdb'
 
@@ -357,6 +357,15 @@ registerTypes('Dates and times', [
     ],
   },
   {
+    type: 'TIME_NS',
+    column: 'text',
+    values: [
+      ["'00:00:00'", '00:00:00'],
+      ["'10:30:00.123456789'", '10:30:00.123456789'],
+      ["'23:59:59.999999999'", '23:59:59.999999999'],
+    ],
+  },
+  {
     type: 'TIMETZ',
     name: 'TIME WITH TIME ZONE',
     column: 'text',
@@ -542,33 +551,6 @@ registerTypes('Nested types', [
     ],
   },
 ])
-
-// DuckDB 1.4 does not pass this type on. It does from 2.0 on, and then this is a type like the others.
-TestRegistry.registerTest('Exact Values', 'TIME_NS has to be converted to text', async () => {
-  const db = HybridDuckDB.open(':memory:', {})
-  const checks = new Checks()
-  const message =
-    'Cannot read the column "t", because DuckDB does not pass on its type. ' +
-    'Convert it to text in the query, with CAST(... AS VARCHAR).'
-  try {
-    const sql = "SELECT '10:30:00.123456789'::TIME_NS AS t"
-    const check = async (how: string, call: () => unknown) => {
-      const error = await errorFrom(call)
-      checks.equal(how, error.includes(message) ? message : error, message)
-    }
-    await check('executeSync', () => db.executeSync(sql))
-    await check('in a list', () => db.execute(`SELECT [t] AS t FROM (${sql})`))
-    const stream = await db.stream(sql)
-    await check('stream', () => stream.fetchChunk())
-    stream.close()
-    checks.equal('as text', db.executeSync(`SELECT t::VARCHAR AS t FROM (${sql})`).toRows(), [
-      { t: '10:30:00.123456789' },
-    ])
-  } finally {
-    db.close()
-  }
-  checks.throwIfDifferent()
-})
 
 // We write the names of types ourselves, and DuckDB puts its keywords in quotes.
 TestRegistry.registerTest('Exact Values', 'Names of fields in a type', async () => {

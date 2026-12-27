@@ -1,5 +1,4 @@
 # Generated or vendored
-duckdb/
 package/lib/
 package/nitrogen/generated/
 package/plugin/build/

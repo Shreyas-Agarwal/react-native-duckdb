@@ -5,16 +5,18 @@
 import { TestRegistry } from '../testing/TestRegistry'
 import { HybridDuckDB } from 'react-native-duckdb'
 
-const PARQUET_BASE = 'https://raw.githubusercontent.com/apache/parquet-testing/master/data'
+// A copy of files on GitHub. GitHub's own server for them has a certificate that Android 7.0 does not
+// know, and this one allows partial downloads, which DuckDB needs to read only a part of a Parquet file.
+const PARQUET_BASE = 'https://fastly.jsdelivr.net/gh/apache/parquet-testing@master/data'
 
 // Pokemon JSON dataset (809 pokemon with stats)
-const POKEMON_JSON = 'https://raw.githubusercontent.com/fanzeyi/pokemon.json/master/pokedex.json'
+const POKEMON_JSON = 'https://fastly.jsdelivr.net/gh/fanzeyi/pokemon.json@master/pokedex.json'
 
 // Star Wars characters JSON dataset (87 characters)
-const STARWARS_JSON = 'https://raw.githubusercontent.com/akabab/starwars-api/master/api/all.json'
+const STARWARS_JSON = 'https://fastly.jsdelivr.net/gh/akabab/starwars-api@master/api/all.json'
 
 // Country list CSV (249 countries with codes)
-const COUNTRIES_CSV = 'https://raw.githubusercontent.com/datasets/country-list/master/data.csv'
+const COUNTRIES_CSV = 'https://fastly.jsdelivr.net/gh/datasets/country-list@master/data.csv'
 
 const registerRemoteTest = (name: string, run: () => Promise<void>) =>
   TestRegistry.registerTest('Remote Queries', name, run, { needsInternet: true })
@@ -198,6 +200,65 @@ registerRemoteTest('Network error: invalid URL returns DuckDB error', async () =
     if (!caught) throw new Error('Expected network error but query succeeded')
   } finally {
     db.close()
+  }
+})
+
+// The address in each error shows that the request got as far as checking the certificate.
+for (const [name, host] of [
+  ['signed by nobody known', 'self-signed.badssl.com'],
+  ['for another address', 'wrong.host.badssl.com'],
+  ['expired', 'expired.badssl.com'],
+]) {
+  registerRemoteTest(`Certificate ${name} is refused`, async () => {
+    const db = HybridDuckDB.open(':memory:', {})
+    try {
+      db.executeSync('SET http_retries = 0')
+      let message = 'no error'
+      try {
+        db.executeSync(`SELECT * FROM read_text('https://${host}/')`)
+      } catch (e: any) {
+        message = String(e.message || e)
+      }
+      if (!message.includes('certificate') || !message.includes(host!)) {
+        throw new Error(`Expected an error about the certificate of ${host}, got: ${message}`)
+      }
+    } finally {
+      db.close()
+    }
+  })
+}
+
+registerRemoteTest('HTTPS works with locked settings, on every connection', async () => {
+  const db = HybridDuckDB.open(':memory:', { lock_configuration: 'true' })
+  try {
+    let locked = false
+    try {
+      db.executeSync('SET GLOBAL http_retries = 1')
+    } catch (e: any) {
+      locked = String(e.message || e).includes('locked')
+    }
+    if (!locked) throw new Error('Expected the settings to be locked')
+
+    for (const connection of [db, db.connect()]) {
+      const [row] = connection
+        .executeSync(`SELECT count(*) AS cnt FROM read_csv('${COUNTRIES_CSV}')`)
+        .toRows()
+      if (Number(row!.cnt) <= 0) throw new Error(`Expected rows > 0, got ${row!.cnt}`)
+    }
+  } finally {
+    db.close({ force: true })
+  }
+})
+
+TestRegistry.registerTest('Remote Queries', 'A lock that is not valid is refused', async () => {
+  let message = 'no error'
+  try {
+    HybridDuckDB.open(':memory:', { lock_configuration: 'perhaps' }).close()
+  } catch (e: any) {
+    message = String(e.message || e)
+  }
+  if (!message.includes('lock_configuration')) {
+    throw new Error(`Expected an error about lock_configuration, got: ${message}`)
   }
 })
 

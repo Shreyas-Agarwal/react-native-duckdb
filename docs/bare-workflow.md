@@ -54,7 +54,6 @@ Extensions are configured in your app's `package.json` under the `react-native-d
 | `autocomplete` | SQL autocomplete suggestions |
 | `tpch` | TPC-H benchmark data generator |
 | `tpcds` | TPC-DS benchmark data generator |
-| `delta` | Delta Lake table format |
 
 ## iOS build
 
@@ -63,7 +62,7 @@ Extensions are configured in your app's `package.json` under the `react-native-d
 1. CocoaPods runs the `prepare_command` in `RNDuckDB.podspec`
 2. The prepare command executes `scripts/build-duckdb-ios.sh`
 3. The build script reads extensions from your `package.json` (via `scripts/configure-extensions.js`)
-4. `configure-extensions.js` generates `duckdb/extension/extension_config_local.cmake`
+4. `configure-extensions.js` writes the list of extensions for DuckDB's build
 5. CMake compiles DuckDB from source with selected extensions statically linked
 6. The script builds for both device (`arm64`) and simulator (`arm64`), then creates a combined `DuckDB.xcframework`
 7. The xcframework is vendored into the pod as a static library
@@ -82,7 +81,7 @@ The first build takes several minutes due to DuckDB compilation. Subsequent buil
 
 1. Gradle reads the `RNDuckDB` library's `build.gradle`, which includes the CMake external native build
 2. CMake runs `scripts/configure-extensions.js` with `--app-root` pointing to your project root
-3. The script reads extensions from your `package.json` and generates `extension_config_local.cmake`
+3. The script reads extensions from your `package.json` and writes the list for DuckDB's build
 4. DuckDB is compiled from source via CMake with the NDK toolchain
 5. Extensions are statically linked into the final `.so` library
 6. The build runs for each ABI target (typically `arm64-v8a` and `x86_64`)
@@ -108,10 +107,10 @@ After changing the `extensions` array in `package.json`, you must do a clean reb
 
 ```bash
 # Remove cached DuckDB builds
-rm -rf node_modules/react-native-duckdb/duckdb/build-ios*
+rm -rf node_modules/react-native-duckdb/vendor/duckdb-build-ios
 
 # Remove the cached xcframework
-rm -rf node_modules/react-native-duckdb/package/DuckDB.xcframework
+rm -rf node_modules/react-native-duckdb/DuckDB.xcframework
 
 # Reinstall pods (triggers rebuild)
 cd ios && pod install
@@ -130,8 +129,8 @@ npx react-native run-android
 ### Both platforms (nuclear option)
 
 ```bash
-rm -rf node_modules/react-native-duckdb/duckdb/build-ios*
-rm -rf node_modules/react-native-duckdb/package/DuckDB.xcframework
+rm -rf node_modules/react-native-duckdb/vendor/duckdb-build-ios
+rm -rf node_modules/react-native-duckdb/DuckDB.xcframework
 rm -rf android/.cxx
 cd ios && pod install
 ```
@@ -148,14 +147,9 @@ Extensions in your build config will show `installed = true`. Use `LOAD 'extensi
 
 ## Troubleshooting
 
-### "DuckDB source not found"
+### "Cannot download DuckDB"
 
-The DuckDB source is a git submodule. Initialize it:
-
-```bash
-cd node_modules/react-native-duckdb
-git submodule update --init
-```
+The build downloads DuckDB's source from GitHub once, checks it, and keeps it for all projects in `~/.cache/react-native-duckdb`, or `~/Library/Caches/react-native-duckdb` on a Mac. Set `RNDUCKDB_CACHE_DIR` to use another folder. If your network blocks GitHub, download the file from the address in the error and save it under the name in the error.
 
 ### "Unknown extension" build error
 

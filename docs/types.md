@@ -54,6 +54,7 @@ All temporal types return as **strings** in ISO 8601 format. Timestamps use `T` 
 |-------------|---------|---------------|
 | `DATE` | `string` | `"2024-01-15"` |
 | `TIME` | `string` | `"13:45:30"` |
+| `TIME_NS` | `string` | `"13:45:30.123456789"` |
 | `TIME WITH TIME ZONE` | `string` | `"13:45:30+00"` |
 | `TIMESTAMP` | `string` | `"2024-01-15T13:45:30"` |
 | `TIMESTAMP_S` | `string` | `"2024-01-15T13:45:30"` |
@@ -61,8 +62,6 @@ All temporal types return as **strings** in ISO 8601 format. Timestamps use `T` 
 | `TIMESTAMP_NS` | `string` | `"2024-01-15T13:45:30.123456789"` |
 | `TIMESTAMP WITH TIME ZONE` | `string` | `"2024-01-15T13:45:30+00"` |
 | `INTERVAL` | `string` | `"1 year 2 months 3 days"` |
-
-DuckDB 1.4 does not pass on `TIME_NS`, so reading such a column is an error. Convert it to text in the query, with `CAST(t AS VARCHAR)`.
 
 ```ts
 const result = db.executeSync("SELECT TIMESTAMP '2024-01-15 13:45:30' AS ts, DATE '2024-01-15' AS d")

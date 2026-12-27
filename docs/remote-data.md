@@ -60,8 +60,8 @@ Configure httpfs behavior via SQL `SET` statements:
 | `http_retry_wait_ms` | `100` | Wait between retries in milliseconds |
 | `http_retry_backoff` | `4.0` | Exponential backoff multiplier |
 | `http_keep_alive` | `true` | Reuse TCP connections across requests |
-| `enable_server_cert_verification` | `true` | TLS certificate verification |
-| `ca_cert_file` | *(none)* | Custom CA certificate file path |
+| `enable_curl_server_cert_verification` | `true` | Check the certificate of HTTPS servers |
+| `ca_cert_file` | Android: the certificates the system trusts | File with the certificates to trust |
 | `http_proxy` | *(none)* | HTTP proxy URL |
 
 ```sql
@@ -80,7 +80,11 @@ For HTTP (non-secure) URLs, you would need to add an ATS exception to `Info.plis
 
 ## Certificate validation
 
-The standard OS certificate store is used for TLS validation. Custom certificate pinning is not built-in but can be configured via `SET ca_cert_file` if needed.
+HTTPS servers have to show a certificate that the phone trusts. On Android, the library collects the system's certificates in one file and sets `ca_cert_file` to it, without those the user turned off in Android's settings. Like in other apps, certificates that the user added are not trusted. To trust others, run `SET GLOBAL ca_cert_file = '/path/to/file.pem'` after opening the database. DuckDB does not accept this setting in `open()`.
+
+Old Android versions do not know newer certificate issuers. Android 7.0 refuses many servers that use Let's Encrypt, including `raw.githubusercontent.com`, because it does not have the ISRG Root X1 certificate.
+
+On iOS this has not been tested yet.
 
 ## Proxy support
 

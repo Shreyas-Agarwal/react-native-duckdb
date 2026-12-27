@@ -71,7 +71,7 @@ registerResults('Each kind of statement', async (db, checks) => {
     ['SELECT 5 AS "Count"', 'Count INTEGER | rowCount 1 | rowsChanged 0 | [{Count: 5}]'],
     [
       'SELECT NULL AS nothing, [] AS empty',
-      'nothing INTEGER, empty INTEGER[] | rowCount 1 | rowsChanged 0 | [{empty: "[]", nothing: null}]',
+      'nothing "NULL", empty "NULL"[] | rowCount 1 | rowsChanged 0 | [{empty: "[]", nothing: null}]',
     ],
     ['SELECT 1 AS a, 2 AS a', 'a INTEGER, a INTEGER | rowCount 1 | rowsChanged 0 | [{a: 2}]'],
     ['BEGIN', 'Success BOOLEAN | rowCount 0 | rowsChanged 0 | []'],

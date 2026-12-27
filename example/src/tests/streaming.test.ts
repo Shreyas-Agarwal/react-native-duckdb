@@ -178,10 +178,10 @@ TestRegistry.registerTest(
 TestRegistry.registerTest('Streaming', 'Error partway through — fetchChunk rejects', async () => {
   const db = HybridDuckDB.open(':memory:', {})
   try {
-    // The failing row is far beyond what DuckDB buffers ahead, so the stream
-    // opens and delivers rows before the query fails.
+    // The failing row is far beyond the 10 MB that DuckDB buffers ahead, so the
+    // stream opens and delivers rows before the query fails.
     const stream = await db.stream(
-      "SELECT CASE WHEN i < 1000000 THEN i ELSE error('late failure') END FROM range(1000001) t(i)"
+      "SELECT CASE WHEN i < 4000000 THEN i ELSE error('late failure') END FROM range(4000001) t(i)"
     )
     let chunkCount = 0
     const readToEnd = async () => {

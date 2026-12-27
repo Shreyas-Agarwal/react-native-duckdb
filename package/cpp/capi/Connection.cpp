@@ -19,8 +19,14 @@ Result Connection::query(const std::string& sql) {
   return Result::checked(state, result);
 }
 
-bool Connection::set(const std::string& name, const std::string& value) {
-  std::string sql = "SET " + name + " = '";
+bool Connection::set(const std::string& name, const std::string& value) { return runSet(name, value); }
+
+bool Connection::setGlobal(const std::string& name, const std::string& value) {
+  return runSet("GLOBAL " + name, value);
+}
+
+bool Connection::runSet(const std::string& target, const std::string& value) {
+  std::string sql = "SET " + target + " = '";
   for (char c : value) {
     if (c == '\'') sql += '\'';
     sql += c;

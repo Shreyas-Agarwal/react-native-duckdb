@@ -6,7 +6,6 @@ import tseslint from 'typescript-eslint'
 export default tseslint.config(
   {
     ignores: [
-      'duckdb/',
       '**/node_modules/',
       '**/.cxx/',
       'package/lib/',
@@ -62,6 +61,7 @@ export default tseslint.config(
       globals: {
         __dirname: 'readonly',
         console: 'readonly',
+        fetch: 'readonly',
         module: 'writable',
         process: 'readonly',
         require: 'readonly',

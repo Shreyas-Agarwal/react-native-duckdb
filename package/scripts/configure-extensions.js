@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Build-time extension configuration for react-native-duckdb.
-// Reads extensions from consumer's package.json and generates
-// duckdb/extension/extension_config_local.cmake.
+// Reads extensions from consumer's package.json and generates a CMake file
+// that DuckDB's build includes (DUCKDB_EXTENSION_CONFIGS).
 
 const fs = require('fs')
 const path = require('path')
@@ -14,33 +14,39 @@ const IN_TREE_EXTENSIONS = [
   'autocomplete',
   'tpch',
   'tpcds',
-  'delta',
 ]
 
+// The versions in .github/config/extensions of the DuckDB release, unless noted.
 const OUT_OF_TREE_EXTENSIONS = {
   sqlite_scanner: {
     git_url: 'https://github.com/duckdb/duckdb-sqlite',
-    git_tag: '0c93d610af1e1f66292559fcf0f01a93597a98b6',
+    git_tag: 'ce0987fda4f6393231c6783ee32f72ab873a6d3e',
+    submodules: 'database-connector',
   },
   httpfs: {
     git_url: 'https://github.com/duckdb/duckdb-httpfs',
-    git_tag: '13f8a814d41a978c3f19eb1dc76069489652ea6f',
+    git_tag: 'f71cfdb4bff85b9e15b1f3b842d9aa395aff0167',
   },
   fts: {
     git_url: 'https://github.com/duckdb/duckdb-fts',
-    git_tag: '39376623630a968154bef4e6930d12ad0b59d7fb',
-    include_dir: 'extension/fts/include',
+    // Newer than in DuckDB 2.0.1, which names a commit that only compiles after applying patches
+    // with Python. This one, from the branch for DuckDB 2.0, contains them.
+    git_tag: 'ff957fed534226c82deed958e86642b849ee44af',
   },
   vss: {
     git_url: 'https://github.com/duckdb/duckdb-vss',
-    git_tag: '4d07d6e3f6ce87013ae59a24b8d8c6740f2db307',
+    git_tag: '3685131eacaf0d467d430be5c4e5e7d1d483437a',
   },
+}
+
+const REMOVED_EXTENSIONS = {
+  delta: 'it needs Rust, and does not support Android or iOS',
 }
 
 const ALL_VALID = [...IN_TREE_EXTENSIONS, ...Object.keys(OUT_OF_TREE_EXTENSIONS)]
 
 // DuckDB's extension_config.cmake loads these by default
-const DEFAULT_EXTENSIONS = ['core_functions', 'parquet']
+const DEFAULT_EXTENSIONS = ['core_functions', 'parquet', 'json', 'icu']
 
 // Not optional: sum(), avg(), list_value(), date_trunc() and many other basics are in here.
 const REQUIRED_EXTENSION = 'core_functions'
@@ -96,11 +102,11 @@ function findConsumerPackageJson(startDir) {
 
 function parseArgs() {
   const args = process.argv.slice(2)
-  const opts = { duckdbPath: null, appRoot: null, extensions: null }
+  const opts = { output: null, appRoot: null, extensions: null }
 
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--duckdb-path' && args[i + 1]) {
-      opts.duckdbPath = args[i + 1]
+    if (args[i] === '--output' && args[i + 1]) {
+      opts.output = args[i + 1]
       i++
     } else if (args[i] === '--app-root' && args[i + 1]) {
       opts.appRoot = args[i + 1]
@@ -110,10 +116,10 @@ function parseArgs() {
       i++
     } else if (args[i] === '--help') {
       console.log(
-        'Usage: configure-extensions.js [--duckdb-path <path>] [--app-root <path>] [--extensions <list>]'
+        'Usage: configure-extensions.js --output <file> [--app-root <path>] [--extensions <list>]'
       )
       console.log('')
-      console.log('Generates duckdb/extension/extension_config_local.cmake.')
+      console.log("Generates a file for DuckDB's CMake option DUCKDB_EXTENSION_CONFIGS.")
       console.log('')
       console.log('--extensions  Comma-separated extension list (overrides package.json)')
       console.log(
@@ -150,8 +156,8 @@ function generateCmake(extensions) {
     if (OUT_OF_TREE_EXTENSIONS[ext]) {
       const oot = OUT_OF_TREE_EXTENSIONS[ext]
       let cmd = `duckdb_extension_load(${ext} GIT_URL ${oot.git_url} GIT_TAG ${oot.git_tag}`
-      if (oot.include_dir) {
-        cmd += ` INCLUDE_DIR ${oot.include_dir}`
+      if (oot.submodules) {
+        cmd += ` SUBMODULES ${oot.submodules}`
       }
       cmd += ')'
       lines.push(cmd)
@@ -159,6 +165,8 @@ function generateCmake(extensions) {
       lines.push(`duckdb_extension_load(${ext})`)
     }
   }
+  lines.push('', '# Without this, DuckDB compiles them but does not include them')
+  lines.push(`duckdb_extension_statically_link(${extensions.join(' ')})`)
 
   lines.push('')
   return lines.join('\n')
@@ -167,15 +175,8 @@ function generateCmake(extensions) {
 function main() {
   const opts = parseArgs()
 
-  // Resolve duckdb path
-  const scriptDir = __dirname
-  const duckdbPath = opts.duckdbPath
-    ? path.resolve(opts.duckdbPath)
-    : path.resolve(scriptDir, '..', '..', 'duckdb')
-
-  if (!fs.existsSync(path.join(duckdbPath, 'CMakeLists.txt'))) {
-    console.error(`❌ react-native-duckdb: DuckDB source not found at ${duckdbPath}`)
-    console.error('   Run: git submodule update --init')
+  if (!opts.output) {
+    console.error('❌ react-native-duckdb: configure-extensions.js needs --output <file>')
     process.exit(1)
   }
 
@@ -204,9 +205,10 @@ function main() {
   const invalid = extensions.filter((name) => !ALL_VALID.includes(name))
   if (invalid.length > 0) {
     for (const name of invalid) {
-      console.error(
-        `❌ react-native-duckdb: Unknown extension '${name}'. Valid extensions: ${ALL_VALID.join(', ')}`
-      )
+      const problem = Object.hasOwn(REMOVED_EXTENSIONS, name)
+        ? `Extension '${name}' is no longer available: ${REMOVED_EXTENSIONS[name]}.`
+        : `Unknown extension '${name}'.`
+      console.error(`❌ react-native-duckdb: ${problem} Valid extensions: ${ALL_VALID.join(', ')}`)
     }
     process.exit(1)
   }
@@ -229,14 +231,11 @@ function main() {
 
   // Generate cmake config
   const cmakeContent = generateCmake(extensions)
-  const outputPath = path.join(duckdbPath, 'extension', 'extension_config_local.cmake')
+  const outputPath = path.resolve(opts.output)
+  fs.mkdirSync(path.dirname(outputPath), { recursive: true })
   fs.writeFileSync(outputPath, cmakeContent)
   console.log(`✅ react-native-duckdb: Generated ${outputPath}`)
   console.log(`   Extensions: ${extensions.join(', ')}`)
-
-  // Write marker file for build cache
-  const markerPath = path.join(duckdbPath, '.extensions-configured')
-  fs.writeFileSync(markerPath, JSON.stringify({ extensions, timestamp: new Date().toISOString() }))
 }
 
 main()

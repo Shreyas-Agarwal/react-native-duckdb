@@ -42,6 +42,8 @@ When both `package.json` and `app.json` are configured, `app.json` takes priorit
 
 List every other extension you need. Invalid extension names cause a build error with a clear message.
 
+An app can only use the extensions it was built with. DuckDB can also download missing extensions and run them, but this library turns that off (`autoinstall_known_extensions` and `autoload_known_extensions`).
+
 ## Available Extensions
 
 | Extension | Description | Required For |
@@ -57,7 +59,6 @@ List every other extension you need. Invalid extension names cause a build error
 | `autocomplete` | SQL autocomplete suggestions | Editor integrations |
 | `tpch` | TPC-H benchmark data generator | Benchmarking |
 | `tpcds` | TPC-DS benchmark data generator | Benchmarking |
-| `delta` | Delta Lake table format | Reading Delta Lake tables |
 
 ---
 
@@ -168,8 +169,8 @@ Configure via SQL `SET` statements:
 | `http_retry_wait_ms` | `100` | Wait between retries in milliseconds |
 | `http_retry_backoff` | `4.0` | Exponential backoff multiplier |
 | `http_keep_alive` | `true` | Reuse connections |
-| `enable_server_cert_verification` | `true` | TLS certificate verification |
-| `ca_cert_file` | (none) | Custom CA certificate file path |
+| `enable_curl_server_cert_verification` | `true` | Check the certificate of HTTPS servers |
+| `ca_cert_file` | Android: the certificates the system trusts | File with the certificates to trust |
 
 ```ts
 db.executeSync("SET http_timeout = 30")
@@ -179,7 +180,7 @@ db.executeSync("SET http_retries = 3")
 ### Platform Notes
 
 - **iOS ATS:** HTTPS URLs satisfy App Transport Security by default. HTTP URLs require an ATS exception in `Info.plist`.
-- **Certificate validation:** Uses the OS certificate store. Custom pinning via `SET ca_cert_file` if needed.
+- **Certificate validation:** Uses the certificates the system trusts, or your own `ca_cert_file`. See [remote data](remote-data.md#certificate-validation).
 - **Binary size:** httpfs adds OpenSSL + libcurl (~2-4 MB per platform).
 
 ---
@@ -232,8 +233,12 @@ const results = db.executeSync(`
 
 ```ts
 const results = db.executeSync(`
-  SELECT *, fts_main_books.match_bm25(id, 'database', fields := 'title') AS score
-  FROM books WHERE score IS NOT NULL ORDER BY score DESC
+  SELECT *
+  FROM (
+    SELECT *, fts_main_books.match_bm25(id, 'database', fields := 'title') AS score
+    FROM books
+  ) sq
+  WHERE score IS NOT NULL ORDER BY score DESC
 `)
 ```
 

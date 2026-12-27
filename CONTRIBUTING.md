@@ -21,15 +21,13 @@ By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ### Getting the code
 
-DuckDB's source is a git submodule, so clone with submodules:
-
 ```bash
-git clone --recurse-submodules https://github.com/Shreyas-Agarwal/react-native-duckdb.git
+git clone https://github.com/Shreyas-Agarwal/react-native-duckdb.git
 cd react-native-duckdb
 bun install
 ```
 
-If you already cloned without them, run `git submodule update --init`.
+The first build downloads DuckDB's source to `package/vendor/duckdb`. The version is set in `package/scripts/duckdb-source.json`.
 
 ### Running the example app
 

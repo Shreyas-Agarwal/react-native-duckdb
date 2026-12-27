@@ -76,7 +76,7 @@ To change a version, change it in the file named here.
 
 | What | Version today | Set in |
 |---|---|---|
-| **DuckDB** | 1.4.4 | The `duckdb` submodule's commit |
+| **DuckDB** | 2.0.1 | `package/scripts/duckdb-source.json` |
 | **sqlite_scanner, httpfs, fts, vss** | One commit each | `package/scripts/configure-extensions.js` |
 | **OpenSSL, libcurl** | 3.4.1, 8.12.1 | `package/scripts/build-openssl-curl.sh` |
 | **React Native**, allowed for apps | 0.87 or newer | `peerDependencies` in `package/package.json` |
@@ -101,7 +101,7 @@ We support what React Native itself supports, see [0003](decisions/0003-supporte
 | Expo | SDK 58 | Nothing yet |
 | Android | 7 or newer, 64-bit only | 7 and 17 |
 | iOS | 15.1 or newer, or 16.4 with Expo | Nothing yet |
-| DuckDB inside | 1.4.4 today, 2.0 in the first release | 1.4.4 |
+| DuckDB inside | 2.0 | 2.0.1 |
 
 ## 8. What is tested, and when
 
@@ -116,8 +116,8 @@ The on-device tests run inside the example app. They are in `example/src/tests`.
 
 ## 9. Where DuckDB is going
 
-DuckDB 1.4 is no longer supported by its makers. We get to 2.0 in two steps, so that a failure points at one change, see [0002](decisions/0002-duckdb-upgrade-path.md). The first one, moving to the C API, is done.
+We moved from DuckDB 1.4 to 2.0 in two steps, so that a failure pointed at one change, see [0002](decisions/0002-duckdb-upgrade-path.md). Both are done: first the C API, then the upgrade.
 
-![Before, DuckDB 1.4.4 with internal C++ classes. Now, 1.4.4 with the stable C API. Next, DuckDB 2.0, then the first release, then each long-term support version.](assets/diagrams/duckdb-path.png)
+![Before, DuckDB 1.4.4 with internal C++ classes, then 1.4.4 with the stable C API. Now, DuckDB 2.0. Next, the first release, then each long-term support version.](assets/diagrams/duckdb-path.png)
 
 DuckDB 1.5 is skipped, and nothing is released on 1.4.

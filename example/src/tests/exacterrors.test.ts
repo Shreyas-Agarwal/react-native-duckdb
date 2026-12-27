@@ -22,22 +22,21 @@ function registerErrors(name: string, cases: (db: Database) => ErrorCase[]) {
 }
 
 registerErrors('SQL', (db) => {
-  const place = '\n\nLINE 1: SELEC 1\n        ^'
-  const syntax = `[DuckDB] Parser Error: syntax error at or near "SELEC"${place}`
+  const syntax =
+    '[DuckDB] Parser Error: syntax error at or near "SELEC"\n\nLINE 1: SELEC 1\n        ^^^^^'
   const missing =
     '[DuckDB] Catalog Error: Table with name missing does not exist!\nDid you mean "pg_settings"?'
   const statements: { sql: string; error: string; prepared?: string; streamed?: string }[] = [
-    // Where DuckDB prepares the text itself, it adds the place of a syntax error twice.
-    { sql: 'SELEC 1', error: syntax, prepared: syntax + place, streamed: syntax + place },
+    { sql: 'SELEC 1', error: syntax },
     {
       sql: 'SELECT * FROM missing',
-      error: `${missing}\n\nLINE 1: SELECT * FROM missing\n                      ^`,
+      error: `${missing}\n\nLINE 1: SELECT * FROM missing\n                      ^^^^^^^`,
     },
     {
       sql: "SELECT 'abc'::INTEGER",
       error:
         "[DuckDB] Conversion Error: Could not convert string 'abc' to INT32" +
-        "\n\nLINE 1: SELECT 'abc'::INTEGER\n                    ^",
+        "\n\nLINE 1: SELECT 'abc'::INTEGER\n                    ^^^^^^^^^",
     },
     {
       sql: 'SELECT 1; SELECT * FROM missing',
@@ -79,12 +78,12 @@ registerErrors('Parameters', (db) => {
     [
       'none given',
       () => db.executeSync('SELECT ? AS v'),
-      'Database.executeSync(...): [DuckDB] Invalid Input Error: Values were not provided for the following prepared statement parameters: 1',
+      'Database.executeSync(...): [DuckDB] Invalid Input Error: Values were not provided for the following parameters: 1',
     ],
     [
       'one missing',
       () => db.executeSync('SELECT ? AS a, ? AS b', [1]),
-      'Database.executeSync(...): [DuckDB] Invalid Input Error: Values were not provided for the following prepared statement parameters: 2',
+      'Database.executeSync(...): [DuckDB] Invalid Input Error: Values were not provided for the following parameters: 2',
     ],
     [
       'one too many',
@@ -99,7 +98,7 @@ registerErrors('Parameters', (db) => {
     [
       'wrong type',
       () => db.executeSync('SELECT ?::INTEGER AS a', ['x']),
-      "Database.executeSync(...): [DuckDB] Conversion Error: Could not convert string 'x' to INT32\n\nLINE 1: SELECT ?::INTEGER AS a\n                ^",
+      "Database.executeSync(...): [DuckDB] Conversion Error: Could not convert string 'x' to INT32\n\nLINE 1: SELECT ?::INTEGER AS a\n                ^^^^^^^^^",
     ],
     [
       'several statements',
@@ -109,7 +108,7 @@ registerErrors('Parameters', (db) => {
     [
       'statement, missing',
       () => one.executeSync(),
-      'PreparedStatement.executeSync(...): [DuckDB] Invalid Input Error: Values were not provided for the following prepared statement parameters: 1',
+      'PreparedStatement.executeSync(...): [DuckDB] Invalid Input Error: Values were not provided for the following parameters: 1',
     ],
     [
       'statement, one too many',
@@ -119,12 +118,12 @@ registerErrors('Parameters', (db) => {
     [
       'statement, wrong type',
       () => one.execute(['x']),
-      "[DuckDB] Conversion Error: Could not convert string 'x' to INT32\n\nLINE 1: SELECT ?::INTEGER AS v\n                ^",
+      "[DuckDB] Conversion Error: Could not convert string 'x' to INT32\n\nLINE 1: SELECT ?::INTEGER AS v\n                ^^^^^^^^^",
     ],
     [
       'named, missing',
       () => db.executeSyncNamed('SELECT $a, $b', { a: 1 }),
-      'Database.executeSyncNamed(...): [DuckDB] Invalid Input Error: Values were not provided for the following prepared statement parameters: b',
+      'Database.executeSyncNamed(...): [DuckDB] Invalid Input Error: Values were not provided for the following parameters: b',
     ],
     [
       'named, one too many',
@@ -134,7 +133,7 @@ registerErrors('Parameters', (db) => {
     [
       'named, wrong name',
       () => named.executeSyncNamed({ b: 2 }),
-      'PreparedStatement.executeSyncNamed(...): [DuckDB] Invalid Input Error: Values were not provided for the following prepared statement parameters: a',
+      'PreparedStatement.executeSyncNamed(...): [DuckDB] Invalid Input Error: Values were not provided for the following parameters: a',
     ],
     [
       'a number is skipped',
@@ -155,12 +154,12 @@ registerErrors('Parameters', (db) => {
     [
       'stream, missing',
       () => db.stream('SELECT ? AS a, ? AS b', [1]),
-      '[DuckDB] Invalid Input Error: Values were not provided for the following prepared statement parameters: 2',
+      '[DuckDB] Invalid Input Error: Values were not provided for the following parameters: 2',
     ],
     [
       'streamNamed, wrong name',
       () => db.streamNamed('SELECT $a', { b: 1 }),
-      '[DuckDB] Invalid Input Error: Values were not provided for the following prepared statement parameters: a',
+      '[DuckDB] Invalid Input Error: Values were not provided for the following parameters: a',
     ],
   ]
 })
@@ -203,6 +202,8 @@ registerErrors('Results, statements and connections', (db) => {
   const finalized = db.prepare('SELECT 1')
   finalized.finalize()
   const connection = db.connect()
+  // DuckDB follows links, and on Android this folder is behind one.
+  const realPath = DEFAULT_PATH.replace('/data/user/0/', '/data/data/')
   return [
     [
       'getColumn, out of range',
@@ -242,7 +243,7 @@ registerErrors('Results, statements and connections', (db) => {
     [
       'attach, missing file',
       () => db.attach('no/such/file.db', 'x', { readOnly: true }),
-      `Database.attach(...): [DuckDB] IO Error: Cannot open database "${DEFAULT_PATH}/no/such/file.db" in read-only mode: database does not exist`,
+      `Database.attach(...): [DuckDB] IO Error: Cannot open database "${realPath}/no/such/file.db" in read-only mode: database does not exist`,
     ],
     [
       'detach, unknown name',
@@ -272,7 +273,7 @@ registerErrors('Appender', (db) => {
     [
       'unknown table',
       () => db.createAppender('missing'),
-      'Database.createAppender(...): [DuckDB] Catalog Error: Table ".main.missing" could not be found',
+      `Database.createAppender(...): [DuckDB] Catalog Error: Table '"".main.missing' could not be found`,
     ],
     [
       'too few columns',

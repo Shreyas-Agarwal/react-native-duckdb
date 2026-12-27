@@ -21,14 +21,12 @@ CCACHE_MAXSIZE = "3G"
 CCACHE_NOHASHDIR = "true"
 
 [tasks."android:setup"]
-description = "Install the Android SDK packages and fetch the DuckDB source"
+description = "Install the Android SDK packages and the JavaScript dependencies"
 raw = true
 run = [
   'mkdir -p "$ANDROID_HOME"',
   # The versions in example/android/build.gradle and package/android/build.gradle.
   'sdkmanager --sdk_root="$ANDROID_HOME" --install platform-tools "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1"',
-  'git submodule update --init --depth 1 duckdb',
-  'scripts/tag-duckdb.sh',
   'bun install --frozen-lockfile',
 ]
 

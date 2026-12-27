@@ -41,7 +41,7 @@ jobs:
       # The checked-out commit is a merge, so its first parent is the target branch.
       - id: diff
         env:
-          PATTERN: '^(duckdb$|scripts/|package/(android|cpp|nitrogen|scripts|src|vendor)/|package/(package\.json|nitro\.json|RNDuckDB\.podspec|react-native\.config\.js)$|example/(android|device-tests|src)/|example/(package\.json|app\.json|react-native\.config\.js|Gemfile.*|\.ruby-version)$|(package\.json|bun\.lock|bunfig\.toml|mise\.toml|\.gitmodules)$|\.github/workflows/android\.yml$)'
+          PATTERN: '^(scripts/|package/(android|cpp|nitrogen|scripts|src|vendor)/|package/(package\.json|nitro\.json|RNDuckDB\.podspec|react-native\.config\.js)$|example/(android|device-tests|src)/|example/(package\.json|app\.json|react-native\.config\.js|Gemfile.*|\.ruby-version)$|(package\.json|bun\.lock|bunfig\.toml|mise\.toml)$|\.github/workflows/android\.yml$)'
           # Pull requests test fewer Android versions, so the two are remembered separately.
           VERSIONS: ${{ github.event_name == 'pull_request' && 'newest' || 'all' }}
         run: |
@@ -83,10 +83,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: true
           persist-credentials: false
-      - name: Tag the DuckDB version
-        run: scripts/tag-duckdb.sh
       - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
       - run: bun install --frozen-lockfile
       - name: Install ccache, the NDK and CMake
