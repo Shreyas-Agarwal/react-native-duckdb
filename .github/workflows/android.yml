@@ -126,6 +126,22 @@ jobs:
             -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" 2>&1 | tee "$RUNNER_TEMP/build.log"
       - name: Show library sizes
         run: unzip -lv "$APK" | grep -E 'lib(RNDuckDB|duckdb)|Length'
+      # A release build is the same size to within 0.1%, because debug builds also compile DuckDB
+      # with optimisation. The app has all extensions, so growth of the default ones shows too.
+      # The limits are about 5% above DuckDB 2.0.1. If more size is worth it, raise them in the
+      # same pull request, so that it is a decision.
+      - name: Check the size of the library
+        env:
+          LIMIT_MB: ${{ matrix.abi == 'arm64-v8a' && '66.8' || '70.5' }}
+          ABI: ${{ matrix.abi }}
+        run: |
+          size=$(unzip -p "$APK" "lib/$ABI/libRNDuckDB.so" | wc -c)
+          mb=$(awk -v size="$size" 'BEGIN { printf "%.1f", size / 1e6 }')
+          echo "libRNDuckDB.so for $ABI: $mb MB, limit $LIMIT_MB MB" | tee -a "$GITHUB_STEP_SUMMARY"
+          if ! awk -v size="$size" -v limit="$LIMIT_MB" 'BEGIN { exit !(size > 0 && size <= limit * 1e6) }'; then
+            echo "::error::libRNDuckDB.so for $ABI is $mb MB, and the limit is $LIMIT_MB MB. See the comment above this step in android.yml."
+            exit 1
+          fi
 
       # They fail on ordinary queries on ARM, which the x86_64 emulator does not show. Each one
       # leaves the path of its source file in the library. So does ALWAYS_ASSERT, which DuckDB
