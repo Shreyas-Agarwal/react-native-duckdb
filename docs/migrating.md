@@ -64,11 +64,10 @@ The list of extensions moves to a new key. The names of the extensions are the s
   ]
 ```
 
-What works differently:
+As before, an app can only use the extensions it lists, such as `icu` for time zones. What works differently:
 
 - `core_functions`, with `sum()`, `avg()`, `date_trunc()` and other basics, is now always included.
 - The `delta` extension is gone. It needs Rust, and does not support Android or iOS.
-- DuckDB no longer installs or loads an extension by itself. List every extension that your app uses, such as `icu` for time zones.
 
 **Android** also needs two changes, if your app does not have them yet. In `android/gradle.properties`:
 
@@ -95,7 +94,7 @@ With Expo, set the processors with [`expo-build-properties`](expo.md#64-bit-andr
 npx expo prebuild --clean
 
 # Bare React Native
-rm -rf android/.cxx android/app/build
+rm -rf android/build android/app/build android/app/.cxx
 ```
 
 The first build takes long, because it gets or compiles DuckDB again.
@@ -170,6 +169,7 @@ for await (const chunk of streamChunks(stream)) {
 
 - **`close()` returns right away.** Calls that are already running finish afterwards, and the last one closes the file. Before you delete or reopen the file, await them.
 - **Calls on one connection take turns**, in the order you made them. To run queries at the same time, give each one its own connection with [`connect()`](API.md#connect).
+- **A synchronous call waits for its turn too**, and blocks the JavaScript thread until the calls before it are done. Use `execute()` instead of `executeSync()` while others may be running.
 
 ### Appender and batches
 
@@ -192,8 +192,8 @@ Error messages are readable text, where some were JSON before, and some are word
 
 [Upgrading from DuckDB 1.x](upgrading-duckdb.md) has the details. In short:
 
-- **Your database files still open.** A file keeps its format, so 1.x can still read it. A file that 2.0 *creates* cannot be opened by 1.x, which matters if your app sends database files somewhere, or if you might go back.
+- **Your database files still open.** A file keeps its format, so 1.x can still read it. A file that 2.0 *creates* cannot be opened by 1.x, which matters if your app sends database files somewhere, or if you might go back. To avoid that, create it with [`storage_compatibility_version: 'v1.4.0'`](upgrading-duckdb.md#database-files).
 - **Lambdas:** write `lambda x: x + 1`, not `x -> x + 1`.
 - **Full-text search:** to filter on the score, calculate it in a [subquery](fts.md#search-with-bm25).
 - **Time zones** are DuckDB's own code now, and a few results differ.
-- **HTTPS:** certificates are now checked, so a server with one that the phone does not trust is [refused](remote-data.md#certificate-validation). The setting to control this is `enable_curl_server_cert_verification`.
+- **HTTPS:** certificates are now checked, so a server with one that the phone does not trust is [refused](remote-data.md#certificate-validation). The setting to control this is `enable_curl_server_cert_verification`. The one in the 1.0.0 docs, `enable_server_cert_verification`, still exists but has no effect on these requests.
