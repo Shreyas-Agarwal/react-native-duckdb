@@ -6,13 +6,13 @@ This guide covers setup for bare React Native projects (no Expo managed workflow
 
 ```bash
 # npm
-npm install zugvogel react-native-nitro-modules
+npm install zugvogel@alpha react-native-nitro-modules
 
 # yarn
-yarn add zugvogel react-native-nitro-modules
+yarn add zugvogel@alpha react-native-nitro-modules
 
 # bun
-bun add zugvogel react-native-nitro-modules
+bun add zugvogel@alpha react-native-nitro-modules
 ```
 
 Then install iOS pods:

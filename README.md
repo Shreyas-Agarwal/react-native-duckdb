@@ -7,7 +7,11 @@
 Run [DuckDB](https://duckdb.org) inside a React Native app. Query Parquet, CSV and JSON files with SQL on the device, without a server. The native code is C++, connected through [Nitro Modules](https://nitro.margelo.com/).
 
 > [!IMPORTANT]
-> **Not ready to use yet.** This is a fork in its setup phase, and nothing from it is on npm. See [where this is going](#where-this-is-going).
+> **Early alpha, for Android only.** Try it, but do not build on it yet: anything can still change, and iOS is untested. The first build of an app takes long, because it compiles DuckDB. See [where this is going](#where-this-is-going).
+>
+> ```bash
+> npm install zugvogel@alpha react-native-nitro-modules
+> ```
 
 ```ts
 import { HybridDuckDB, DOCUMENTS_PATH } from 'zugvogel'
@@ -75,7 +79,7 @@ The original library's last commit was in February 2026, and DuckDB 1.4 is no lo
 2. **A move to DuckDB's stable C API**, so that later upgrades are smaller. Done.
 3. **DuckDB 2.0**, the current long-term support version.
 4. **Prebuilt binaries**, so apps do not have to compile DuckDB.
-5. **A first release on npm**, under [a different name](docs/decisions/0005-package-name-and-versions.md).
+5. **A beta release on npm**, following the alpha.
 
 Progress is on the [roadmap](https://github.com/Shreyas-Agarwal/zugvogel/issues/25), and the reasons behind each choice are in the [decision records](docs/decisions/README.md).
 

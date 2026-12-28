@@ -1,6 +1,6 @@
 {
   "name": "zugvogel",
-  "version": "1.0.0",
+  "version": "1.0.0-alpha.0",
   "description": "DuckDB for React Native: analytical SQL on Parquet, CSV and JSON files, full-text search and vector search, on the device",
   "main": "./lib/commonjs/index.js",
   "module": "./lib/module/index.js",
