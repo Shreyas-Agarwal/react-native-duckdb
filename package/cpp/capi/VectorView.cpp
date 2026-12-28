@@ -1,6 +1,7 @@
 #include "VectorView.hpp"
 #include <cctype>
 #include <charconv>
+#include <cstring>
 #include <stdexcept>
 
 namespace margelo::nitro::rnduckdb::capi {
@@ -108,12 +109,113 @@ void appendJsonNumber(std::string number, std::string& out) {
   out += number;
 }
 
+// The types of the values in a VARIANT. The C API does not have them, but they are part of DuckDB's
+// file format, so their numbers do not change.
+enum VariantType : uint8_t {
+  VARIANT_NULL = 0,
+  VARIANT_TRUE = 1,
+  VARIANT_FALSE = 2,
+  VARIANT_DECIMAL = 15,
+  VARIANT_OBJECT = 29,
+  VARIANT_ARRAY = 30,
+};
+
+struct PlainVariantType {
+  duckdb_type id;
+  // 0 if the value starts with its size.
+  size_t size;
+};
+
+// The types that are stored as in a column of their own.
+PlainVariantType plainVariantType(uint8_t type) {
+  switch (type) {
+    case 3: return {DUCKDB_TYPE_TINYINT, 1};
+    case 4: return {DUCKDB_TYPE_SMALLINT, 2};
+    case 5: return {DUCKDB_TYPE_INTEGER, 4};
+    case 6: return {DUCKDB_TYPE_BIGINT, 8};
+    case 7: return {DUCKDB_TYPE_HUGEINT, 16};
+    case 8: return {DUCKDB_TYPE_UTINYINT, 1};
+    case 9: return {DUCKDB_TYPE_USMALLINT, 2};
+    case 10: return {DUCKDB_TYPE_UINTEGER, 4};
+    case 11: return {DUCKDB_TYPE_UBIGINT, 8};
+    case 12: return {DUCKDB_TYPE_UHUGEINT, 16};
+    case 13: return {DUCKDB_TYPE_FLOAT, 4};
+    case 14: return {DUCKDB_TYPE_DOUBLE, 8};
+    case 16: return {DUCKDB_TYPE_VARCHAR, 0};
+    case 17: return {DUCKDB_TYPE_BLOB, 0};
+    case 18: return {DUCKDB_TYPE_UUID, 16};
+    case 19: return {DUCKDB_TYPE_DATE, 4};
+    case 20: return {DUCKDB_TYPE_TIME, 8};
+    case 21: return {DUCKDB_TYPE_TIME_NS, 8};
+    case 22: return {DUCKDB_TYPE_TIMESTAMP_S, 8};
+    case 23: return {DUCKDB_TYPE_TIMESTAMP_MS, 8};
+    case 24: return {DUCKDB_TYPE_TIMESTAMP, 8};
+    case 25: return {DUCKDB_TYPE_TIMESTAMP_NS, 8};
+    case 26: return {DUCKDB_TYPE_TIME_TZ, 8};
+    case 27: return {DUCKDB_TYPE_TIMESTAMP_TZ, 8};
+    case 28: return {DUCKDB_TYPE_INTERVAL, 16};
+    case 31: return {DUCKDB_TYPE_BIGNUM, 0};
+    case 32: return {DUCKDB_TYPE_BIT, 0};
+    case 34: return {DUCKDB_TYPE_TIMESTAMP_TZ_NS, 8};
+    default:
+      throw std::runtime_error(
+        "[DuckDB] Cannot read a value in a VARIANT. Convert the column to text in the query, with CAST(... AS VARCHAR).");
+  }
+}
+
+// The bytes of a VARIANT, from the start of one of its values.
+class VariantBytes {
+public:
+  VariantBytes(std::string_view all, uint32_t start) : _rest(all) { take(start); }
+
+  std::string_view take(size_t size) {
+    if (size > _rest.size()) throw std::runtime_error("[DuckDB] A VARIANT is incomplete");
+    auto bytes = _rest.substr(0, size);
+    _rest.remove_prefix(size);
+    return bytes;
+  }
+
+  // 7 bits per byte, the lowest first. The highest bit tells whether there is another byte.
+  uint32_t takeNumber() {
+    uint32_t number = 0;
+    for (int shift = 0; shift < 32; shift += 7) {
+      auto byte = static_cast<uint8_t>(take(1)[0]);
+      number |= static_cast<uint32_t>(byte & 0x7f) << shift;
+      if (!(byte & 0x80)) return number;
+    }
+    throw std::runtime_error("[DuckDB] A VARIANT has a number that is too long");
+  }
+
+private:
+  std::string_view _rest;
+};
+
+// Refers to the bytes, unless they are short enough to fit inside.
+duckdb_string_t stringOf(std::string_view bytes) {
+  duckdb_string_t result{};
+  auto size = static_cast<uint32_t>(bytes.size());
+  if (size <= sizeof(result.value.inlined.inlined)) {
+    result.value.inlined.length = size;
+    std::memcpy(result.value.inlined.inlined, bytes.data(), size);
+  } else {
+    result.value.pointer.length = size;
+    std::memcpy(result.value.pointer.prefix, bytes.data(), sizeof(result.value.pointer.prefix));
+    result.value.pointer.ptr = const_cast<char*>(bytes.data());
+  }
+  return result;
+}
+
 } // namespace
 
 VectorView::VectorView(const Type& type, duckdb_vector vector)
     : _type(type), _validity(duckdb_vector_get_validity(vector)) {
   switch (type.id) {
     case DUCKDB_TYPE_STRUCT:
+      for (size_t i = 0; i < type.children.size(); i++) {
+        _children.emplace_back(type.children[i], duckdb_struct_vector_get_child(vector, i));
+      }
+      break;
+    case DUCKDB_TYPE_VARIANT:
       for (size_t i = 0; i < type.children.size(); i++) {
         _children.emplace_back(type.children[i], duckdb_struct_vector_get_child(vector, i));
       }
@@ -222,6 +324,9 @@ void VectorView::appendText(idx_t row, std::string& out) const {
     case DUCKDB_TYPE_TIMESTAMP_TZ:
       appendValue(duckdb_create_timestamp_tz(at<duckdb_timestamp>(row)), out);
       break;
+    case DUCKDB_TYPE_TIMESTAMP_TZ_NS:
+      appendValue(duckdb_create_timestamp_tz_ns(at<duckdb_timestamp_ns>(row)), out);
+      break;
     case DUCKDB_TYPE_INTERVAL:
       appendValue(duckdb_create_interval(at<duckdb_interval>(row)), out);
       break;
@@ -230,7 +335,8 @@ void VectorView::appendText(idx_t row, std::string& out) const {
     case DUCKDB_TYPE_ARRAY:
     case DUCKDB_TYPE_MAP:
     case DUCKDB_TYPE_STRUCT:
-    case DUCKDB_TYPE_UNION: appendJson(row, out); break;
+    case DUCKDB_TYPE_UNION:
+    case DUCKDB_TYPE_VARIANT: appendJson(row, out); break;
 
     default: throw std::runtime_error("[DuckDB] Cannot read a value of the type " + _type.name);
   }
@@ -288,6 +394,7 @@ void VectorView::appendJson(idx_t row, std::string& out) const {
       out += '}';
       break;
     }
+    case DUCKDB_TYPE_VARIANT: appendVariant(row, 0, out); break;
 
     case DUCKDB_TYPE_BOOLEAN:
     case DUCKDB_TYPE_TINYINT:
@@ -325,6 +432,79 @@ void VectorView::appendJson(idx_t row, std::string& out) const {
       appendJsonString(text, out);
     }
   }
+}
+
+// DuckDB stores a VARIANT in four fields:
+// - the names of all fields of its objects
+// - for each value in an object or a list, the number of its name and the number of the value
+// - for each value, its type and where it starts in the bytes
+// - the bytes
+bool VectorView::isVariantNull(idx_t row) const {
+  const auto& values = _children[2];
+  auto entry = values.at<duckdb_list_entry>(row);
+  return entry.length == 0 || values._children[0]._children[0].at<uint8_t>(entry.offset) == VARIANT_NULL;
+}
+
+void VectorView::appendVariant(idx_t row, idx_t index, std::string& out) const {
+  const auto& names = _children[0];
+  const auto& links = _children[1];
+  const auto& values = _children[2];
+  auto firstName = names.at<duckdb_list_entry>(row).offset;
+  auto firstLink = links.at<duckdb_list_entry>(row).offset;
+  auto value = values.at<duckdb_list_entry>(row).offset + index;
+
+  auto variantType = values._children[0]._children[0].at<uint8_t>(value);
+  switch (variantType) {
+    case VARIANT_NULL: out += "null"; return;
+    case VARIANT_TRUE: out += "true"; return;
+    case VARIANT_FALSE: out += "false"; return;
+  }
+  VariantBytes bytes(_children[3].bytes(row), values._children[0]._children[1].at<uint32_t>(value));
+
+  if (variantType == VARIANT_OBJECT || variantType == VARIANT_ARRAY) {
+    bool isObject = variantType == VARIANT_OBJECT;
+    out += isObject ? '{' : '[';
+    auto count = bytes.takeNumber();
+    auto link = count > 0 ? firstLink + bytes.takeNumber() : 0;
+    for (uint32_t i = 0; i < count; i++, link++) {
+      if (i > 0) out += ',';
+      if (isObject) {
+        auto name = links._children[0]._children[0].at<uint32_t>(link);
+        appendJsonString(names._children[0].bytes(firstName + name), out);
+        out += ':';
+      }
+      appendVariant(row, links._children[0]._children[1].at<uint32_t>(link), out);
+    }
+    out += isObject ? '}' : ']';
+    return;
+  }
+
+  // The other values look the same as in a column, so they are read in the same way. They are
+  // copied, because they can start anywhere in the bytes, and a number has to be aligned.
+  Type type;
+  alignas(16) char copy[16] = {};
+  std::string_view stored;
+  if (variantType == VARIANT_DECIMAL) {
+    type.id = DUCKDB_TYPE_DECIMAL;
+    type.width = static_cast<uint8_t>(bytes.takeNumber());
+    type.scale = static_cast<uint8_t>(bytes.takeNumber());
+    type.storage = type.width > 18 ? DUCKDB_TYPE_HUGEINT
+      : type.width > 9             ? DUCKDB_TYPE_BIGINT
+      : type.width > 4             ? DUCKDB_TYPE_INTEGER
+                                   : DUCKDB_TYPE_SMALLINT;
+    stored = bytes.take(type.width > 18 ? 16 : type.width > 9 ? 8 : type.width > 4 ? 4 : 2);
+  } else {
+    auto [id, size] = plainVariantType(variantType);
+    type.id = id;
+    if (size == 0) {
+      auto text = stringOf(bytes.take(bytes.takeNumber()));
+      VectorView(type, &text).appendJson(0, out);
+      return;
+    }
+    stored = bytes.take(size);
+  }
+  std::memcpy(copy, stored.data(), stored.size());
+  VectorView(type, copy).appendJson(0, out);
 }
 
 } // namespace margelo::nitro::rnduckdb::capi

@@ -23,6 +23,7 @@ struct Type {
   // The values of an ENUM, the fields of a STRUCT or the members of a UNION
   std::vector<std::string> labels;
   // LIST and ARRAY: the type of the elements. MAP: key and value. STRUCT and UNION: as in labels.
+  // VARIANT: the fields that DuckDB stores it in.
   std::vector<Type> children;
 
   Type() = default;

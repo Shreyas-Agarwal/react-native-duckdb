@@ -148,6 +148,13 @@ Type::Type(duckdb_logical_type handle) : id(duckdb_get_type_id(handle)) {
       }
       name = nameWithFields("UNION", *this);
       break;
+    case DUCKDB_TYPE_VARIANT:
+      // Stored as a struct. VectorView knows its fields.
+      for (idx_t i = 0; i < duckdb_struct_type_child_count(handle); i++) {
+        children.push_back(takeType(duckdb_struct_type_child_type(handle, i)));
+      }
+      name = "VARIANT";
+      break;
     default:
       name = simpleName(id);
   }

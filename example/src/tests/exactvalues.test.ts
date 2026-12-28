@@ -552,6 +552,102 @@ registerTypes('Nested types', [
   },
 ])
 
+registerTypes('VARIANT', [
+  {
+    // Always JSON, also for a single number or text.
+    type: 'VARIANT',
+    column: 'text',
+    values: [
+      ['true', 'true'],
+      ['(-5)::TINYINT', '-5'],
+      ['18446744073709551615::UBIGINT', '18446744073709551615'],
+      [
+        "'-170141183460469231731687303715884105727'::HUGEINT",
+        '-170141183460469231731687303715884105727',
+      ],
+      ['0.1::FLOAT', '0.1'],
+      ['1e300::DOUBLE', '1e+300'],
+      ["'nan'::DOUBLE", 'null'],
+      ['1.5::DECIMAL(4,2)', '1.50'],
+      ['-0.05::DECIMAL(2,2)', '-0.05'],
+      ['12345.678::DECIMAL(9,3)', '12345.678'],
+      ['123456789012.34::DECIMAL(18,2)', '123456789012.34'],
+      ['12345678901234567890.12::DECIMAL(38,2)', '12345678901234567890.12'],
+      ["'text'", '"text"'],
+      ["''", '""'],
+      // A text looks different from an object or a number.
+      [`'{"a":1}'`, '"{\\"a\\":1}"'],
+      ["'42'", '"42"'],
+      [`'longer than 12 bytes, "Zürich" 🚋'`, '"longer than 12 bytes, \\"Zürich\\" 🚋"'],
+      ["'\\x00\\xFF'::BLOB", '"\\\\x00ff"'],
+      ["'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11'::UUID", '"a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11"'],
+      ["DATE '2024-03-15'", '"2024-03-15"'],
+      ["TIME '10:30:00.123456'", '"10:30:00.123456"'],
+      ["TIMESTAMP '2024-03-15 10:30:00.1'", '"2024-03-15 10:30:00.1"'],
+      ["TIMESTAMPTZ '2024-03-15 10:30:00+01'", '"2024-03-15 09:30:00+00"'],
+      ["INTERVAL '1 day 02:00:00'", '"1 day 02:00:00"'],
+      ["'101'::BIT", '"101"'],
+      ['[]', '[]'],
+      ['[1, NULL, 3]', '[1,null,3]'],
+      [
+        "{'a': [{'b': 1.5::DECIMAL(4,1)}, NULL], 'c': {'d': DATE '2024-01-01'}, 'e': NULL}",
+        '{"a":[{"b":1.5},null],"c":{"d":"2024-01-01"},"e":null}',
+      ],
+      [`'{"a": [1, "x", {"b": null}]}'::JSON`, '{"a":[1,"x",{"b":null}]}'],
+      // The NULL of JSON is an ordinary NULL.
+      ["'null'::JSON", null],
+    ],
+  },
+  { type: 'VARIANT[]', column: 'text', values: [["[1::VARIANT, 'x'::VARIANT]", '[1,"x"]']] },
+  {
+    type: 'STRUCT(v VARIANT)',
+    column: 'text',
+    values: [["{'v': {'a': 1}::VARIANT}", '{"v":{"a":1}}']],
+  },
+])
+
+// DuckDB stores a VARIANT in another way if most rows have the same fields.
+TestRegistry.registerTest('Exact Values', 'VARIANT from files', async () => {
+  const path = `${HybridDuckDB.documentsPath}/variant`
+  const checks = new Checks()
+  HybridDuckDB.deleteDatabase(`${path}.duckdb`)
+  try {
+    let db = HybridDuckDB.open(`${path}.duckdb`, {})
+    try {
+      db.executeSync(`CREATE TABLE t AS SELECT i, CASE WHEN i % 1000 = 7 THEN 'other'::VARIANT
+        ELSE {'id': i, 'name': 'n' || i, 'tags': [i, i + 1]}::VARIANT END AS v FROM range(20000) t(i)`)
+      db.executeSync(`COPY t TO '${path}.parquet'`)
+    } finally {
+      db.close()
+    }
+    db = HybridDuckDB.open(`${path}.duckdb`, {})
+    try {
+      for (const source of ['t', `'${path}.parquet'`]) {
+        const stream = await db.stream(`SELECT i::INTEGER AS i, v FROM ${source}`)
+        let count = 0
+        let wrong = 0
+        for await (const chunk of streamChunks(stream)) {
+          for (const { i, v } of chunk.toRows()) {
+            const n = Number(i)
+            const object = { id: n, name: `n${n}`, tags: [n, n + 1] }
+            const expected = JSON.stringify(n % 1000 === 7 ? 'other' : object)
+            if (v !== expected && wrong++ === 0) checks.equal(`${source}, row ${n}`, v, expected)
+            count++
+          }
+        }
+        checks.equal(`${source}, rows`, count, 20000)
+        checks.equal(`${source}, wrong rows`, wrong, 0)
+      }
+    } finally {
+      db.close()
+    }
+  } finally {
+    HybridDuckDB.deleteDatabase(`${path}.duckdb`)
+    HybridDuckDB.deleteDatabase(`${path}.parquet`)
+  }
+  checks.throwIfDifferent()
+})
+
 // We write the names of types ourselves, and DuckDB puts its keywords in quotes.
 TestRegistry.registerTest('Exact Values', 'Names of fields in a type', async () => {
   const db = HybridDuckDB.open(':memory:', {})
