@@ -45,8 +45,7 @@ export default tseslint.config(
     },
   },
   {
-    // Demo screens and on-device tests: results are shown as they come, and
-    // clean-up errors do not matter.
+    // On-device tests: clean-up errors do not matter.
     files: ['example/src/**/*.{ts,tsx}'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
@@ -76,7 +75,7 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
-    files: ['example/device-tests/*.mjs', 'example/icon/*.mjs', 'scripts/**/*.mjs'],
+    files: ['example/device-tests/*.mjs', 'scripts/**/*.mjs'],
     languageOptions: {
       globals: {
         Buffer: 'readonly',

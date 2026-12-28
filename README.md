@@ -34,6 +34,8 @@ db.close()
 
 This needs the `parquet` [extension](#extensions).
 
+To see it in an app, look at [Querfold](https://github.com/Shreyas-Agarwal/querfold), our demo.
+
 ## When to use it
 
 DuckDB stores and reads data by column, so it is fast at questions that scan many rows and few columns: totals, averages, rankings, joins across files. SQLite works by row and is better at many small reads and writes, such as settings, messages or app state. Many apps can use both, and DuckDB can read SQLite files through an extension.
@@ -107,7 +109,7 @@ In code it is all lower case: `zugvogel`.
 
 ## Contributing
 
-[CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up the project and run the example app. Bug reports and opinions on open decisions are both useful at this stage. Please report security problems [privately](SECURITY.md).
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up the project and run the test app. Bug reports and opinions on open decisions are both useful at this stage. Please report security problems [privately](SECURITY.md).
 
 ## Credits and licence
 

@@ -1,20 +1,20 @@
 import React, { useState } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import type { TestResult } from '../testing/types'
-import { useTheme } from '../theme'
+import { useColors } from '../theme'
 
 interface Props {
   result: TestResult
 }
 
 export function TestResultRow({ result }: Props) {
-  const { colors, brand } = useTheme()
+  const colors = useColors()
   const [expanded, setExpanded] = useState(false)
   const isPassing = result.status === 'pass'
   const isFailing = result.status === 'fail'
   const isRunning = result.status === 'running'
 
-  const rowBg = isPassing ? brand.green + '18' : isFailing ? colors.error + '18' : undefined
+  const rowBg = isPassing ? colors.pass + '18' : isFailing ? colors.fail + '18' : undefined
 
   return (
     <TouchableOpacity onPress={() => setExpanded(!expanded)} activeOpacity={0.7}>
@@ -24,7 +24,7 @@ export function TestResultRow({ result }: Props) {
             style={[
               styles.indicatorText,
               {
-                color: isPassing ? brand.green : isFailing ? colors.error : colors.textSecondary,
+                color: isPassing ? colors.pass : isFailing ? colors.fail : colors.textSecondary,
               },
             ]}
           >

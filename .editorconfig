@@ -11,7 +11,7 @@ indent_size = 2
 [*.kt]
 indent_size = 4
 
-# The example app keeps the style of React Native's template.
+# The test app keeps the style of React Native's template.
 [example/android/**.gradle]
 indent_size = 4
 

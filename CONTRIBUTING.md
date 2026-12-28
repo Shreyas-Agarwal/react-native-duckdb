@@ -29,9 +29,9 @@ bun install
 
 A build that compiles DuckDB first downloads its source to `package/vendor/duckdb`. The version is set in `package/scripts/duckdb-source.json`.
 
-### Running the example app
+### Running the test app
 
-The repository is a Bun workspace: the library is in `package/` and the example app in `example/`.
+The repository is a Bun workspace: the library is in `package/` and a small app that runs the on-device tests in `example/`. For an app that shows what the library can do, see [Querfold](https://github.com/Shreyas-Agarwal/querfold).
 
 ```bash
 # iOS
@@ -60,15 +60,7 @@ Without a phone, run `mise run android:emulator` in another terminal first, or `
 
 To compile DuckDB instead of downloading it, as CI does, add `RNDuckDB_buildFromSource=true` to `~/.gradle/gradle.properties`. You need this if you change how DuckDB is built. It is compiled only the first time. After that, Gradle rebuilds what changed, and ccache keeps DuckDB even after a clean build.
 
-The Gradle settings in the example app allow it 8 GB of memory. On a smaller computer, set a lower `org.gradle.jvmargs` in `~/.gradle/gradle.properties`, which wins over the project's file.
-
-### Changing the app icon
-
-The example app's icon is drawn in `example/icon/icon.svg`, with a version for 40 px and below in `icon-small.svg`. After a change, write every size for Android and iOS again. This needs Google Chrome:
-
-```bash
-node example/icon/export.mjs
-```
+The Gradle settings in the test app allow it 8 GB of memory. On a smaller computer, set a lower `org.gradle.jvmargs` in `~/.gradle/gradle.properties`, which wins over the project's file.
 
 ### Changing the native interface
 
@@ -91,9 +83,9 @@ CI runs these on every pull request:
 
 Changes to native code or behaviour also need the on-device suite:
 
-- **On-device tests:** the real test suite runs inside the example app. Open the **Tests** tab and run the categories your change touches, on every platform it affects. The tests live in `example/src/tests/`.
-- **On-device tests, without tapping:** with the example app installed on a running Android emulator or phone, or an iOS simulator, run `bun run --cwd example test:device android` (or `ios`). It writes `results.json` and the device log to `example/device-test-results/`. A debug build needs Metro running (`bun run --cwd example start`), unless it was built with `-PembedBundle`. Add `--internet` for the tests that use other people's servers, and `--benchmarks` for the benchmarks.
-- **Benchmarks on a phone:** start the **Release build** workflow and install the `example-arm64-v8a-all` app it builds. That takes a few minutes if DuckDB has not changed. In the **Tests** tab, run the benchmarks 3 times and share the results. Do not use a debug build: it includes DuckDB's internal checks and is slower.
+- **On-device tests:** the real test suite runs inside the test app. Open it and run the categories your change touches, on every platform it affects. The tests live in `example/src/tests/`.
+- **On-device tests, without tapping:** with the test app installed on a running Android emulator or phone, or an iOS simulator, run `bun run --cwd example test:device android` (or `ios`). It writes `results.json` and the device log to `example/device-test-results/`. A debug build needs Metro running (`bun run --cwd example start`), unless it was built with `-PembedBundle`. Add `--internet` for the tests that use other people's servers, and `--benchmarks` for the benchmarks.
+- **Benchmarks on a phone:** start the **Release build** workflow and install the `example-arm64-v8a-all` app it builds. That takes a few minutes if DuckDB has not changed. In the app, tap **Run the benchmarks 3 times and share the results**. Do not use a debug build: it includes DuckDB's internal checks and is slower.
 
 If a pull request changes code, CI also builds the app for Android and runs the on-device tests on an emulator with Android 17, and after merging with Android 7 too. It skips this if exactly the same app and library files passed before, for example after a push that only changes docs. iOS is not covered yet ([#12](https://github.com/Shreyas-Agarwal/zugvogel/issues/12), [#41](https://github.com/Shreyas-Agarwal/zugvogel/issues/41)), so say in your pull request what you ran there.
 
