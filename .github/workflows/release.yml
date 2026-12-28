@@ -35,6 +35,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
+      previous: ${{ steps.version.outputs.previous }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,6 +51,10 @@ jobs:
           tag=$(node scripts/release/npm-tag.mjs "$version")
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          # The last version before this commit. GitHub could also choose a release of the prebuilt
+          # files as the start of the release notes.
+          previous=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD^)
+          echo "previous=$previous" | tee -a "$GITHUB_OUTPUT"
 
       # Before building, so that a wrong tag fails at once.
       - name: Check the tag
@@ -146,8 +151,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.pack.outputs.tag }}
+          PREVIOUS: ${{ needs.pack.outputs.previous }}
         run: |
           preview=()
           if [ "$TAG" != latest ]; then preview=(--prerelease --latest=false); fi
           gh release create "$GITHUB_REF_NAME" release/*.tgz --verify-tag --draft "${preview[@]}" \
-            --title "$GITHUB_REF_NAME" --notes "$(cat release/notes.md)" --generate-notes
+            --title "$GITHUB_REF_NAME" --notes "$(cat release/notes.md)" --generate-notes \
+            --notes-start-tag "$PREVIOUS"

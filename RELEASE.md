@@ -20,7 +20,8 @@ nobody can install it until you approve it with two-factor authentication.
 2. When the **Checks** and **Android** workflows have passed on `main`, push the tag:
 
    ```sh
-   git tag v1.0.0-beta.1
+   git fetch origin
+   git tag v1.0.0-beta.1 origin/main
    git push origin v1.0.0-beta.1
    ```
 
@@ -37,7 +38,14 @@ nobody can install it until you approve it with two-factor authentication.
 
 5. Approve it with `npm stage approve <stage-id>`, or on npmjs.com. If something is
    wrong, use `npm stage reject <stage-id>` and delete the draft release and the tag.
-6. Read the notes of the draft release, and publish it.
+6. Until `1.0.0`, also point `latest` to the new version. Otherwise people who install
+   `zugvogel` without a tag keep getting the first alpha, because npm gave it `latest`:
+
+   ```sh
+   npm dist-tag add zugvogel@1.0.0-beta.1 latest
+   ```
+
+7. Read the notes of the draft release, and publish it.
 
 A version number can be used only once, even if the version is removed from npm. A fix
 always gets a new number.
@@ -49,8 +57,9 @@ first stable release, which needs that name.
 
 - **On npmjs.com**, in the settings of the package, add a trusted publisher: GitHub
   Actions, user `Shreyas-Agarwal`, repository `zugvogel`, workflow `release.yml`,
-  environment `npm`. Allow only `npm stage publish`. npm drops a new publisher that is not
-  used within 2 days, so do this just before a release.
+  environment `npm`. Allow only `npm stage publish`. npm drops a new publisher
+  without a successful publish within 2 days, so do this just before a release, and approve
+  the staged version in that time.
 - **After the first release this way**, under *Publishing access*, require two-factor
   authentication and disallow tokens.
 - **On GitHub**, create the environment `npm` and allow only tags `v*` to use it.
