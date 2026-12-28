@@ -7,7 +7,7 @@
 Run [DuckDB](https://duckdb.org) inside a React Native app. Query Parquet, CSV and JSON files with SQL on the device, without a server. The native code is C++, connected through [Nitro Modules](https://nitro.margelo.com/).
 
 > [!IMPORTANT]
-> **Early alpha, for Android only.** Try it, but do not build on it yet: anything can still change, and iOS is untested. The first build of an app takes long, because it compiles DuckDB. See [where this is going](#where-this-is-going).
+> **Early alpha, for Android only.** Try it, but do not build on it yet: anything can still change. iOS is experimental and untested. The first build of an app takes long, because it compiles DuckDB. See [where this is going](#where-this-is-going).
 >
 > ```bash
 > npm install zugvogel@alpha react-native-nitro-modules
@@ -93,7 +93,7 @@ This is what the first release will support, [following React Native's own suppo
 | Expo | SDK 58 | Not tested yet |
 | Android | 7.0 (API 24) or newer, 64-bit only | 7.0, and 17 as the newest |
 | Android NDK | **28.2 or newer is required**, [also where React Native uses an older one](docs/bare-workflow.md#required-ndk-version) | 28.2 |
-| iOS | 15.1 or newer, or 16.4 with Expo | Not tested yet |
+| iOS | [Experimental](docs/decisions/0010-android-first-releases.md): 15.1 or newer, or 16.4 with Expo | Not tested yet |
 
 ## The name
 

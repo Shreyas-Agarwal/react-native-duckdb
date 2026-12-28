@@ -4,7 +4,7 @@
 
 **DuckDB for React Native.** Query Parquet, CSV and JSON files with SQL on the device, without a server.
 
-> **Early alpha, for Android only.** Try it, but do not build on it yet: anything can still change, and iOS is untested. The first build of an app takes long, because it compiles DuckDB from source.
+> **Early alpha, for Android only.** Try it, but do not build on it yet: anything can still change. iOS is experimental and untested. The first build of an app takes long, because it compiles DuckDB from source.
 
 ## Install
 
