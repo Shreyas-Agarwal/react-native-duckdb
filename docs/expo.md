@@ -59,7 +59,7 @@ type DuckDBPluginProps = {
 | `core_functions` | Essential SQL functions (sum, avg, list_value, uuid, etc.) -- **always included** |
 | `parquet` | Apache Parquet file format support |
 | `json` | JSON file format support |
-| `icu` | Unicode collation and locale-aware text functions |
+| `icu` | Time zones, calendars and sorting by language |
 | `sqlite_scanner` | Read and write SQLite databases via ATTACH |
 | `httpfs` | Remote file access over HTTPS ([details](remote-data.md)) |
 | `fts` | BM25 full-text search ([details](fts.md)) |
@@ -67,7 +67,6 @@ type DuckDBPluginProps = {
 | `autocomplete` | SQL autocomplete suggestions |
 | `tpch` | TPC-H benchmark data generator |
 | `tpcds` | TPC-DS benchmark data generator |
-| `delta` | Delta Lake table format |
 
 ### 64-bit Android only
 
@@ -215,7 +214,7 @@ If you eject from Expo, the property files written by the plugin remain in your 
 The extension name is not in the valid list. Check for typos:
 
 ```
-Valid: core_functions, parquet, json, icu, sqlite_scanner, autocomplete, tpch, tpcds, delta, httpfs, fts, vss
+Valid: core_functions, parquet, json, icu, sqlite_scanner, autocomplete, tpch, tpcds, httpfs, fts, vss
 ```
 
 ### Extensions not building after prebuild

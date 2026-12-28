@@ -14,6 +14,8 @@ const stream = await db.stream('SELECT * FROM large_table')
 
 A stream runs one statement. Several statements in one call are an error, because the results of the others would be lost. Use `execute()` for those.
 
+DuckDB prepares up to 1 MB of rows before you ask for them. This library sets that limit, because DuckDB's own is 10 MB, which takes more memory and makes the first chunk slower. `SET streaming_buffer_size` does not change it, because every stream has its own connection.
+
 ### Properties
 
 | Property | Type | Description |
@@ -93,7 +95,11 @@ function streamChunks(stream: StreamingResult): AsyncIterableIterator<QueryResul
 
 ## Appender
 
-DuckDB's native bulk insert interface. Significantly faster than individual `INSERT` statements for large datasets. The Appender bypasses the SQL parser and directly writes to DuckDB's column storage.
+> **To insert many rows, use `appendRows()`, not `execute()`, `executeSync()` or `executeBatch()`.** DuckDB is built to write many rows at once, and plans every single `INSERT` anew. On a Galaxy Z Fold6, 10,000 rows took about 10 ms with `appendRows()`, and 14 to 34 seconds with one `INSERT` per row.
+
+The Appender is DuckDB's native bulk insert interface. It bypasses the SQL parser and writes directly to DuckDB's column storage.
+
+An appender only adds rows. To update existing rows as well, append to a second table, and then run one `INSERT INTO ... SELECT ... ON CONFLICT ...` from it.
 
 ### Creating an Appender
 

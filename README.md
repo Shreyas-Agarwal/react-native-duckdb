@@ -5,7 +5,7 @@
 Run [DuckDB](https://duckdb.org) inside a React Native app. Query Parquet, CSV and JSON files with SQL on the device, without a server. The native code is C++, connected through [Nitro Modules](https://nitro.margelo.com/).
 
 > [!IMPORTANT]
-> **Not ready to use yet.** This is a fork in its setup phase, and nothing from it is on npm. The code is still on DuckDB 1.4.4, which its makers no longer support. See [where this is going](#where-this-is-going).
+> **Not ready to use yet.** This is a fork in its setup phase, and nothing from it is on npm. See [where this is going](#where-this-is-going).
 
 ```ts
 import { HybridDuckDB, DOCUMENTS_PATH } from 'react-native-duckdb'
@@ -38,7 +38,7 @@ DuckDB stores and reads data by column, so it is fast at questions that scan man
 |---|---|
 | **Files** | [Query Parquet, CSV and JSON](docs/extensions.md) on the device, or [over HTTPS](docs/remote-data.md) |
 | **Large results** | [Stream them in chunks](docs/streaming.md), or read whole columns as typed arrays |
-| **Fast inserts** | [Append rows or columns in bulk](docs/streaming.md) |
+| **Fast inserts** | [Append rows or columns in bulk](docs/streaming.md#appender). **Use this for many rows, not `execute()`** |
 | **Search** | [Full-text search](docs/fts.md) and [vector similarity search](docs/vss.md) |
 | **Types** | [Over 30 DuckDB types](docs/types.md), including decimals, lists, structs and maps |
 | **Transactions** | [Commit and roll back automatically, run batches, attach other databases](docs/transactions.md) |

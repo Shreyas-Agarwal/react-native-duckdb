@@ -54,6 +54,7 @@ All temporal types return as **strings** in ISO 8601 format. Timestamps use `T` 
 |-------------|---------|---------------|
 | `DATE` | `string` | `"2024-01-15"` |
 | `TIME` | `string` | `"13:45:30"` |
+| `TIME_NS` | `string` | `"13:45:30.123456789"` |
 | `TIME WITH TIME ZONE` | `string` | `"13:45:30+00"` |
 | `TIMESTAMP` | `string` | `"2024-01-15T13:45:30"` |
 | `TIMESTAMP_S` | `string` | `"2024-01-15T13:45:30"` |
@@ -61,8 +62,6 @@ All temporal types return as **strings** in ISO 8601 format. Timestamps use `T` 
 | `TIMESTAMP_NS` | `string` | `"2024-01-15T13:45:30.123456789"` |
 | `TIMESTAMP WITH TIME ZONE` | `string` | `"2024-01-15T13:45:30+00"` |
 | `INTERVAL` | `string` | `"1 year 2 months 3 days"` |
-
-DuckDB 1.4 does not pass on `TIME_NS`, so reading such a column is an error. Convert it to text in the query, with `CAST(t AS VARCHAR)`.
 
 ```ts
 const result = db.executeSync("SELECT TIMESTAMP '2024-01-15 13:45:30' AS ts, DATE '2024-01-15' AS d")
@@ -88,6 +87,7 @@ Complex types are serialized to **JSON strings** via `toRows()`. Parse with `JSO
 | `STRUCT` | `string` | `"{\"name\":\"alice\",\"age\":30}"` |
 | `MAP` | `string` | `"[{\"key\":\"a\",\"value\":1},{\"key\":\"b\",\"value\":2}]"` |
 | `UNION` | `string` | `"{\"tag\":\"str\",\"value\":\"hello\"}"` |
+| `VARIANT` | `string` | `"42"`, `"\"hello\""` or `"{\"a\":1}"` |
 
 ```ts
 const result = db.executeSync("SELECT [1, 2, 3] AS list, {'name': 'alice', 'age': 30} AS obj")
@@ -125,6 +125,30 @@ const result = db.executeSync("SELECT {'items': [1, 2], 'meta': {'k': 'v'}} AS n
 const nested = JSON.parse(result.toRows()[0].nested)
 // { items: [1, 2], meta: { k: 'v' } }
 ```
+
+### VARIANT Format
+
+A `VARIANT` column can hold another type in every row. Its value is always JSON, also if it is a single number or text, so `JSON.parse()` works for every row that is not `null`:
+
+| Value in DuckDB | `toRows()` | After `JSON.parse()` |
+|---|---|---|
+| `42` | `"42"` | `42` |
+| `'hello'` | `"\"hello\""` | `"hello"` |
+| `{'a': 1}` | `"{\"a\":1}"` | `{ a: 1 }` |
+| `NULL` | `null` | |
+
+```ts
+db.executeSync('CREATE TABLE events (payload VARIANT)')
+db.executeSync("INSERT INTO events VALUES (42), ('hello'), ({'a': 1}), (NULL)")
+
+const rows = db.executeSync('SELECT payload FROM events').toRows()
+const payloads = rows.map((row) => row.payload === null ? null : JSON.parse(row.payload))
+// [42, 'hello', { a: 1 }, null]
+```
+
+- Dates and times become text. To know the type in DuckDB, ask for it in the query: `SELECT variant_typeof(payload)`.
+- The fields of an object can come back in another order.
+- To read one field with its own type, use `SELECT payload.a::INTEGER`.
 
 ### Values that JSON does not have
 
@@ -323,7 +347,7 @@ type DuckDBNamedParams = Record<string, DuckDBValue>
 ## Pitfalls
 
 - **HUGEINT and DECIMAL return strings.** If you need to do arithmetic, parse them with `BigInt()` or a decimal library. Direct numeric operations will fail or lose precision.
-- **Complex types are JSON strings.** `LIST`, `STRUCT`, `MAP`, `ARRAY`, and `UNION` return JSON strings from `toRows()`. Always call `JSON.parse()` before using the values.
+- **Complex types are JSON strings.** `LIST`, `STRUCT`, `MAP`, `ARRAY`, `UNION`, and `VARIANT` return JSON strings from `toRows()`. Always call `JSON.parse()` before using the values.
 - **JS numbers are doubles.** When binding a `number` parameter, DuckDB receives a `double`. For integer values beyond `Number.MAX_SAFE_INTEGER` (2^53 - 1), use `BigInt` instead.
 - **Temporal types are strings, not Date objects.** You must construct `Date` objects yourself. The ISO 8601 format with `T` separator is compatible with `new Date()`.
 - **BLOB is ArrayBuffer, not Uint8Array.** Wrap in a typed array view if you need indexed access: `new Uint8Array(blob)`.

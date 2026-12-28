@@ -54,7 +54,7 @@ void RowsReader::append(duckdb_data_chunk chunk) {
     VectorView view(target.type, duckdb_data_chunk_get_vector(chunk, i));
 
     auto* valid = target.validity.extend(count);
-    if (!view.validity() && target.type.id != DUCKDB_TYPE_SQLNULL) {
+    if (!view.canHaveNulls()) {
       std::memset(valid, 1, count);
     } else {
       for (size_t row = 0; row < count; row++) valid[row] = view.isNull(row) ? 0 : 1;
@@ -72,7 +72,7 @@ void RowsReader::append(duckdb_data_chunk chunk) {
 void RowsReader::appendNumbers(Target& target, const VectorView& view, size_t count) {
   auto* values = target.values.extend(count * target.width);
   std::memcpy(values, view.data(), count * target.width);
-  if (!view.validity()) return;
+  if (!view.canHaveNulls()) return;
   // DuckDB leaves anything in the place of a NULL.
   for (size_t row = 0; row < count; row++) {
     if (view.isNull(row)) std::memset(values + row * target.width, 0, target.width);

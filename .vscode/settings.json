@@ -45,7 +45,6 @@
     "**/Pods": true
   },
   "files.watcherExclude": {
-    "duckdb/**": true,
     "vendor/**": true,
     ".ccache/**": true,
     "**/node_modules/**": true,

@@ -39,10 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: true
           persist-credentials: false
-      - name: Tag the DuckDB version
-        run: scripts/tag-duckdb.sh
       - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
       - run: bun install --frozen-lockfile
       - name: Install the NDK and CMake
@@ -114,7 +111,7 @@ jobs:
           unzip -q "$APK" 'lib/*' -d "$RUNNER_TEMP/apk"
           {
             echo "### $TITLE"
-            grep '^# Extensions:' duckdb/extension/extension_config_local.cmake | cut -c3-
+            find package/android/.cxx -name duckdb-extensions.cmake -exec grep -h '^# Extensions:' {} + | sort -u | cut -c3-
             echo
             echo '| File | Bytes | Compressed (gzip) |'
             echo '|---|---:|---:|'

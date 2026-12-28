@@ -14,7 +14,7 @@ Pod::Spec.new do |s|
 
   # Build DuckDB from source at pod-install time.
   # Creates DuckDB.xcframework with all configured extensions statically linked.
-  # The duckdb submodule lives at the repo root (one level above package/).
+  # The script downloads DuckDB's source to vendor/duckdb first.
   s.prepare_command = <<-CMD
     bash scripts/build-duckdb-ios.sh #{min_ios_version_supported}
   CMD
@@ -41,7 +41,7 @@ Pod::Spec.new do |s|
     'CLANG_CXX_LANGUAGE_STANDARD' => 'c++20',
     'CLANG_CXX_LIBRARY' => 'libc++',
     :WARNING_CFLAGS => '-Wno-shorten-64-to-32 -Wno-comma -Wno-unreachable-code -Wno-conditional-uninitialized -Wno-deprecated-declarations -Wno-unused-variable -Wno-unused-function -Wno-sign-compare -Wno-unused-parameter -Wno-missing-field-initializers',
-    "HEADER_SEARCH_PATHS" => '"$(PODS_TARGET_SRCROOT)/../duckdb/src/include" "$(PODS_TARGET_SRCROOT)/cpp"',
+    "HEADER_SEARCH_PATHS" => '"$(PODS_TARGET_SRCROOT)/vendor/duckdb/src/include" "$(PODS_TARGET_SRCROOT)/cpp"',
   }
 
   load 'nitrogen/generated/ios/RNDuckDB+autolinking.rb'

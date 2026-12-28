@@ -67,13 +67,18 @@ ORDER BY score DESC;
 
 > The function is `fts_main_<table>.match_bm25(...)`, not a standalone `match_bm25('table', ...)`. The schema name follows the pattern `fts_main_<table_name>`.
 
+> Calculate the score in a subquery, as above. DuckDB 2.0 gives an error if one query both calculates `score` and uses it in `WHERE`.
+
 ## Field-specific search
 
 Restrict the search to specific indexed columns with the `fields` parameter:
 
 ```sql
-SELECT *, fts_main_books.match_bm25(id, 'database', fields := 'title') AS score
-FROM books
+SELECT *
+FROM (
+    SELECT *, fts_main_books.match_bm25(id, 'database', fields := 'title') AS score
+    FROM books
+) sq
 WHERE score IS NOT NULL
 ORDER BY score DESC;
 ```
@@ -89,12 +94,15 @@ ORDER BY score DESC;
 
 ```sql
 -- Require all terms, reduce length normalization
-SELECT *, fts_main_articles.match_bm25(
-    id, 'duckdb mobile react native',
-    conjunctive := 1,
-    b := 0.5
-) AS score
-FROM articles
+SELECT *
+FROM (
+    SELECT *, fts_main_articles.match_bm25(
+        id, 'duckdb mobile react native',
+        conjunctive := 1,
+        b := 0.5
+    ) AS score
+    FROM articles
+) sq
 WHERE score IS NOT NULL
 ORDER BY score DESC;
 ```

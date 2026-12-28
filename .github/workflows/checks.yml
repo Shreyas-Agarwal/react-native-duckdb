@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # duckdb-update.yml starts it for the pull requests that it opens.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -42,9 +44,9 @@ jobs:
       - name: Unit tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun run test
-      - name: Device test runner
+      - name: Test scripts
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: node --test 'example/device-tests/*.test.mjs'
+        run: node --test 'example/device-tests/*.test.mjs' 'scripts/*.test.mjs'
       - name: Build the library
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun run --cwd package build

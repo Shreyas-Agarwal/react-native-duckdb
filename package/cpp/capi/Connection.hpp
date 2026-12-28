@@ -22,6 +22,9 @@ public:
   // when the app has locked the settings with lock_configuration.
   bool set(const std::string& name, const std::string& value);
 
+  // The same, for every connection to the database, also those that are opened later.
+  bool setGlobal(const std::string& name, const std::string& value);
+
   // Stops what the connection is doing. Can be called from any thread.
   void interrupt() { duckdb_interrupt(_handle); }
 
@@ -31,6 +34,8 @@ public:
   duckdb_connection handle() const { return _handle; }
 
 private:
+  bool runSet(const std::string& target, const std::string& value);
+
   duckdb_connection _handle = nullptr;
 };
 

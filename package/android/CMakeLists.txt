@@ -1,20 +1,40 @@
-cmake_minimum_required(VERSION 3.13)
+cmake_minimum_required(VERSION 3.19)
 project(RNDuckDB)
 
 set(CMAKE_VERBOSE_MAKEFILE ON)
 set(CMAKE_CXX_STANDARD 20)
 
-# Path to DuckDB source (submodule at react-native-duckdb/duckdb/)
-set(DUCKDB_SOURCE_DIR "${CMAKE_SOURCE_DIR}/../../duckdb")
-
-# Run extension configuration script to generate extension_config_local.cmake.
-# APP_ROOT_DIR is passed from build.gradle (rootProject.projectDir.parentFile).
-# DUCKDB_EXTENSIONS is set from gradle.properties when Expo config plugin is used.
 find_program(NODE_EXECUTABLE node REQUIRED)
 
+# Get DuckDB's source. A change of the version has to run this file again.
+set(DUCKDB_SOURCE_DIR "${CMAKE_SOURCE_DIR}/../vendor/duckdb")
+set(DUCKDB_SOURCE_PIN "${CMAKE_SOURCE_DIR}/../scripts/duckdb-source.json")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+  ${DUCKDB_SOURCE_PIN}
+  ${CMAKE_SOURCE_DIR}/../scripts/configure-extensions.js
+)
+execute_process(
+  COMMAND ${NODE_EXECUTABLE} ${CMAKE_SOURCE_DIR}/../scripts/fetch-duckdb.js
+  RESULT_VARIABLE FETCH_RESULT
+)
+if(NOT FETCH_RESULT EQUAL 0)
+  message(FATAL_ERROR "react-native-duckdb: Could not get DuckDB's source (exit ${FETCH_RESULT})")
+endif()
+
+# DuckDB reads its version from Git, which the downloaded source does not have.
+file(READ ${DUCKDB_SOURCE_PIN} _duckdb_pin)
+string(JSON _duckdb_version GET "${_duckdb_pin}" version)
+string(JSON _duckdb_commit GET "${_duckdb_pin}" commit)
+set(DUCKDB_EXPLICIT_VERSION "${_duckdb_version}" CACHE STRING "" FORCE)
+set(GIT_COMMIT_HASH "${_duckdb_commit}")
+
+# Generate the list of extensions for DuckDB's build.
+# APP_ROOT_DIR is passed from build.gradle (rootProject.projectDir.parentFile).
+# DUCKDB_EXTENSIONS is set from gradle.properties when Expo config plugin is used.
+set(EXT_CONFIG_PATH "${CMAKE_BINARY_DIR}/duckdb-extensions.cmake")
 set(CONFIGURE_ARGS
   ${NODE_EXECUTABLE} ${CMAKE_SOURCE_DIR}/../scripts/configure-extensions.js
-  --duckdb-path ${DUCKDB_SOURCE_DIR}
+  --output ${EXT_CONFIG_PATH}
   --app-root ${APP_ROOT_DIR}
 )
 
@@ -33,6 +53,10 @@ if(NOT CONFIGURE_RESULT EQUAL 0)
 endif()
 
 # DuckDB build options — disable everything we don't need on mobile
+set(DUCKDB_EXTENSION_CONFIGS "${EXT_CONFIG_PATH}" CACHE STRING "" FORCE)
+# Everything except local_extension_repository, which looks for extensions in the folders of the
+# computer that built the app.
+set(DUCKDB_CAPABILITIES "httplib loadable_extensions" CACHE STRING "" FORCE)
 set(BUILD_SHELL OFF CACHE BOOL "" FORCE)
 set(BUILD_UNITTESTS OFF CACHE BOOL "" FORCE)
 set(BUILD_BENCHMARKS OFF CACHE BOOL "" FORCE)
@@ -43,7 +67,6 @@ set(BUILD_EXTENSIONS_ONLY OFF CACHE BOOL "" FORCE)
 set(DUCKDB_EXPLICIT_PLATFORM "android_${ANDROID_ABI}" CACHE STRING "" FORCE)
 
 # Check if httpfs is in the extension config (needs OpenSSL + libcurl)
-set(EXT_CONFIG_PATH "${DUCKDB_SOURCE_DIR}/extension/extension_config_local.cmake")
 if(EXISTS "${EXT_CONFIG_PATH}")
   file(READ "${EXT_CONFIG_PATH}" _ext_config_content)
   if(_ext_config_content MATCHES "httpfs")
@@ -108,6 +131,7 @@ add_subdirectory(duckdb-release-wrapper ${CMAKE_CURRENT_BINARY_DIR}/duckdb EXCLU
 file(GLOB_RECURSE cpp_files RELATIVE ${CMAKE_SOURCE_DIR} CONFIGURE_DEPENDS
   "../cpp/**.cpp"
   "cpp-adapter.cpp"
+  "CaCertificates.cpp"
 )
 
 # Strict warnings for our own code only, not for what nitrogen generates.
@@ -157,7 +181,16 @@ find_package(ReactAndroid REQUIRED CONFIG)
 find_package(fbjni REQUIRED CONFIG)
 find_library(LOG_LIB log)
 
-# Link DuckDB static library + extension libraries (same pattern as DuckDB shell)
+# The extensions, and a generated file with the function that registers them, which Database.cpp
+# calls (EXPLICIT). They go before DuckDB, because they use it.
+get_directory_property(_duckdb_capabilities DIRECTORY ${DUCKDB_SOURCE_DIR}
+  DEFINITION DUCKDB_STATICALLY_LINKED_CAPABILITIES)
+get_directory_property(_duckdb_extensions DIRECTORY ${DUCKDB_SOURCE_DIR}
+  DEFINITION DUCKDB_STATICALLY_LINKED_EXTENSIONS)
+set(DUCKDB_MODULE_BASE_DIR ${DUCKDB_SOURCE_DIR})
+duckdb_link_extensions(${CMAKE_PROJECT_NAME} EXPLICIT
+  ${_duckdb_capabilities} ${_duckdb_extensions})
+
 target_link_libraries(
   ${CMAKE_PROJECT_NAME}
   duckdb_static
@@ -166,12 +199,12 @@ target_link_libraries(
   fbjni::fbjni
   ReactAndroid::jsi
 )
-link_extension_libraries(${CMAKE_PROJECT_NAME} PRIVATE)
 
 # Link vendor OpenSSL + libcurl static libs into our .so when httpfs is enabled.
 # DuckDB's httpfs extension references OpenSSL/curl symbols but doesn't link them
 # itself — the consuming library (us) must provide them at final link time.
 if(_HTTPFS_ENABLED)
+  target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE RNDUCKDB_HTTPFS)
   find_library(ZLIB_LIB z)
   target_link_libraries(${CMAKE_PROJECT_NAME}
     ${OPENSSL_SSL_LIBRARY}

@@ -7,9 +7,11 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PACKAGE_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-# Still outside the package: how a published version gets DuckDB is not decided yet.
-DUCKDB_DIR="$(cd "$PACKAGE_DIR/.." && pwd)/duckdb"
-BUILD_DIR="${DUCKDB_DIR}/build-ios"
+DUCKDB_DIR="${PACKAGE_DIR}/vendor/duckdb"
+# Next to DuckDB's source, because fetch-duckdb.js replaces that folder for a new version.
+BUILD_DIR="${PACKAGE_DIR}/vendor/duckdb-build-ios"
+EXT_CONFIG="${BUILD_DIR}/duckdb-extensions.cmake"
+DUCKDB_PIN="${SCRIPT_DIR}/duckdb-source.json"
 JOBS="$(sysctl -n hw.ncpu)"
 MIN_IOS="${1:-15.1}"
 # Set to "iphonesimulator" or "iphoneos" to build only one. Both are needed for an app release.
@@ -32,7 +34,8 @@ run_logged() {
 
 echo "=== react-native-duckdb: Building DuckDB for iOS (min=${MIN_IOS}, jobs=${JOBS}) ==="
 
-# Step 1: Configure extensions
+# Step 1: Get DuckDB's source and configure extensions
+node "${SCRIPT_DIR}/fetch-duckdb.js"
 echo "--- Configuring extensions ---"
 
 # Try to read extensions from Podfile.properties.json (Expo managed workflow). The app is two
@@ -49,33 +52,37 @@ for CANDIDATE in "${PACKAGE_DIR}/../../ios/Podfile.properties.json" "${PACKAGE_D
 done
 
 if [ -n "$EXTENSIONS_FROM_PROPS" ]; then
-  node "${SCRIPT_DIR}/configure-extensions.js" --duckdb-path "${DUCKDB_DIR}" --extensions "${EXTENSIONS_FROM_PROPS}"
+  node "${SCRIPT_DIR}/configure-extensions.js" --output "${EXT_CONFIG}" --extensions "${EXTENSIONS_FROM_PROPS}"
 else
-  node "${SCRIPT_DIR}/configure-extensions.js" --duckdb-path "${DUCKDB_DIR}"
+  node "${SCRIPT_DIR}/configure-extensions.js" --output "${EXT_CONFIG}"
 fi
 
 # Check if httpfs is in the generated extension config (needs OpenSSL + libcurl)
 NEEDS_HTTPFS=false
-EXT_CONFIG="${DUCKDB_DIR}/extension/extension_config_local.cmake"
 if [ -f "$EXT_CONFIG" ] && grep -q "httpfs" "$EXT_CONFIG"; then
   NEEDS_HTTPFS=true
   echo "--- httpfs detected: will build OpenSSL + libcurl for each target ---"
 fi
 
-# Invalidate cached builds if extension config changed
-EXT_CONFIG_HASH=$(md5 -q "${EXT_CONFIG}" 2>/dev/null || md5sum "${EXT_CONFIG}" 2>/dev/null | cut -d' ' -f1 || echo "none")
-for BUILD_SUBDIR in "build-ios-iphoneos-arm64" "build-ios-iphonesimulator-arm64"; do
-  CACHED_HASH_FILE="${DUCKDB_DIR}/${BUILD_SUBDIR}/.extension_config_hash"
-  if [ -d "${DUCKDB_DIR}/${BUILD_SUBDIR}" ]; then
+# Invalidate cached builds if the extensions or the DuckDB version changed
+EXT_CONFIG_HASH=$(cat "${EXT_CONFIG}" "${DUCKDB_PIN}" | shasum -a 256 | cut -d' ' -f1)
+for BUILD_SUBDIR in "iphoneos-arm64" "iphonesimulator-arm64"; do
+  CACHED_HASH_FILE="${BUILD_DIR}/${BUILD_SUBDIR}/.extension_config_hash"
+  if [ -d "${BUILD_DIR}/${BUILD_SUBDIR}" ]; then
     if [ ! -f "$CACHED_HASH_FILE" ] || [ "$(cat "$CACHED_HASH_FILE")" != "$EXT_CONFIG_HASH" ]; then
-      echo "--- Extension config changed, cleaning ${BUILD_SUBDIR} ---"
-      rm -rf "${DUCKDB_DIR}/${BUILD_SUBDIR}"
+      echo "--- Extensions or DuckDB version changed, cleaning ${BUILD_SUBDIR} ---"
+      rm -rf "${BUILD_DIR}/${BUILD_SUBDIR}"
     fi
   fi
 done
 
-# Shared cmake flags
+# Shared cmake flags. DuckDB reads its version from Git, which the downloaded source does not have.
+# The capabilities are the same as in android/CMakeLists.txt.
 CMAKE_COMMON=(
+  -DDUCKDB_EXPLICIT_VERSION="$(node -p "require('${DUCKDB_PIN}').version")"
+  -DGIT_COMMIT_HASH="$(node -p "require('${DUCKDB_PIN}').commit")"
+  -DDUCKDB_EXTENSION_CONFIGS="${EXT_CONFIG}"
+  "-DDUCKDB_CAPABILITIES=httplib loadable_extensions"
   -DBUILD_SHELL=OFF
   -DBUILD_UNITTESTS=OFF
   -DBUILD_BENCHMARKS=OFF
@@ -91,8 +98,8 @@ CMAKE_COMMON=(
 build_arch() {
   local PLATFORM="$1"   # iphoneos | iphonesimulator
   local ARCH="$2"       # arm64 | x86_64
-  local BUILD_SUBDIR="build-ios-${PLATFORM}-${ARCH}"
-  local FULL_BUILD_DIR="${DUCKDB_DIR}/${BUILD_SUBDIR}"
+  local BUILD_SUBDIR="${PLATFORM}-${ARCH}"
+  local FULL_BUILD_DIR="${BUILD_DIR}/${BUILD_SUBDIR}"
 
   echo "--- Building DuckDB for ${PLATFORM} (${ARCH}) ---"
 
@@ -121,6 +128,11 @@ build_arch() {
     )
   fi
 
+  local TARGET_TRIPLE="${ARCH}-apple-ios${MIN_IOS}"
+  if [ "$PLATFORM" = "iphonesimulator" ]; then
+    TARGET_TRIPLE="${TARGET_TRIPLE}-simulator"
+  fi
+
   local SDK_PATH
   SDK_PATH="$(xcrun --sdk "${PLATFORM}" --show-sdk-path)"
 
@@ -133,7 +145,13 @@ build_arch() {
     -DCMAKE_OSX_DEPLOYMENT_TARGET="${MIN_IOS}" \
     -DDUCKDB_EXPLICIT_PLATFORM="ios_${ARCH}"
 
-  run_logged cmake --build "${FULL_BUILD_DIR}" --config Release --target duckdb_static -j"${JOBS}"
+  # Only what we link. Without targets, CMake also builds DuckDB's shared library.
+  local TARGETS=(duckdb_static duckdb_httplib duckdb_loadable_extensions)
+  local EXT
+  for EXT in $(sed -n 's/^duckdb_extension_statically_link(\(.*\))$/\1/p' "${EXT_CONFIG}"); do
+    TARGETS+=("${EXT}_extension")
+  done
+  run_logged cmake --build "${FULL_BUILD_DIR}" --config Release -j"${JOBS}" --target "${TARGETS[@]}"
 
   # Combine all .a files into one per architecture
   local COMBINED="${FULL_BUILD_DIR}/libduckdb_combined.a"
@@ -143,6 +161,13 @@ build_arch() {
   while IFS= read -r -d '' lib; do
     ALL_LIBS+=("${lib}")
   done < <(find "${FULL_BUILD_DIR}" -name "*.a" ! -name "$(basename "${COMBINED}")" -print0)
+
+  # The function that registers the extensions, which Database.cpp calls. DuckDB's build generates it
+  # for its own shared library, with the same extensions as ours.
+  local LOADER="${FULL_BUILD_DIR}/duckdb_static_extension_loader"
+  run_logged xcrun --sdk "${PLATFORM}" clang -c "${FULL_BUILD_DIR}/src/duckdb_static_extension_loader.c" \
+    -o "${LOADER}.o" -target "${TARGET_TRIPLE}" -isysroot "${SDK_PATH}" -I "${DUCKDB_DIR}/src/include"
+  ALL_LIBS+=("${LOADER}.o")
 
   # Include vendor OpenSSL + libcurl static libs when httpfs is enabled
   if [ "$NEEDS_HTTPFS" = true ]; then
@@ -175,7 +200,7 @@ XCFRAMEWORK_ARGS=()
 for PLATFORM in "${PLATFORMS[@]}"; do
   build_arch "$PLATFORM" "arm64"
   XCFRAMEWORK_ARGS+=(
-    -library "${DUCKDB_DIR}/build-ios-${PLATFORM}-arm64/libduckdb_combined.a"
+    -library "${BUILD_DIR}/${PLATFORM}-arm64/libduckdb_combined.a"
     -headers "${DUCKDB_DIR}/src/include"
   )
 done

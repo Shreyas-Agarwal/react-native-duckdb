@@ -121,6 +121,10 @@ Then reference it in your manifest:
 
 Files in `getExternalFilesDir()` (`externalStoragePath`) are **not** included in auto-backup.
 
+## Files from Other DuckDB Versions
+
+Files written by DuckDB 1.x open as usual, but a new file cannot be read by DuckDB 1.x. If your app shares files with another program, see [Upgrading from DuckDB 1.x](upgrading-duckdb.md#database-files).
+
 ## Path Evaluation Timing
 
 The paths are read once, when they are first needed, and stay the same while the app runs. JavaScript can read them synchronously at any time.

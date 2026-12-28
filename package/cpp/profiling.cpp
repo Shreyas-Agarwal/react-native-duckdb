@@ -3,21 +3,21 @@
 // JSON (docs/decisions/0007-c-api-port.md).
 #include "profiling.hpp"
 #include "duckdb.hpp"
-#include "duckdb/common/enums/profiler_format.hpp"
 #include "duckdb/main/client_config.hpp"
 #include "duckdb/main/client_context.hpp"
+#include "duckdb/main/profiler/profiler_print_format.hpp"
 #include <stdexcept>
 
 namespace margelo::nitro::rnduckdb {
 
 std::string profilingInfo(const capi::Connection& connection) {
-  // In DuckDB 1.4 and 2.0, the handle of a connection is a pointer to the C++ object.
+  // In DuckDB 2.0, the handle of a connection is a pointer to the C++ object.
   auto& con = *reinterpret_cast<duckdb::Connection*>(connection.handle());
   if (!duckdb::ClientConfig::GetConfig(*con.context).enable_profiler) {
     throw std::runtime_error(
       "[DuckDB] Profiling is not enabled. Run: PRAGMA enable_profiling = 'json'");
   }
-  return con.GetProfilingInformation(duckdb::ProfilerPrintFormat::JSON);
+  return con.GetProfilingInformation(duckdb::ProfilerPrintFormat::JSON());
 }
 
 } // namespace margelo::nitro::rnduckdb

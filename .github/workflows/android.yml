@@ -41,7 +41,7 @@ jobs:
       # The checked-out commit is a merge, so its first parent is the target branch.
       - id: diff
         env:
-          PATTERN: '^(duckdb$|scripts/|package/(android|cpp|nitrogen|scripts|src|vendor)/|package/(package\.json|nitro\.json|RNDuckDB\.podspec|react-native\.config\.js)$|example/(android|device-tests|src)/|example/(package\.json|app\.json|react-native\.config\.js|Gemfile.*|\.ruby-version)$|(package\.json|bun\.lock|bunfig\.toml|mise\.toml|\.gitmodules)$|\.github/workflows/android\.yml$)'
+          PATTERN: '^(scripts/|package/(android|cpp|nitrogen|scripts|src|vendor)/|package/(package\.json|nitro\.json|RNDuckDB\.podspec|react-native\.config\.js)$|example/(android|device-tests|src)/|example/(package\.json|app\.json|react-native\.config\.js|Gemfile.*|\.ruby-version)$|(package\.json|bun\.lock|bunfig\.toml|mise\.toml)$|\.github/workflows/android\.yml$)'
           # Pull requests test fewer Android versions, so the two are remembered separately.
           VERSIONS: ${{ github.event_name == 'pull_request' && 'newest' || 'all' }}
         run: |
@@ -83,10 +83,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: true
           persist-credentials: false
-      - name: Tag the DuckDB version
-        run: scripts/tag-duckdb.sh
       - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
       - run: bun install --frozen-lockfile
       - name: Install ccache, the NDK and CMake
@@ -131,12 +128,15 @@ jobs:
         run: unzip -lv "$APK" | grep -E 'lib(RNDuckDB|duckdb)|Length'
 
       # They fail on ordinary queries on ARM, which the x86_64 emulator does not show. Each one
-      # leaves the path of its source file in the library.
+      # leaves the path of its source file in the library. So does ALWAYS_ASSERT, which DuckDB
+      # also keeps in release builds, so the files that use it are allowed.
       - name: Check that DuckDB's internal checks are off
         run: |
-          paths=$(unzip -p "$APK" 'lib/*/libRNDuckDB.so' | { grep -aoE 'duckdb/src/[a-z_/]+\.cpp' || true; } | sort -u | wc -l)
-          echo "$paths source paths in the library"
-          [ "$paths" -eq 0 ]
+          (cd package/vendor && grep -rl --include='*.cpp' ALWAYS_ASSERT duckdb/src || true) | sort -u > "$RUNNER_TEMP/allowed"
+          unzip -p "$APK" 'lib/*/libRNDuckDB.so' | { grep -aoE 'duckdb/src/[a-z0-9_/]+\.cpp' || true; } | sort -u > "$RUNNER_TEMP/found"
+          unexpected=$(comm -13 "$RUNNER_TEMP/allowed" "$RUNNER_TEMP/found")
+          echo "$(wc -l < "$RUNNER_TEMP/found") source paths in the library, not allowed: ${unexpected:-none}"
+          [ -z "$unexpected" ]
 
       # Google Play requires it, for phones with 16 KB memory pages.
       - name: Check that the library is aligned for 16 KB memory pages

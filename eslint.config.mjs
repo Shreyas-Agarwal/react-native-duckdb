@@ -6,7 +6,6 @@ import tseslint from 'typescript-eslint'
 export default tseslint.config(
   {
     ignores: [
-      'duckdb/',
       '**/node_modules/',
       '**/.cxx/',
       'package/lib/',
@@ -62,6 +61,7 @@ export default tseslint.config(
       globals: {
         __dirname: 'readonly',
         console: 'readonly',
+        fetch: 'readonly',
         module: 'writable',
         process: 'readonly',
         require: 'readonly',
@@ -75,13 +75,13 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
-    files: ['example/device-tests/*.mjs', 'example/icon/*.mjs'],
+    files: ['example/device-tests/*.mjs', 'example/icon/*.mjs', 'scripts/*.mjs'],
     languageOptions: {
       globals: {
         Buffer: 'readonly',
         console: 'readonly',
-        process: 'readonly',
         fetch: 'readonly',
+        process: 'readonly',
         setTimeout: 'readonly',
         URL: 'readonly',
       },

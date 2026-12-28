@@ -263,7 +263,7 @@ TestRegistry.registerTest('HNSW Index (vss)', 'EXPLAIN shows HNSW_INDEX_SCAN', a
 
     const queryVec = makeVecLiteral(DIMS, (d) => Math.sin(42 * (d + 1) * 0.001))
     const explain = db.executeSync(
-      `EXPLAIN SELECT * FROM embeddings ORDER BY array_cosine_distance(vec, ${queryVec}) LIMIT 10`
+      `EXPLAIN (FORMAT json) SELECT * FROM embeddings ORDER BY array_cosine_distance(vec, ${queryVec}) LIMIT 10`
     )
     const rows = explain.toRows()
 
@@ -398,7 +398,7 @@ TestRegistry.registerTest('HNSW Index (vss)', 'HNSW finds the brute-force result
       if (expected.length !== 10) throw new Error(`Expected 10 results, got ${expected.length}`)
     },
     (db, sql) => {
-      const plan = JSON.stringify(db.executeSync(`EXPLAIN ${sql}`).toRows())
+      const plan = JSON.stringify(db.executeSync(`EXPLAIN (FORMAT json) ${sql}`).toRows())
       if (!plan.includes('HNSW_INDEX_SCAN')) throw new Error('The query does not use the index')
 
       // HNSW is approximate, so allow one miss. The nearest row must match.

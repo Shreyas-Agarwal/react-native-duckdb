@@ -178,10 +178,10 @@ TestRegistry.registerTest(
 TestRegistry.registerTest('Streaming', 'Error partway through — fetchChunk rejects', async () => {
   const db = HybridDuckDB.open(':memory:', {})
   try {
-    // The failing row is far beyond what DuckDB buffers ahead, so the stream
-    // opens and delivers rows before the query fails.
+    // The failing row is far beyond the 10 MB that DuckDB buffers ahead, so the
+    // stream opens and delivers rows before the query fails.
     const stream = await db.stream(
-      "SELECT CASE WHEN i < 1000000 THEN i ELSE error('late failure') END FROM range(1000001) t(i)"
+      "SELECT CASE WHEN i < 4000000 THEN i ELSE error('late failure') END FROM range(4000001) t(i)"
     )
     let chunkCount = 0
     const readToEnd = async () => {
@@ -204,6 +204,20 @@ TestRegistry.registerTest('Streaming', 'Error partway through — fetchChunk rej
     await expectFailure('second read')
     if (stream.isDone) throw new Error('Expected isDone=false on a failed stream')
     stream.close()
+  } finally {
+    db.close()
+  }
+})
+
+// Every stream has its own connection, so a query on `db` would not show it.
+TestRegistry.registerTest('Streaming', 'A stream reads 1 MB ahead', async () => {
+  const db = HybridDuckDB.open(':memory:', {})
+  try {
+    const stream = await db.stream("SELECT current_setting('streaming_buffer_size') AS size")
+    for await (const chunk of streamChunks(stream)) {
+      const { size } = chunk.toRows()[0]
+      if (size !== '976.5 KiB') throw new Error(`Expected 976.5 KiB, got ${size}`)
+    }
   } finally {
     db.close()
   }

@@ -9,6 +9,7 @@
 | [Type System](types.md) | DuckDB-to-JavaScript type mapping, columnar access, parameter binding, and edge cases |
 | [Transactions & Batch](transactions.md) | Transaction execution, wrapped databases, batch commands, multi-connection, and attach/detach |
 | [Database Location](database-location.md) | Storage paths, iCloud/Auto Backup, platform defaults |
+| [Upgrading from DuckDB 1.x](upgrading-duckdb.md) | Database files from older versions, and SQL that works differently in 2.0 |
 | [Full-Text Search](fts.md) | BM25 indexing, 27 language stemmers, field-specific search, and limitations |
 | [Vector Search](vss.md) | HNSW indexes, distance metrics, on-device RAG patterns |
 | [Remote Data](remote-data.md) | httpfs extension, Hugging Face datasets, S3, TLS configuration |
