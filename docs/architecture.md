@@ -64,7 +64,7 @@ On Android, an app downloads DuckDB and its extensions already compiled, and com
 
 | | Value | Who decides |
 |---|---|---|
-| **Minimum** | iOS 15.1, or 16.4 with Expo SDK 58 | React Native and Expo |
+| **Minimum** | iOS 15.1, or 16.4 with Expo | React Native and Expo |
 | **Build tool** | Xcode 26 | Apple, for the App Store |
 | **Tested** | Nothing yet | The build has not passed yet, and GitHub often has no free Mac |
 
@@ -81,7 +81,7 @@ To change a version, change it in the file named here.
 | **OpenSSL, libcurl** | 3.4.1, 8.12.1 | `package/scripts/build-openssl-curl.sh` |
 | **React Native**, allowed for apps | 0.87 or newer | `peerDependencies` in `package/package.json` |
 | **React Native**, in the test app | 0.89.1 | `example/package.json` |
-| **Expo**, allowed for apps | SDK 58 or newer | `peerDependencies` in `package/package.json` |
+| **Expo**, allowed for apps | SDK 59 or newer | `peerDependencies` in `package/package.json` |
 | **Nitro Modules**, and lowest version allowed for apps | 0.37.2 | `package/package.json` and `example/package.json`. Generate the bindings again after changing it: `bun run --cwd package specs` |
 | **Android minimum**, library | API 24 | `package/android/gradle.properties`, used if the app sets none |
 | **Android minimum**, OpenSSL and libcurl | API 24 | `package/scripts/build-openssl-curl.sh` |
@@ -98,7 +98,7 @@ We support what React Native itself supports, see [0003](decisions/0003-supporte
 | | Supported | Tested with |
 |---|---|---|
 | React Native | The three newest versions, now 0.87 to 0.89 | 0.89 |
-| Expo | SDK 58 | Nothing yet |
+| Expo | SDK 59, see [0011](decisions/0011-expo-sdk-59.md) | 59 (preview) |
 | Android | 7 or newer, 64-bit only | 7 and 17 |
 | iOS | 15.1 or newer, or 16.4 with Expo | Nothing yet |
 | DuckDB inside | 2.0 | 2.0.1 |

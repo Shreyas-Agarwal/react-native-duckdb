@@ -3,7 +3,7 @@
 This guide is for apps that use [react-native-duckdb](https://github.com/pranshuchittora/react-native-duckdb) 1.0.0 and want to move to Zugvogel, a fork of it. The JavaScript API is almost the same, but DuckDB goes from 1.4.4 to 2.0.1, and some results are different.
 
 > [!IMPORTANT]
-> Zugvogel is an early alpha, for Android only. iOS is experimental and untested, so keep an iOS app on react-native-duckdb for now.
+> Zugvogel is a beta, for Android only. iOS is experimental and untested, so keep an iOS app on react-native-duckdb for now.
 
 **Look out for these.** They can change what your app does without any error:
 
@@ -19,7 +19,7 @@ This guide is for apps that use [react-native-duckdb](https://github.com/pranshu
 | React Native | 0.76 or newer | 0.87 or newer, with the New Architecture |
 | React | 17 or newer | 19.2.3 or newer |
 | Nitro Modules | 0.33 or newer | 0.37.2 or newer |
-| Expo | SDK 51 or newer | SDK 58 or newer |
+| Expo | SDK 51 or newer | SDK 59 or newer |
 | Node.js | 18 or newer | 22.13 or newer |
 | Android | 32-bit and 64-bit | 7.0 or newer, **64-bit only** |
 | Android NDK | 27.1 by default | **28.2.13676358 or newer** |
@@ -30,7 +30,7 @@ If your app is on an older React Native or Expo, upgrade that first, while you a
 
 ```bash
 npm uninstall react-native-duckdb
-npm install zugvogel@alpha react-native-nitro-modules@latest
+npm install zugvogel@beta react-native-nitro-modules@latest
 ```
 
 Change the imports. The exported names are the same:

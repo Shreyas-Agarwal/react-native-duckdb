@@ -1,6 +1,6 @@
 {
   "name": "zugvogel",
-  "version": "1.0.0-alpha.0",
+  "version": "1.0.0-beta.1",
   "description": "DuckDB for React Native: analytical SQL on Parquet, CSV and JSON files, full-text search and vector search, on the device",
   "main": "./lib/commonjs/index.js",
   "module": "./lib/module/index.js",
@@ -100,7 +100,7 @@
     "react-native-nitro-modules": "0.37.2"
   },
   "peerDependencies": {
-    "expo": ">=58.0.0",
+    "expo": ">=59.0.0",
     "react": ">=19.2.3",
     "react-native": ">=0.87.0",
     "react-native-nitro-modules": ">=0.37.2"

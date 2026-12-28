@@ -7,10 +7,10 @@
 Run [DuckDB](https://duckdb.org) inside a React Native app. Query Parquet, CSV and JSON files with SQL on the device, without a server. The native code is C++, connected through [Nitro Modules](https://nitro.margelo.com/).
 
 > [!IMPORTANT]
-> **Early alpha, for Android only.** Try it, but do not build on it yet: anything can still change. iOS is experimental and untested. The first build of an app with `1.0.0-alpha.0` takes long, because that version compiles DuckDB. Later versions [download it already compiled](docs/bare-workflow.md#android-build). See [where this is going](#where-this-is-going).
+> **Beta, for Android only.** Please try it and [report problems](https://github.com/Shreyas-Agarwal/zugvogel/issues). Details can still change before `1.0.0`. iOS is experimental and untested. See [where this is going](#where-this-is-going).
 >
 > ```bash
-> npm install zugvogel@alpha react-native-nitro-modules
+> npm install zugvogel@beta react-native-nitro-modules
 > ```
 
 ```ts
@@ -81,7 +81,7 @@ The original library's last commit was in February 2026, and DuckDB 1.4 is no lo
 2. **A move to DuckDB's stable C API**, so that later upgrades are smaller. Done.
 3. **DuckDB 2.0**, the current long-term support version.
 4. **Prebuilt binaries**, so apps do not have to compile DuckDB. Done for Android.
-5. **A beta release on npm**, following the alpha.
+5. **A beta release on npm**, and then `1.0.0`.
 
 Progress is on the [roadmap](https://github.com/Shreyas-Agarwal/zugvogel/issues/25), and the reasons behind each choice are in the [decision records](docs/decisions/README.md).
 
@@ -92,7 +92,7 @@ This is what the first release will support, [following React Native's own suppo
 | | Supported | Oldest tested |
 |---|---|---|
 | React Native | The three latest minor versions, today 0.87 to 0.89 | 0.89 |
-| Expo | SDK 58 | Not tested yet |
+| Expo | [SDK 59](docs/decisions/0011-expo-sdk-59.md) or newer | 59 (preview) |
 | Android | 7.0 (API 24) or newer, 64-bit only | 7.0, and 17 as the newest |
 | Android NDK | **28.2 or newer is required**, [also where React Native uses an older one](docs/bare-workflow.md#required-ndk-version) | 28.2 |
 | iOS | [Experimental](docs/decisions/0010-android-first-releases.md): 15.1 or newer, or 16.4 with Expo | Not tested yet |

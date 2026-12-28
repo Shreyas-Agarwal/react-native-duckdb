@@ -1,6 +1,6 @@
 # 0003: Support what React Native supports, on 64-bit devices
 
-Status: Accepted, 24/12/2026. Issue: #9.
+Status: Accepted, 24/12/2026. Issue: #9. The Expo versions are replaced by [0011](0011-expo-sdk-59.md).
 
 ## Context
 

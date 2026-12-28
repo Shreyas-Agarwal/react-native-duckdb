@@ -6,6 +6,8 @@ For bare React Native projects (no Expo), see [bare-workflow.md](bare-workflow.m
 
 ## Quick Start
 
+You need Expo SDK 59 or newer. Older ones use an Android NDK that is too old for this library.
+
 Add the plugin to your `app.json` (or `app.config.js`):
 
 ```json
