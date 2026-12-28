@@ -45,6 +45,27 @@ def getExtOrIntegerDefault(name) {
 // Read extensions from gradle.properties (set by Expo config plugin)
 def duckdbExtensions = project.findProperty('RNDuckDB_extensions') ?: ''
 
+// DuckDB's prebuilt libraries need functions of the C++ runtime that older NDKs do not have.
+def checkNdkVersion() {
+  def required = project.properties["RNDuckDB_ndkVersion"]
+  def used = getExtOrDefault("ndkVersion").toString()
+  def number = { it.tokenize(".").collect { part -> part.toInteger() } }
+  def (usedParts, requiredParts) = [number(used), number(required)]
+  def difference = (0..2).collect { (usedParts[it] ?: 0) <=> requiredParts[it] }.find { it != 0 } ?: 0
+  if (difference >= 0) return
+
+  def message = """\
+    react-native-duckdb requires NDK ${required} or newer, but this app uses ${used}.
+    Older versions are not supported, and the build or the app can break.
+
+    Set this in android/build.gradle:
+      ndkVersion = "${required}"
+    """.stripIndent()
+  if (project.findProperty("RNDuckDB_prebuiltDir")) throw new GradleException(message)
+  logger.warn("WARNING: " + message)
+}
+checkNdkVersion()
+
 def supportsNamespace() {
   def parsed = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')
   def major = parsed[0].toInteger()
@@ -86,6 +107,7 @@ android {
           "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
           "-DAPP_ROOT_DIR=${rootProject.projectDir.parentFile.absolutePath}",
           "-DDUCKDB_EXTENSIONS=${duckdbExtensions}",
+          "-DRNDUCKDB_PREBUILT_DIR=${project.findProperty('RNDuckDB_prebuiltDir') ?: ''}",
           "-DANDROID_NDK_FOR_HTTPFS=${android.ndkDirectory}",
           "-DRNDUCKDB_WARNINGS_AS_ERRORS=${project.findProperty('RNDuckDB_warningsAsErrors') ?: 'OFF'}"
         abiFilters (*reactNativeArchitectures())

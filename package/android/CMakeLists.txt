@@ -6,17 +6,25 @@ set(CMAKE_CXX_STANDARD 20)
 
 find_program(NODE_EXECUTABLE node REQUIRED)
 
+# Experimental: link DuckDB from files that are already compiled, instead of compiling it.
+set(RNDUCKDB_PREBUILT_DIR "" CACHE PATH "Folder with DuckDB's prebuilt libraries and headers")
+
 # Get DuckDB's source. A change of the version has to run this file again.
 set(DUCKDB_SOURCE_DIR "${CMAKE_SOURCE_DIR}/../vendor/duckdb")
+set(DUCKDB_INCLUDE_DIR "${DUCKDB_SOURCE_DIR}/src/include")
 set(DUCKDB_SOURCE_PIN "${CMAKE_SOURCE_DIR}/../scripts/duckdb-source.json")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
   ${DUCKDB_SOURCE_PIN}
   ${CMAKE_SOURCE_DIR}/../scripts/configure-extensions.js
 )
-execute_process(
-  COMMAND ${NODE_EXECUTABLE} ${CMAKE_SOURCE_DIR}/../scripts/fetch-duckdb.js
-  RESULT_VARIABLE FETCH_RESULT
-)
+if(NOT RNDUCKDB_PREBUILT_DIR)
+  execute_process(
+    COMMAND ${NODE_EXECUTABLE} ${CMAKE_SOURCE_DIR}/../scripts/fetch-duckdb.js
+    RESULT_VARIABLE FETCH_RESULT
+  )
+else()
+  set(FETCH_RESULT 0)
+endif()
 if(NOT FETCH_RESULT EQUAL 0)
   message(FATAL_ERROR "react-native-duckdb: Could not get DuckDB's source (exit ${FETCH_RESULT})")
 endif()
@@ -52,6 +60,9 @@ if(NOT CONFIGURE_RESULT EQUAL 0)
   message(FATAL_ERROR "react-native-duckdb: Extension configuration failed (exit ${CONFIGURE_RESULT})")
 endif()
 
+if(RNDUCKDB_PREBUILT_DIR)
+  include(${CMAKE_SOURCE_DIR}/prebuilt.cmake)
+else()
 # DuckDB build options — disable everything we don't need on mobile
 set(DUCKDB_EXTENSION_CONFIGS "${EXT_CONFIG_PATH}" CACHE STRING "" FORCE)
 # Everything except local_extension_repository, which looks for extensions in the folders of the
@@ -126,6 +137,7 @@ endif()
 # The wrapper's add_compile_options(-O3 -DNDEBUG) applies to DuckDB and its
 # children but NOT to our RNDuckDB target (which is defined in this file).
 add_subdirectory(duckdb-release-wrapper ${CMAKE_CURRENT_BINARY_DIR}/duckdb EXCLUDE_FROM_ALL)
+endif()
 
 # Our library source files. CONFIGURE_DEPENDS makes a build notice new files.
 file(GLOB_RECURSE cpp_files RELATIVE ${CMAKE_SOURCE_DIR} CONFIGURE_DEPENDS
@@ -159,7 +171,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
   ${CMAKE_SOURCE_DIR}/../cpp
 )
 target_include_directories(${CMAKE_PROJECT_NAME} SYSTEM PRIVATE
-  ${DUCKDB_SOURCE_DIR}/src/include
+  ${DUCKDB_INCLUDE_DIR}
   $<TARGET_PROPERTY:duckdb_static,INTERFACE_INCLUDE_DIRECTORIES>
 )
 
@@ -183,6 +195,9 @@ find_library(LOG_LIB log)
 
 # The extensions, and a generated file with the function that registers them, which Database.cpp
 # calls (EXPLICIT). They go before DuckDB, because they use it.
+if(RNDUCKDB_PREBUILT_DIR)
+  rnduckdb_link_prebuilt_extensions(${CMAKE_PROJECT_NAME})
+else()
 get_directory_property(_duckdb_capabilities DIRECTORY ${DUCKDB_SOURCE_DIR}
   DEFINITION DUCKDB_STATICALLY_LINKED_CAPABILITIES)
 get_directory_property(_duckdb_extensions DIRECTORY ${DUCKDB_SOURCE_DIR}
@@ -190,6 +205,7 @@ get_directory_property(_duckdb_extensions DIRECTORY ${DUCKDB_SOURCE_DIR}
 set(DUCKDB_MODULE_BASE_DIR ${DUCKDB_SOURCE_DIR})
 duckdb_link_extensions(${CMAKE_PROJECT_NAME} EXPLICIT
   ${_duckdb_capabilities} ${_duckdb_extensions})
+endif()
 
 target_link_libraries(
   ${CMAKE_PROJECT_NAME}

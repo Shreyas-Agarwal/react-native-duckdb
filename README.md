@@ -86,6 +86,7 @@ This is what the first release will support, [following React Native's own suppo
 | React Native | The three latest minor versions, today 0.87 to 0.89 | 0.89 |
 | Expo | SDK 58 | Not tested yet |
 | Android | 7.0 (API 24) or newer, 64-bit only | 7.0, and 17 as the newest |
+| Android NDK | **28.2 or newer is required**, [also where React Native uses an older one](docs/bare-workflow.md#required-ndk-version) | 28.2 |
 | iOS | 15.1 or newer, or 16.4 with Expo | Not tested yet |
 
 ## Contributing
