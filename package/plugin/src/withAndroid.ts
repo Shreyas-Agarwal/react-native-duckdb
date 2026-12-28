@@ -2,21 +2,19 @@ import { ConfigPlugin, withGradleProperties } from '@expo/config-plugins'
 import type { DuckDBPluginProps } from './types'
 
 export const withAndroidExtensions: ConfigPlugin<DuckDBPluginProps> = (config, props) => {
+  const values: Record<string, string | undefined> = {
+    RNDuckDB_extensions: props.extensions?.join(','),
+    RNDuckDB_buildFromSource: props.buildFromSource?.toString(),
+    RNDuckDB_downloadUrl: props.downloadUrl,
+  }
   return withGradleProperties(config, (config) => {
-    // Remove any existing RNDuckDB_extensions entries
+    // Remove what an earlier prebuild wrote
     config.modResults = config.modResults.filter(
-      (item) => !(item.type === 'property' && item.key === 'RNDuckDB_extensions')
+      (item) => !(item.type === 'property' && item.key in values)
     )
-
-    // Add extensions property if extensions are configured
-    if (props.extensions && props.extensions.length > 0) {
-      config.modResults.push({
-        type: 'property',
-        key: 'RNDuckDB_extensions',
-        value: props.extensions.join(','),
-      })
+    for (const [key, value] of Object.entries(values)) {
+      if (value) config.modResults.push({ type: 'property', key, value })
     }
-
     return config
   })
 }

@@ -61,10 +61,11 @@ export default tseslint.config(
       globals: {
         __dirname: 'readonly',
         console: 'readonly',
-        fetch: 'readonly',
         module: 'writable',
         process: 'readonly',
         require: 'readonly',
+        setTimeout: 'readonly',
+        URL: 'readonly',
       },
     },
     rules: { '@typescript-eslint/no-require-imports': 'off' },
@@ -75,7 +76,7 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
-    files: ['example/device-tests/*.mjs', 'example/icon/*.mjs', 'scripts/*.mjs'],
+    files: ['example/device-tests/*.mjs', 'example/icon/*.mjs', 'scripts/**/*.mjs'],
     languageOptions: {
       globals: {
         Buffer: 'readonly',

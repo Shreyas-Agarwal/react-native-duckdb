@@ -3,16 +3,17 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.withAndroidExtensions = void 0;
 const config_plugins_1 = require("@expo/config-plugins");
 const withAndroidExtensions = (config, props) => {
+    const values = {
+        RNDuckDB_extensions: props.extensions?.join(','),
+        RNDuckDB_buildFromSource: props.buildFromSource?.toString(),
+        RNDuckDB_downloadUrl: props.downloadUrl,
+    };
     return (0, config_plugins_1.withGradleProperties)(config, (config) => {
-        // Remove any existing RNDuckDB_extensions entries
-        config.modResults = config.modResults.filter((item) => !(item.type === 'property' && item.key === 'RNDuckDB_extensions'));
-        // Add extensions property if extensions are configured
-        if (props.extensions && props.extensions.length > 0) {
-            config.modResults.push({
-                type: 'property',
-                key: 'RNDuckDB_extensions',
-                value: props.extensions.join(','),
-            });
+        // Remove what an earlier prebuild wrote
+        config.modResults = config.modResults.filter((item) => !(item.type === 'property' && item.key in values));
+        for (const [key, value] of Object.entries(values)) {
+            if (value)
+                config.modResults.push({ type: 'property', key, value });
         }
         return config;
     });

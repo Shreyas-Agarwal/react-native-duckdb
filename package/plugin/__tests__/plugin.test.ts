@@ -36,6 +36,16 @@ describe('Android', () => {
   it('removes an earlier list when no extensions are set', async () => {
     expect(await apply({}, [extensions('parquet'), other])).toEqual([other])
   })
+
+  it('writes where DuckDB comes from, and replaces what was there', async () => {
+    const property = (key: string, value: string) => ({ type: 'property', key, value })
+    const url = property('RNDuckDB_downloadUrl', 'https://files.example.com')
+    // An explicit false has to win from the setting in package.json.
+    const first = await apply({ buildFromSource: false, downloadUrl: url.value }, [other])
+    expect(first).toEqual([other, property('RNDuckDB_buildFromSource', 'false'), url])
+    const second = await apply({ buildFromSource: true }, first)
+    expect(second).toEqual([other, property('RNDuckDB_buildFromSource', 'true')])
+  })
 })
 
 describe('iOS', () => {

@@ -123,6 +123,7 @@ jobs:
           ccache --zero-stats
           ./gradlew :app:assembleDebug --console=plain --no-daemon \
             -PreactNativeArchitectures=${{ matrix.abi }} -PembedBundle -PRNDuckDB_warningsAsErrors=ON \
+            -PRNDuckDB_buildFromSource=true \
             -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" 2>&1 | tee "$RUNNER_TEMP/build.log"
       - name: Show library sizes
         run: unzip -lv "$APK" | grep -E 'lib(RNDuckDB|duckdb)|Length'

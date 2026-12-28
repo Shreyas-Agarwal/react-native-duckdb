@@ -96,6 +96,7 @@ jobs:
         run: |
           ./gradlew :app:assembleRelease --console=plain --no-daemon \
             -PreactNativeArchitectures="$ABI" ${EXTENSIONS:+-PRNDuckDB_extensions="$EXTENSIONS"} \
+            -PRNDuckDB_buildFromSource=true \
             -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" 2>&1 | tee "$RUNNER_TEMP/build.log"
       # Before measuring, so a mistake there does not cost another build.
       - name: Upload the app
