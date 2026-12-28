@@ -4,17 +4,17 @@
 
 **DuckDB for React Native.** Query Parquet, CSV and JSON files with SQL on the device, without a server.
 
-> **Early alpha, for Android only.** Try it, but do not build on it yet: anything can still change. iOS is experimental and untested.
+> **Beta, for Android only.** Please try it and [report problems](https://github.com/Shreyas-Agarwal/zugvogel/issues). Details can still change before `1.0.0`. iOS is experimental and untested.
 
 ## Install
 
 ```bash
-npm install zugvogel@alpha react-native-nitro-modules
+npm install zugvogel@beta react-native-nitro-modules
 ```
 
 You need:
 
-- React Native 0.87 or newer, with the New Architecture
+- React Native 0.87 or newer, with the New Architecture, or Expo SDK 59 or newer
 - Android 7.0 or newer, 64-bit only
 - Android NDK 28.2.13676358 or newer
 

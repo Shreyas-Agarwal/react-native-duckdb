@@ -57,6 +57,8 @@ On a standard GitHub runner with 4 cores, one processor type per build.
 | Release, nothing cached | default | 24 min 23 s | 23 min 37 s |
 | Debug, compiled code and Gradle cached | all | 3 min 55 s | 3 min 48 s |
 
+With DuckDB downloaded [already compiled](prebuilt.md), a debug build for **both** processor types together took 6 min 34 s on 28/12/2026, with all extensions and Gradle cached. Our own C++ code was still compiled, and took about 1 minute of it. Most of the rest was the app and its other native libraries.
+
 The first builds are not precise. An earlier run of the same four took between 17 min 53 s and 22 min 46 s, so the extensions make less difference than the choice of runner. On 27/12/2026 they took between 15 min 27 s and 20 min 53 s, and on 28/12/2026 between 17 min 54 s and 23 min 34 s.
 
 ## Speed
