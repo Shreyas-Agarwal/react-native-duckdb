@@ -5,10 +5,10 @@ import { TestRunner } from '../testing/TestRunner'
 import { createBenchmarkReport } from '../testing/benchmarkReport'
 import type { TestResult } from '../testing/types'
 import { TestCategoryCard } from '../components/TestCategoryCard'
-import { useTheme } from '../theme'
+import { useColors } from '../theme'
 
 export function TestsScreen() {
-  const { colors, brand } = useTheme()
+  const colors = useColors()
   const [results, setResults] = useState<Map<string, TestResult[]>>(new Map())
   const [runningCategories, setRunningCategories] = useState<Set<string>>(new Set())
   const [isRunningAll, setIsRunningAll] = useState(false)
@@ -105,12 +105,12 @@ export function TestsScreen() {
             onPress={runAll}
             style={[
               styles.runAllButton,
-              { backgroundColor: brand.fill },
+              { backgroundColor: colors.button },
               isRunningAll && styles.runAllDisabled,
             ]}
             disabled={isRunningAll}
           >
-            <Text style={[styles.runAllText, { color: brand.onFill }]}>
+            <Text style={[styles.runAllText, { color: colors.onButton }]}>
               {isRunningAll ? 'Running...' : 'Run All'}
             </Text>
           </TouchableOpacity>
@@ -120,7 +120,7 @@ export function TestsScreen() {
             <Switch
               value={includeBenchmarks}
               onValueChange={setIncludeBenchmarks}
-              trackColor={{ false: colors.border, true: brand.fill }}
+              trackColor={{ false: colors.border, true: colors.button }}
               thumbColor="#fff"
               style={styles.switch}
             />
@@ -128,8 +128,8 @@ export function TestsScreen() {
           </View>
           {hasResults && (
             <View style={styles.summary}>
-              <Text style={[styles.passText, { color: brand.green }]}>{totalPass} passed</Text>
-              <Text style={[styles.failText, { color: colors.error }]}>{totalFail} failed</Text>
+              <Text style={[styles.passText, { color: colors.pass }]}>{totalPass} passed</Text>
+              <Text style={[styles.failText, { color: colors.fail }]}>{totalFail} failed</Text>
               <Text style={[styles.durationText, { color: colors.textSecondary }]}>
                 {totalDuration}ms
               </Text>

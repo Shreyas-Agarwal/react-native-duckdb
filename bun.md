@@ -24,13 +24,13 @@ bun package specs
 # Run commands in the package workspace
 bun --cwd package <command>
 
-# Run commands in the example app workspace
+# Run commands in the test app workspace
 bun --cwd example <command>
 
-# iOS example app
+# iOS test app
 bun example ios
 
-# Android example app
+# Android test app
 bun example android
 ```
 

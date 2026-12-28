@@ -1,4 +1,4 @@
-# Tools for building the example app for Android on your own computer. Opt in with
+# Tools for building the test app for Android on your own computer. Opt in with
 # MISE_ENV=android, so that JavaScript work and the JavaScript checks do not need them.
 # See CONTRIBUTING.md.
 [tools]
@@ -37,7 +37,7 @@ usage = 'arg "[version]" default="17"'
 run = 'example/device-tests/android-emulator.sh "$usage_version"'
 
 [tasks."android:build"]
-description = "Build the example app for the connected phone or emulator, with its JavaScript inside"
+description = "Build the test app for the connected phone or emulator, with its JavaScript inside"
 dir = "{{ config_root }}/example/android"
 run = """
 abi=$(adb shell getprop ro.product.cpu.abi)
@@ -45,6 +45,6 @@ abi=$(adb shell getprop ro.product.cpu.abi)
 """
 
 [tasks."android:test"]
-description = "Build the example app and run the on-device tests on the connected phone or emulator"
+description = "Build the test app and run the on-device tests on the connected phone or emulator"
 depends = ["android:build"]
 run = "node example/device-tests/run.mjs android --app example/android/app/build/outputs/apk/debug/app-debug.apk"

@@ -14,7 +14,7 @@ A release is named after the DuckDB version and a number, such as `duckdb-2.0.1-
 | `headers.tar.gz` | DuckDB's headers, and its template for the list of built-in extensions |
 | `duckdb-prebuilt.json` | The versions of everything, and the checksum of every file |
 
-- **The extensions are those of the example app**, in `example/package.json`, because our on-device tests cover them. An app that lists another one has to [compile DuckDB](bare-workflow.md#compile-duckdb-yourself).
+- **The extensions are those of the test app**, in `example/package.json`, because our on-device tests cover them. An app that lists another one has to [compile DuckDB](bare-workflow.md#compile-duckdb-yourself).
 - **Every file has a `licenses` folder** with the licences of what is in it.
 - **None of our own code is in them.** An app always compiles that itself, so several npm versions can use the same release.
 
@@ -40,7 +40,7 @@ A new release is needed when the version of DuckDB, an extension, OpenSSL, curl 
    gh workflow run prebuilt.yml --ref my-branch -f number=1
    ```
 
-   It compiles everything from scratch, unlike in a pull request, which reuses files that did not change. It then builds the example app with the result, runs the on-device tests on Android 17 and 7, and only then publishes.
+   It compiles everything from scratch, unlike in a pull request, which reuses files that did not change. It then builds the test app with the result, runs the on-device tests on Android 17 and 7, and only then publishes.
 
 2. Let apps use it, on the same branch:
 

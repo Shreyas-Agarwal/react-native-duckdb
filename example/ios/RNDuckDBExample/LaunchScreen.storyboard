@@ -16,13 +16,6 @@
                         <rect key="frame" x="0.0" y="0.0" width="414" height="896"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
-                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="SplashLogo" translatesAutoresizingMaskIntoConstraints="NO" id="img-logo-1">
-                                <rect key="frame" x="137" y="355.5" width="140" height="125"/>
-                                <constraints>
-                                    <constraint firstAttribute="height" constant="125" id="h-logo-1"/>
-                                    <constraint firstAttribute="width" constant="140" id="w-logo-1"/>
-                                </constraints>
-                            </imageView>
                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Powered by React Native &amp; DuckDB" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" minimumFontSize="9" translatesAutoresizingMaskIntoConstraints="NO" id="lbl-powered-1">
                                 <rect key="frame" x="0.0" y="798" width="414" height="16"/>
                                 <fontDescription key="fontDescription" type="system" weight="light" pointSize="13"/>
@@ -35,8 +28,6 @@
                         <constraints>
                             <constraint firstItem="Bcu-3y-fUS" firstAttribute="bottom" secondItem="lbl-powered-1" secondAttribute="bottom" constant="14" id="bot-lbl-1"/>
                             <constraint firstItem="lbl-powered-1" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="cx-lbl-1"/>
-                            <constraint firstItem="img-logo-1" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="cx-logo-1"/>
-                            <constraint firstItem="img-logo-1" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" constant="-30" id="cy-logo-1"/>
                             <constraint firstItem="lbl-powered-1" firstAttribute="leading" secondItem="Bcu-3y-fUS" secondAttribute="leading" id="lead-lbl-1"/>
                             <constraint firstItem="Bcu-3y-fUS" firstAttribute="trailing" secondItem="lbl-powered-1" secondAttribute="trailing" id="trail-lbl-1"/>
                         </constraints>
@@ -47,7 +38,4 @@
             <point key="canvasLocation" x="52.173913043478265" y="375"/>
         </scene>
     </scenes>
-    <resources>
-        <image name="SplashLogo" width="125" height="125"/>
-    </resources>
 </document>

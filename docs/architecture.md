@@ -44,8 +44,8 @@ On Android, an app downloads DuckDB and its extensions already compiled, and com
 | | Question it answers | Value | Who decides |
 |---|---|---|---|
 | **Minimum** (`minSdk`) | What is the oldest phone that can install the app? | Android 7 (API 24) | We set the lowest possible value. An app can choose a higher one |
-| **Target** (`targetSdk`) | Which Android version's rules does the app follow? | Android 17 (API 37) in the example app | The app. Google Play requires a recent one |
-| **Compile** (`compileSdk`) | Which Android functions can the code use? | API 37 in the example app | The app. It has no effect on which phones work |
+| **Target** (`targetSdk`) | Which Android version's rules does the app follow? | Android 17 (API 37) in the test app | The app. Google Play requires a recent one |
+| **Compile** (`compileSdk`) | Which Android functions can the code use? | API 37 in the test app | The app. It has no effect on which phones work |
 | **Tested** | Where have we seen it work? | Android 7 and 17, see [0006](decisions/0006-android-test-versions.md) | We do, in CI |
 
 ![Android 6 and older cannot install the app. Android 7 is the minimum and is tested. Android 8 to 16 are supported. Android 17 is the newest, the target, and is tested.](assets/diagrams/android-versions.png)
@@ -80,12 +80,12 @@ To change a version, change it in the file named here.
 | **sqlite_scanner, httpfs, fts, vss** | One commit each | `package/scripts/configure-extensions.js` |
 | **OpenSSL, libcurl** | 3.4.1, 8.12.1 | `package/scripts/build-openssl-curl.sh` |
 | **React Native**, allowed for apps | 0.87 or newer | `peerDependencies` in `package/package.json` |
-| **React Native**, in the example app | 0.89.1 | `example/package.json` |
+| **React Native**, in the test app | 0.89.1 | `example/package.json` |
 | **Expo**, allowed for apps | SDK 58 or newer | `peerDependencies` in `package/package.json` |
 | **Nitro Modules**, and lowest version allowed for apps | 0.37.2 | `package/package.json` and `example/package.json`. Generate the bindings again after changing it: `bun run --cwd package specs` |
 | **Android minimum**, library | API 24 | `package/android/gradle.properties`, used if the app sets none |
 | **Android minimum**, OpenSSL and libcurl | API 24 | `package/scripts/build-openssl-curl.sh` |
-| **Android minimum, target and compile**, example app | API 24, 37 and 37 | `example/android/build.gradle` |
+| **Android minimum, target and compile**, test app | API 24, 37 and 37 | `example/android/build.gradle` |
 | **NDK**, the Android C++ compiler | 28.2.13676358 | `example/android/build.gradle`, `package/android/gradle.properties` and `android.yml` |
 | **iOS minimum** | 15.1 | React Native. Also in `package/scripts/build-duckdb-ios.sh` and `build-openssl-curl.sh` |
 | **Bun, Node** | 1.3.1, 24 | `mise.toml`. Bun also in the root `package.json` |
@@ -112,7 +112,7 @@ We support what React Native itself supports, see [0003](decisions/0003-supporte
 | Every 3 hours, until a Mac has run the latest commit on `main` | iOS build for the simulator | Has not passed yet. The on-device tests [come later](https://github.com/Shreyas-Agarwal/zugvogel/issues/41) |
 | Before every release | The on-device tests on a real Android phone and a real iPhone | Planned |
 
-The on-device tests run inside the example app. They are in `example/src/tests`.
+The on-device tests run inside the test app. They are in `example/src/tests`.
 
 ## 9. Where DuckDB is going
 

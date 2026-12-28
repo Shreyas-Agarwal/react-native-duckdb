@@ -1,19 +1,7 @@
 <resources>
-
-    <!-- Base application theme. -->
     <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
-        <!-- Customize your theme here. -->
         <item name="android:windowBackground">@color/app_background</item>
         <!-- Dark clock and status icons in the light theme. -->
         <item name="android:windowLightStatusBar">@bool/light_theme</item>
-        <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
     </style>
-
-    <!-- Splash screen theme shown before React Native loads -->
-    <style name="SplashTheme" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:windowBackground">@drawable/splash_screen</item>
-        <item name="android:statusBarColor">@color/icon_background</item>
-        <item name="android:navigationBarColor">@color/icon_background</item>
-    </style>
-
 </resources>

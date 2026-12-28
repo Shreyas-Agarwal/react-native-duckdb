@@ -1,4 +1,4 @@
-// Runs the example app's test suite on a running Android emulator, Android phone or iOS
+// Runs the test app's suite on a running Android emulator, Android phone or iOS
 // simulator, and writes the results as JSON. The app must be installed, or passed with --app.
 //
 //   node example/device-tests/run.mjs android [--app app.apk]

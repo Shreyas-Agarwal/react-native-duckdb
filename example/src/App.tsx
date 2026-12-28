@@ -1,6 +1,4 @@
 import React from 'react'
-import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native'
-import { KeyboardProvider } from 'react-native-keyboard-controller'
 import './tests/build.test'
 import './tests/lifecycle.test'
 import './tests/close.test'
@@ -27,42 +25,10 @@ import './tests/fts.test'
 import './tests/vss.test'
 import './tests/paths.test'
 import './tests/benchmark.test'
-import { ThemeProvider, useTheme } from './theme'
-import { TabNavigator } from './navigation/TabNavigator'
 import { TestModeScreen } from './screens/TestModeScreen'
-
-function AppContent() {
-  const { colors, isDark } = useTheme()
-
-  const navTheme = {
-    ...(isDark ? DarkTheme : DefaultTheme),
-    colors: {
-      ...(isDark ? DarkTheme : DefaultTheme).colors,
-      primary: colors.tabBarActiveTint,
-      background: colors.background,
-      card: colors.surface,
-      text: colors.text,
-      border: colors.border,
-      notification: colors.error,
-    },
-  }
-
-  return (
-    <NavigationContainer theme={navTheme}>
-      <TabNavigator />
-    </NavigationContainer>
-  )
-}
+import { TestsScreen } from './screens/TestsScreen'
 
 // testServer is set when example/device-tests/run.mjs starts the app.
 export default function App({ testServer }: { testServer?: string }) {
-  if (testServer) return <TestModeScreen server={testServer} />
-
-  return (
-    <ThemeProvider>
-      <KeyboardProvider>
-        <AppContent />
-      </KeyboardProvider>
-    </ThemeProvider>
-  )
+  return testServer ? <TestModeScreen server={testServer} /> : <TestsScreen />
 }

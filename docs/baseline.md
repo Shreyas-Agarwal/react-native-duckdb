@@ -17,6 +17,8 @@ iOS follows once the app builds there ([#12](https://github.com/Shreyas-Agarwal/
 
 From the **Release build** workflow. "All" is the list in `example/package.json`: core_functions, parquet, json, icu, sqlite_scanner, httpfs, fts and vss. "Default" is core_functions and parquet.
 
+The example app in these tables was also our demo. The demo is now [an app of its own](https://github.com/Shreyas-Agarwal/querfold), so the app here got smaller. The sizes of `libRNDuckDB.so` can still be compared.
+
 Sizes are in MB (1 MB = 1,000,000 bytes), with the size after gzip in brackets. The compressed size is an estimate of the download.
 
 On 26/12/2026:
@@ -254,6 +256,6 @@ We keep DuckDB's stream buffer at 1 MB, although 2.0 has 10 MB by default. The b
 
 1. Run the **Release build** workflow with **measure** ticked, so that it builds every variant from scratch. The sizes are in its summary, and the build times in its logs.
 2. Install the `example-arm64-v8a-all` app on the same phone. Charge the phone, unplug it, turn off battery saver and close other apps.
-3. In the **Tests** tab, tap **Run the benchmarks 3 times and share the results**. This takes about 6 minutes. With a cable connected, the numbers are also in the output of `adb logcat`.
+3. In the app, tap **Run the benchmarks 3 times and share the results**. This takes about 6 minutes. With a cable connected, the numbers are also in the output of `adb logcat`.
 
 Do not compare numbers from an emulator or a debug build with these.
