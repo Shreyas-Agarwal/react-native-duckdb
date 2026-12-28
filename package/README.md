@@ -2,7 +2,7 @@
 
 # Zugvogel
 
-**DuckDB for React Native.** Query Parquet, CSV and JSON files with SQL on the device, without a server.
+**DuckDB for React Native.** Query Parquet, CSV, JSON and SQLite files with SQL on the device, without a server.
 
 > **Beta, for Android only.** Please try it and [report problems](https://github.com/Shreyas-Agarwal/zugvogel/issues). Details can still change before `1.0.0`. iOS is experimental and untested.
 
