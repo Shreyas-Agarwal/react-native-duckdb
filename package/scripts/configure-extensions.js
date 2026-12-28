@@ -172,53 +172,37 @@ function generateCmake(extensions) {
   return lines.join('\n')
 }
 
-function main() {
-  const opts = parseArgs()
-
-  if (!opts.output) {
-    console.error('❌ zugvogel: configure-extensions.js needs --output <file>')
-    process.exit(1)
+/** The settings under "zugvogel".build in the package.json of the app. */
+function readBuildConfig(appRoot) {
+  const consumer = findConsumerPackageJson(path.resolve(appRoot))
+  // Otherwise an app that comes from that package would silently lose its settings.
+  if (consumer?.pkg['react-native-duckdb'] && !consumer.pkg.zugvogel) {
+    throw new Error(
+      'Rename "react-native-duckdb" in your package.json to "zugvogel". It has the list of ' +
+        'extensions, and the old name is not read any more.'
+    )
   }
+  return consumer?.pkg.zugvogel?.build ?? {}
+}
 
-  let extensions = []
-
-  if (opts.extensions) {
-    // --extensions flag takes priority (set by Expo plugin via gradle.properties / Podfile.properties.json)
-    extensions = opts.extensions
+/** Checks a list of extensions, or a text with commas, and adds what is always included. */
+function resolveExtensions(wanted) {
+  let extensions = Array.isArray(wanted) ? wanted : []
+  if (typeof wanted === 'string') {
+    extensions = wanted
       .split(',')
-      .map((s) => s.trim())
+      .map((name) => name.trim())
       .filter(Boolean)
-  } else {
-    // Fall back to consumer package.json discovery (bare workflow)
-    const searchStart = opts.appRoot ? path.resolve(opts.appRoot) : process.cwd()
-    const consumer = findConsumerPackageJson(searchStart)
-
-    if (consumer) {
-      const config = consumer.pkg['zugvogel']
-      // Otherwise an app that comes from that package would silently lose its extensions.
-      if (!config && consumer.pkg['react-native-duckdb']) {
-        console.error(
-          '❌ zugvogel: Rename "react-native-duckdb" in your package.json to "zugvogel". It has the ' +
-            'list of extensions, and the old name is not read any more.'
-        )
-        process.exit(1)
-      }
-      if (config && config.build && Array.isArray(config.build.extensions)) {
-        extensions = config.build.extensions
-      }
-    }
   }
 
-  // Validate extension names
   const invalid = extensions.filter((name) => !ALL_VALID.includes(name))
   if (invalid.length > 0) {
-    for (const name of invalid) {
-      const problem = Object.hasOwn(REMOVED_EXTENSIONS, name)
+    const problems = invalid.map((name) =>
+      Object.hasOwn(REMOVED_EXTENSIONS, name)
         ? `Extension '${name}' is no longer available: ${REMOVED_EXTENSIONS[name]}.`
         : `Unknown extension '${name}'.`
-      console.error(`❌ zugvogel: ${problem} Valid extensions: ${ALL_VALID.join(', ')}`)
-    }
-    process.exit(1)
+    )
+    throw new Error(`${problems.join(' ')} Valid extensions: ${ALL_VALID.join(', ')}`)
   }
 
   if (extensions.length === 0) {
@@ -233,9 +217,20 @@ function main() {
         'because it has basic SQL functions such as sum() and avg().'
     )
   }
-  if (!extensions.includes(REQUIRED_EXTENSION)) {
-    extensions = [REQUIRED_EXTENSION, ...extensions]
+  return extensions.includes(REQUIRED_EXTENSION) ? extensions : [REQUIRED_EXTENSION, ...extensions]
+}
+
+function main() {
+  const opts = parseArgs()
+
+  if (!opts.output) {
+    console.error('❌ zugvogel: configure-extensions.js needs --output <file>')
+    process.exit(1)
   }
+
+  // The list from the Expo config plugin comes as an argument, and goes before package.json.
+  const build = opts.extensions ? {} : readBuildConfig(opts.appRoot || process.cwd())
+  const extensions = resolveExtensions(opts.extensions || build.extensions)
 
   // Generate cmake config
   const cmakeContent = generateCmake(extensions)
@@ -246,4 +241,13 @@ function main() {
   console.log(`   Extensions: ${extensions.join(', ')}`)
 }
 
-main()
+module.exports = { OUT_OF_TREE_EXTENSIONS, readBuildConfig, resolveExtensions }
+
+if (require.main === module) {
+  try {
+    main()
+  } catch (error) {
+    console.error(`❌ zugvogel: ${error.message}`)
+    process.exit(1)
+  }
+}
