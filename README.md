@@ -51,7 +51,7 @@ DuckDB stores and reads data by column, so it is fast at questions that scan man
 | **Control** | [Prepared statements, named parameters, cancellation, progress and profiling](docs/API.md) |
 | **Expo** | [Config plugin](docs/expo.md), as well as [bare React Native](docs/bare-workflow.md) |
 
-The [API reference](docs/API.md) covers every method.
+The [API reference](docs/API.md) covers every method. Already using react-native-duckdb? See [how to migrate](docs/migrating.md).
 
 ## Extensions
 
