@@ -209,15 +209,16 @@ TestRegistry.registerTest('Streaming', 'Error partway through — fetchChunk rej
   }
 })
 
-TestRegistry.registerTest('Streaming', 'Every connection reads 1 MB ahead', async () => {
+// Every stream has its own connection, so a query on `db` would not show it.
+TestRegistry.registerTest('Streaming', 'A stream reads 1 MB ahead', async () => {
   const db = HybridDuckDB.open(':memory:', {})
   try {
-    for (const connection of [db, db.connect()]) {
-      const sql = "SELECT current_setting('streaming_buffer_size') AS size"
-      const { size } = connection.executeSync(sql).toRows()[0]
+    const stream = await db.stream("SELECT current_setting('streaming_buffer_size') AS size")
+    for await (const chunk of streamChunks(stream)) {
+      const { size } = chunk.toRows()[0]
       if (size !== '976.5 KiB') throw new Error(`Expected 976.5 KiB, got ${size}`)
     }
   } finally {
-    db.close({ force: true })
+    db.close()
   }
 })
