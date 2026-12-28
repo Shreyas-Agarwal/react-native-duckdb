@@ -34,7 +34,7 @@ The plugin bridges Expo's JavaScript config with the native DuckDB build pipelin
 2. **Plugin runs** during `expo prebuild`, writing extension names to platform-specific property files
 3. **Build scripts read** the property files and pass extensions to `configure-extensions.js`
 4. **`configure-extensions.js` generates** `extension_config_local.cmake` for DuckDB's build system
-5. **DuckDB compiles** with selected extensions statically linked into the native binary
+5. **The extensions are linked** into the app. Android downloads DuckDB already compiled, and iOS compiles it
 
 The plugin uses only safe Expo mods (`withGradleProperties` and `createBuildPodfilePropsConfigPlugin`) -- no dangerous modifications to native files.
 
@@ -45,28 +45,32 @@ The plugin uses only safe Expo mods (`withGradleProperties` and `createBuildPodf
 ```ts
 type DuckDBPluginProps = {
   extensions?: string[];
+  buildFromSource?: boolean;
+  downloadUrl?: string;
 };
 ```
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `extensions` | `string[]` | `undefined` | Extensions to statically link into the DuckDB binary |
+| `buildFromSource` | `boolean` | `false` | Android only: [compile DuckDB](bare-workflow.md#compile-duckdb-yourself) instead of downloading it |
+| `downloadUrl` | `string` | GitHub | Android only: [another address](bare-workflow.md#use-another-download-address) to download DuckDB from |
 
 ### Available Extensions
 
-| Extension | Description |
-|-----------|-------------|
-| `core_functions` | Essential SQL functions (sum, avg, list_value, uuid, etc.) -- **always included** |
-| `parquet` | Apache Parquet file format support |
-| `json` | JSON file format support |
-| `icu` | Time zones, calendars and sorting by language |
-| `sqlite_scanner` | Read and write SQLite databases via ATTACH |
-| `httpfs` | Remote file access over HTTPS ([details](remote-data.md)) |
-| `fts` | BM25 full-text search ([details](fts.md)) |
-| `vss` | HNSW vector similarity search ([details](vss.md)) |
-| `autocomplete` | SQL autocomplete suggestions |
-| `tpch` | TPC-H benchmark data generator |
-| `tpcds` | TPC-DS benchmark data generator |
+| Extension | Description | Prebuilt on Android |
+|-----------|-------------|---|
+| `core_functions` | Essential SQL functions (sum, avg, list_value, uuid, etc.) -- **always included** | Yes |
+| `parquet` | Apache Parquet file format support | Yes |
+| `json` | JSON file format support | Yes |
+| `icu` | Time zones, calendars and sorting by language | Yes |
+| `sqlite_scanner` | Read and write SQLite databases via ATTACH | Yes |
+| `httpfs` | Remote file access over HTTPS ([details](remote-data.md)) | Yes |
+| `fts` | BM25 full-text search ([details](fts.md)) | Yes |
+| `vss` | HNSW vector similarity search ([details](vss.md)) | Yes |
+| `autocomplete` | SQL autocomplete suggestions | No, [compile it](bare-workflow.md#compile-duckdb-yourself) |
+| `tpch` | TPC-H benchmark data generator | No, [compile it](bare-workflow.md#compile-duckdb-yourself) |
+| `tpcds` | TPC-DS benchmark data generator | No, [compile it](bare-workflow.md#compile-duckdb-yourself) |
 
 ### 64-bit Android only
 
@@ -116,15 +120,15 @@ android/build.gradle
        │
        ▼
 android/CMakeLists.txt
-  └─ If DUCKDB_EXTENSIONS is set → passes --extensions "core_functions,parquet" to configure-extensions.js
+  └─ Passes --extensions "core_functions,parquet" to fetch-prebuilt.js
        │
        ▼
-scripts/configure-extensions.js
-  └─ Generates duckdb/extension/extension_config_local.cmake with duckdb_extension_load() calls
+scripts/fetch-prebuilt.js
+  └─ Downloads and checks DuckDB and the extensions, already compiled
        │
        ▼
-DuckDB CMake build
-  └─ Reads extension_config_local.cmake → statically links selected extensions
+android/prebuilt.cmake
+  └─ Statically links them into libRNDuckDB.so
 ```
 
 ## Extension Flow -- iOS
@@ -233,7 +237,7 @@ DuckDB caches build artifacts. If extensions seem stale after changing config:
 rm -rf duckdb/build-ios*
 
 # Clean Android build cache
-rm -rf android/.cxx
+rm -rf android/build android/app/build android/app/.cxx
 
 # Regenerate native projects
 npx expo prebuild --clean

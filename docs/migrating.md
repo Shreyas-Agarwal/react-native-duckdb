@@ -67,6 +67,7 @@ The list of extensions moves to a new key. The names of the extensions are the s
 As before, an app can only use the extensions it lists, such as `icu` for time zones. What works differently:
 
 - `core_functions`, with `sum()`, `avg()`, `date_trunc()` and other basics, is now always included.
+- **On Android, `autocomplete`, `tpch` and `tpcds` are not prebuilt.** To use them, let the app [compile DuckDB](bare-workflow.md#compile-duckdb-yourself).
 - The `delta` extension is gone. It needs Rust, and does not support Android or iOS.
 
 **Android** also needs two changes, if your app does not have them yet. In `android/gradle.properties`:
@@ -97,7 +98,7 @@ npx expo prebuild --clean
 rm -rf android/build android/app/build android/app/.cxx
 ```
 
-The first build takes long, because it gets or compiles DuckDB again.
+On Android, the build now downloads DuckDB already compiled, instead of compiling it.
 
 ## 5. Change your code
 

@@ -144,8 +144,7 @@ async function main() {
   })
 
   let cmake = '# The app builds DuckDB from source.\nset(RNDUCKDB_PREBUILT_DIR "")\n'
-  // Until the first release is published, there is nothing to download.
-  if (!settings.buildFromSource && fs.existsSync(MANIFEST)) {
+  if (!settings.buildFromSource) {
     const manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8'))
     const extensions = resolveExtensions(settings.extensions)
     const { platform } = values

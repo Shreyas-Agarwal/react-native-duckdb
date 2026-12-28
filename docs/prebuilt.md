@@ -2,8 +2,6 @@
 
 DuckDB takes 20 minutes or more to compile, so we publish it already compiled, as decided in [record 0008](decisions/0008-prebuilt-binaries.md). This page is about making, publishing and checking these files. So far they are for Android.
 
-> No release is published yet, so apps still compile DuckDB.
-
 ## What is in a release
 
 A release is named after the DuckDB version and a number, such as `duckdb-2.0.1-r2`. Its files are:
@@ -16,13 +14,13 @@ A release is named after the DuckDB version and a number, such as `duckdb-2.0.1-
 | `headers.tar.gz` | DuckDB's headers, and its template for the list of built-in extensions |
 | `duckdb-prebuilt.json` | The versions of everything, and the checksum of every file |
 
-- **The extensions are those of the example app**, in `example/package.json`, because our on-device tests cover them. An app that lists another one has to compile DuckDB.
+- **The extensions are those of the example app**, in `example/package.json`, because our on-device tests cover them. An app that lists another one has to [compile DuckDB](bare-workflow.md#compile-duckdb-yourself).
 - **Every file has a `licenses` folder** with the licences of what is in it.
 - **None of our own code is in them.** An app always compiles that itself, so several npm versions can use the same release.
 
 ## Check a file
 
-GitHub signs a record of which workflow and commit made each file. To check one, with the [`gh` command](https://cli.github.com):
+GitHub signs a record of which workflow and commit made each file. To check one, with a recent version of the [`gh` command](https://cli.github.com):
 
 ```bash
 gh release download duckdb-2.0.1-r1 --repo Shreyas-Agarwal/zugvogel --pattern headers.tar.gz
