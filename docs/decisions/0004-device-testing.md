@@ -1,6 +1,6 @@
 # 0004: Test every code change on an emulator and a simulator, and every release on real phones
 
-Status: Accepted, 24/12/2026. Issue: #10.
+Status: Accepted, 24/12/2026. Issue: #10. The requirement to pass on a real iPhone before a release is superseded by [0010](0010-android-first-releases.md).
 
 ## Context
 

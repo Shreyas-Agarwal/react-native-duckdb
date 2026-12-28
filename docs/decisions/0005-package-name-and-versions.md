@@ -1,6 +1,6 @@
 # 0005: Publish as `@shreyas-agarwal/react-native-duckdb`, with our own version numbers
 
-Status: Accepted, 24/12/2026. Issue: #3. The name is superseded by [0009](0009-name-zugvogel.md). The version numbers and branding still apply.
+Status: Accepted, 24/12/2026. Issue: #3. The name is superseded by [0009](0009-name-zugvogel.md). The order of the first releases is superseded by [0010](0010-android-first-releases.md). The rules for version numbers and branding still apply.
 
 ## Context
 
