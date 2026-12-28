@@ -208,3 +208,16 @@ TestRegistry.registerTest('Streaming', 'Error partway through — fetchChunk rej
     db.close()
   }
 })
+
+TestRegistry.registerTest('Streaming', 'Every connection reads 1 MB ahead', async () => {
+  const db = HybridDuckDB.open(':memory:', {})
+  try {
+    for (const connection of [db, db.connect()]) {
+      const sql = "SELECT current_setting('streaming_buffer_size') AS size"
+      const { size } = connection.executeSync(sql).toRows()[0]
+      if (size !== '976.5 KiB') throw new Error(`Expected 976.5 KiB, got ${size}`)
+    }
+  } finally {
+    db.close({ force: true })
+  }
+})

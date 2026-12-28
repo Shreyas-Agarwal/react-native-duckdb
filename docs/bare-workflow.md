@@ -46,7 +46,7 @@ Extensions are configured in your app's `package.json` under the `react-native-d
 | `core_functions` | Essential SQL functions -- **always included** |
 | `parquet` | Apache Parquet file format |
 | `json` | JSON file format |
-| `icu` | Unicode collation and locale-aware text |
+| `icu` | Time zones, calendars and sorting by language |
 | `sqlite_scanner` | Read/write SQLite databases via ATTACH |
 | `httpfs` | Remote file access over HTTPS ([details](remote-data.md)) |
 | `fts` | BM25 full-text search ([details](fts.md)) |

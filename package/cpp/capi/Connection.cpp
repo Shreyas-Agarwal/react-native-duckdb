@@ -11,6 +11,9 @@ Connection::Connection(const Database& database) {
   // on once, because it takes a statement of its own. If the settings are locked, it stays off.
   set("enable_progress_bar_print", "false");
   set("enable_progress_bar", "true");
+  // DuckDB 2.0 lets a stream read 10 MB ahead. With 1 MB, as in 1.4, a stream needs less memory and
+  // its first rows come sooner, and it is not slower.
+  set("streaming_buffer_size", "1MB");
 }
 
 Result Connection::query(const std::string& sql) {

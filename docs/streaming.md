@@ -14,6 +14,12 @@ const stream = await db.stream('SELECT * FROM large_table')
 
 A stream runs one statement. Several statements in one call are an error, because the results of the others would be lost. Use `execute()` for those.
 
+DuckDB prepares up to 1 MB of rows before you ask for them. This library sets that limit, because DuckDB's own is 10 MB, which takes more memory and makes the first chunk slower. You can change it for a connection:
+
+```ts
+db.executeSync("SET streaming_buffer_size = '4MB'")
+```
+
 ### Properties
 
 | Property | Type | Description |

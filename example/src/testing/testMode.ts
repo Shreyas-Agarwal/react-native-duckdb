@@ -1,6 +1,7 @@
 import { Platform } from 'react-native'
 import { HybridDuckDB } from 'react-native-duckdb'
 import { registerLocalHttpTests } from '../tests/localhttp.test'
+import { registerOldDatabaseTests } from '../tests/olddatabase.test'
 import { BENCHMARK_CATEGORY, TestRegistry } from './TestRegistry'
 import { TestRunner } from './TestRunner'
 
@@ -23,6 +24,7 @@ export async function runTestMode(server: string, onProgress: (text: string) => 
   try {
     const config: Config = await (await fetch(`${server}/config`)).json()
     registerLocalHttpTests(server)
+    registerOldDatabaseTests(server)
 
     const all = TestRegistry.getAllTests()
     const planned = all.filter(

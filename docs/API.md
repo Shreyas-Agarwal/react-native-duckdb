@@ -1151,7 +1151,7 @@ Common configuration keys:
 | `memory_limit` | `"256MB"` | Maximum memory usage |
 | `default_order` | `"asc"` | Default sort order |
 
-`open()` throws if a key or value is not valid. Settings of a single connection, such as `enable_progress_bar`, cannot be used here. Change those with `SET` after opening.
+`open()` throws if a key or value is not valid. Settings of a single connection, such as `enable_progress_bar` and `streaming_buffer_size`, cannot be used here. Change those with `SET` after opening.
 
 ---
 

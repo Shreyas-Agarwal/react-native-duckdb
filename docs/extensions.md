@@ -51,7 +51,7 @@ An app can only use the extensions it was built with. DuckDB can also download m
 | `core_functions` | Essential SQL functions (sum, avg, list_value, uuid, etc.) | Basic SQL operations — **always included** |
 | `parquet` | Apache Parquet file format support | `SELECT * FROM 'file.parquet'` |
 | `json` | JSON file format support | `read_json('file.json')` |
-| `icu` | Unicode collation and text functions | Locale-aware sorting and string operations |
+| `icu` | Time zones, calendars and sorting by language | `SET TimeZone = 'Europe/Zurich'`, `ORDER BY name COLLATE de` |
 | `sqlite_scanner` | Read and write SQLite databases | `ATTACH 'file.sqlite' (TYPE sqlite)` |
 | `httpfs` | Remote file access over HTTPS | `SELECT * FROM 'https://url/data.parquet'` |
 | `fts` | BM25 full-text search with 27 language stemmers | `PRAGMA create_fts_index(...)` |

@@ -12,6 +12,8 @@ example/android/gradlew.bat -text
 *.md diff=markdown
 *.mm diff=objc
 
+*.duckdb binary
+*.duckdb.wal binary
 *.jar binary
 *.keystore binary
 *.parquet binary
