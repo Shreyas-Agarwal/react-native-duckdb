@@ -44,6 +44,8 @@ List every other extension you need. Invalid extension names cause a build error
 
 An app can only use the extensions it was built with. DuckDB can also download missing extensions and run them, but this library turns that off (`autoinstall_known_extensions` and `autoload_known_extensions`).
 
+List `icu` if you convert text to `TIMESTAMPTZ`. Without it, the error says that DuckDB tried "to automatically install" `icu`, but it only looked for it on the device. Nothing is downloaded.
+
 ## Available Extensions
 
 | Extension | Description | Required For |
