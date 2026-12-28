@@ -86,6 +86,7 @@ android {
           "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
           "-DAPP_ROOT_DIR=${rootProject.projectDir.parentFile.absolutePath}",
           "-DDUCKDB_EXTENSIONS=${duckdbExtensions}",
+          "-DRNDUCKDB_PREBUILT_DIR=${project.findProperty('RNDuckDB_prebuiltDir') ?: ''}",
           "-DANDROID_NDK_FOR_HTTPFS=${android.ndkDirectory}",
           "-DRNDUCKDB_WARNINGS_AS_ERRORS=${project.findProperty('RNDuckDB_warningsAsErrors') ?: 'OFF'}"
         abiFilters (*reactNativeArchitectures())
