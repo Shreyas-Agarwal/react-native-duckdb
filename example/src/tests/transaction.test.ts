@@ -384,10 +384,9 @@ TestRegistry.registerTest(
   'closeConnections() kills all connections',
   async () => {
     const db = HybridDuckDB.open(':memory:', {})
+    // Kept in use until the end, because the garbage collector closes a connection nobody uses.
+    const connections = [db.connect(), db.connect(), db.connect()]
     try {
-      db.connect()
-      db.connect()
-      db.connect()
       const before = db.connections()
       console.debug(`connections before closeAll: ${before.count}`)
       if (before.count !== 3) throw new Error(`Expected 3 connections, got ${before.count}`)
@@ -396,8 +395,11 @@ TestRegistry.registerTest(
       console.debug(`connections after closeAll: ${after.count}`)
       if (after.count !== 0)
         throw new Error(`Expected 0 connections after closeAll, got ${after.count}`)
+      if (connections.some((connection) => connection.isOpen))
+        throw new Error('A connection is still open after closeAll')
     } finally {
-      db.close()
+      // Forced, so that a failed check above is reported and not hidden by an error from here.
+      db.close({ force: true })
     }
   }
 )
