@@ -32,7 +32,7 @@ run_logged() {
   return "$status"
 }
 
-echo "=== react-native-duckdb: Building DuckDB for iOS (min=${MIN_IOS}, jobs=${JOBS}) ==="
+echo "=== zugvogel: Building DuckDB for iOS (min=${MIN_IOS}, jobs=${JOBS}) ==="
 
 # Step 1: Get DuckDB's source and configure extensions
 node "${SCRIPT_DIR}/fetch-duckdb.js"
@@ -45,7 +45,7 @@ for CANDIDATE in "${PACKAGE_DIR}/../../ios/Podfile.properties.json" "${PACKAGE_D
   if [ -f "$CANDIDATE" ]; then
     EXTENSIONS_FROM_PROPS=$(node -e "
       const p = JSON.parse(require('fs').readFileSync('$CANDIDATE', 'utf8'));
-      if (p['react-native-duckdb.extensions']) process.stdout.write(p['react-native-duckdb.extensions']);
+      if (p['zugvogel.extensions']) process.stdout.write(p['zugvogel.extensions']);
     " 2>/dev/null || true)
     break
   fi

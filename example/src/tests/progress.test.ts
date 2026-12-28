@@ -1,5 +1,5 @@
 import { TestRegistry } from '../testing/TestRegistry'
-import { HybridDuckDB } from 'react-native-duckdb'
+import { HybridDuckDB } from 'zugvogel'
 
 // Progress is reported between steps of about 100,000 rows, and with more threads the others
 // can finish the query first. So one thread, and tables of a million rows.

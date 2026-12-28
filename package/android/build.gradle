@@ -19,7 +19,7 @@ def reactNativeArchitectures() {
   def unsupported = requested - supported
   if (unsupported) {
     throw new GradleException("""\
-      react-native-duckdb supports only ${supported.join(" and ")} on Android, but this app also builds for: ${unsupported.join(", ")}.
+      zugvogel supports only ${supported.join(" and ")} on Android, but this app also builds for: ${unsupported.join(", ")}.
 
       Set this in android/gradle.properties:
         reactNativeArchitectures=${supported.join(",")}
@@ -55,7 +55,7 @@ def checkNdkVersion() {
   if (difference >= 0) return
 
   def message = """\
-    react-native-duckdb requires NDK ${required} or newer, but this app uses ${used}.
+    zugvogel requires NDK ${required} or newer, but this app uses ${used}.
     Older versions are not supported, and the build or the app can break.
 
     Set this in android/build.gradle:

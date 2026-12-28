@@ -1,6 +1,6 @@
 # Type System
 
-react-native-duckdb maps DuckDB's type system to JavaScript values via Nitro Modules. This guide covers every type conversion, columnar access, parameter binding, and edge cases.
+Zugvogel maps DuckDB's type system to JavaScript values via Nitro Modules. This guide covers every type conversion, columnar access, parameter binding, and edge cases.
 
 ## Basic Types
 

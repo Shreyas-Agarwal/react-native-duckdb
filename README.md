@@ -1,6 +1,8 @@
-<img src="docs/assets/banner.png" alt="Analytical SQL on the phone: DuckDB for React Native, on Android and iOS" width="100%" />
+<img src="docs/assets/banner.png" alt="Zugvogel: DuckDB for React Native. Analytical SQL that travels with your app. A bird in flight, drawn like a railway map: parallel tracks run through its body and peel off into its wings." width="100%" />
 
-# react-native-duckdb
+# Zugvogel
+
+**DuckDB for React Native.** Say _TSOOK-foh-gel_, German for [migratory bird](#the-name).
 
 Run [DuckDB](https://duckdb.org) inside a React Native app. Query Parquet, CSV and JSON files with SQL on the device, without a server. The native code is C++, connected through [Nitro Modules](https://nitro.margelo.com/).
 
@@ -8,7 +10,7 @@ Run [DuckDB](https://duckdb.org) inside a React Native app. Query Parquet, CSV a
 > **Not ready to use yet.** This is a fork in its setup phase, and nothing from it is on npm. See [where this is going](#where-this-is-going).
 
 ```ts
-import { HybridDuckDB, DOCUMENTS_PATH } from 'react-native-duckdb'
+import { HybridDuckDB, DOCUMENTS_PATH } from 'zugvogel'
 
 const db = HybridDuckDB.open(':memory:', {})
 
@@ -53,12 +55,12 @@ Many DuckDB features come in extensions, which are built into the app. List the 
 
 ```jsonc
 // Expo: app.json, under "plugins"
-["react-native-duckdb", { "extensions": ["core_functions", "parquet", "json"] }]
+["zugvogel", { "extensions": ["core_functions", "parquet", "json"] }]
 ```
 
 ```jsonc
 // Bare React Native: package.json
-"react-native-duckdb": {
+"zugvogel": {
   "build": { "extensions": ["core_functions", "parquet", "json"] }
 }
 ```
@@ -75,7 +77,7 @@ The original library's last commit was in February 2026, and DuckDB 1.4 is no lo
 4. **Prebuilt binaries**, so apps do not have to compile DuckDB.
 5. **A first release on npm**, under [a different name](docs/decisions/0005-package-name-and-versions.md).
 
-Progress is on the [roadmap](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/25), and the reasons behind each choice are in the [decision records](docs/decisions/README.md).
+Progress is on the [roadmap](https://github.com/Shreyas-Agarwal/zugvogel/issues/25), and the reasons behind each choice are in the [decision records](docs/decisions/README.md).
 
 ### Planned support
 
@@ -88,6 +90,16 @@ This is what the first release will support, [following React Native's own suppo
 | Android | 7.0 (API 24) or newer, 64-bit only | 7.0, and 17 as the newest |
 | Android NDK | **28.2 or newer is required**, [also where React Native uses an older one](docs/bare-workflow.md#required-ndk-version) | 28.2 |
 | iOS | 15.1 or newer, or 16.4 with Expo | Not tested yet |
+
+## The name
+
+**Zugvogel** is German for _migratory bird_: _Zug_ is a journey or a migration, and _Vogel_ is a bird.
+
+- **Say it like this:** TSOOK-foh-gel, or `/ˈtsuːkˌfoːɡl̩/`. The Z is the _ts_ in _cats_, the _oo_ is long as in _food_, and the V sounds like an F.
+- **_Zug_ also means train.** This fork began with an app about public transport in Switzerland, so the bird in the banner is drawn like a railway map.
+- **Birds take what they need with them**, and so does an app that keeps its data on the phone and queries it there, without a server.
+
+In code it is all lower case: `zugvogel`.
 
 ## Contributing
 

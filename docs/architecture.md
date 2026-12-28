@@ -18,7 +18,7 @@ State of 27/12/2026. Nothing is released yet, so [what works today](#7-what-we-s
 
 There is no server. DuckDB runs inside the app, on the phone.
 
-<img src="assets/diagrams/surroundings.png" alt="A person uses the mobile app, which an app developer builds. The app calls react-native-duckdb, which contains DuckDB. DuckDB reads and writes files on the phone and, with the httpfs extension, reads files over HTTPS." width="480" />
+<img src="assets/diagrams/surroundings.png" alt="A person uses the mobile app, which an app developer builds. The app calls Zugvogel, which contains DuckDB. DuckDB reads and writes files on the phone and, with the httpfs extension, reads files over HTTPS." width="480" />
 
 ## 2. Inside an app
 
@@ -109,7 +109,7 @@ We support what React Native itself supports, see [0003](decisions/0003-supporte
 |---|---|---|
 | Every pull request, and every merge to `main` | Types, lint, format and unit tests | Works. Required to merge |
 | The same, if code changed | Android build for both processors, and the on-device tests on an emulator with Android 17, and after a merge also with Android 7 | Works. Required to merge |
-| Every 3 hours, until a Mac has run the latest commit on `main` | iOS build for the simulator | Has not passed yet. The on-device tests [come later](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/41) |
+| Every 3 hours, until a Mac has run the latest commit on `main` | iOS build for the simulator | Has not passed yet. The on-device tests [come later](https://github.com/Shreyas-Agarwal/zugvogel/issues/41) |
 | Before every release | The on-device tests on a real Android phone and a real iPhone | Planned |
 
 The on-device tests run inside the example app. They are in `example/src/tests`.

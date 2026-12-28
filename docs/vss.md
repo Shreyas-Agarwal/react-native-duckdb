@@ -1,6 +1,6 @@
 # Vector Similarity Search
 
-The `vss` extension adds HNSW (Hierarchical Navigable Small Worlds) indexing for approximate nearest-neighbor search on fixed-size float arrays. This makes react-native-duckdb the first mobile database with native on-device vector search.
+The `vss` extension adds HNSW (Hierarchical Navigable Small Worlds) indexing for approximate nearest-neighbor search on fixed-size float arrays. This makes Zugvogel the first mobile database with native on-device vector search.
 
 ## Enable the extension
 
@@ -8,7 +8,7 @@ Add `vss` to your extension list:
 
 ```json
 {
-  "react-native-duckdb": {
+  "zugvogel": {
     "build": {
       "extensions": ["core_functions", "vss"]
     }
@@ -19,7 +19,7 @@ Add `vss` to your extension list:
 For Expo, use the plugin config in `app.json`:
 
 ```json
-["react-native-duckdb", { "extensions": ["core_functions", "vss"] }]
+["zugvogel", { "extensions": ["core_functions", "vss"] }]
 ```
 
 Load the extension before creating indexes:
@@ -189,4 +189,4 @@ LIMIT 3;
 
 ---
 
-*Part of [react-native-duckdb](../README.md) -- see [API Reference](API.md) for the full API.*
+*Part of [Zugvogel](../README.md) -- see [API Reference](API.md) for the full API.*

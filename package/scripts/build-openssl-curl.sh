@@ -277,7 +277,7 @@ build_curl() {
 # Main
 ###############################################################################
 
-echo "=== react-native-duckdb: Building OpenSSL + libcurl for ${TARGET} ==="
+echo "=== zugvogel: Building OpenSSL + libcurl for ${TARGET} ==="
 build_openssl
 build_curl
 echo "=== Done: OpenSSL + libcurl for ${TARGET} ==="

@@ -9,7 +9,7 @@ set(_pieces "${RNDUCKDB_PREBUILT_DIR}/${ANDROID_ABI}")
 
 function(rnduckdb_import NAME FILE)
   if(NOT EXISTS "${_pieces}/${FILE}")
-    message(FATAL_ERROR "react-native-duckdb: ${FILE} is not prebuilt for ${ANDROID_ABI}")
+    message(FATAL_ERROR "zugvogel: ${FILE} is not prebuilt for ${ANDROID_ABI}")
   endif()
   add_library(${NAME} STATIC IMPORTED)
   set_target_properties(${NAME} PROPERTIES IMPORTED_LOCATION "${_pieces}/${FILE}")

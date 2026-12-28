@@ -6,7 +6,7 @@ export const withIosExtensions: ConfigPlugin<DuckDBPluginProps> = (config, props
   const withPodfileProps = IOSConfig.BuildProperties.createBuildPodfilePropsConfigPlugin(
     [
       {
-        propName: 'react-native-duckdb.extensions',
+        propName: 'zugvogel.extensions',
         propValueGetter: () =>
           props.extensions && props.extensions.length > 0 ? props.extensions.join(',') : undefined,
       },

@@ -1,8 +1,8 @@
 // Opens a database made by DuckDB 1.4.4, as an app does after an update. Its last changes are only in
 // the .wal file, because example/device-tests/make-old-database.py stops without closing it. The files
 // come from the script that runs the suite, so the test is only registered in test mode.
-import { HybridDuckDB } from 'react-native-duckdb'
-import type { Database } from 'react-native-duckdb'
+import { HybridDuckDB } from 'zugvogel'
+import type { Database } from 'zugvogel'
 import { TestRegistry } from '../testing/TestRegistry'
 import { Checks, errorFrom } from '../testing/expect'
 

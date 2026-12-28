@@ -1,6 +1,6 @@
 import { BENCHMARK_CATEGORY, TestRegistry } from '../testing/TestRegistry'
-import { HybridDuckDB } from 'react-native-duckdb'
-import type { Database } from 'react-native-duckdb'
+import { HybridDuckDB } from 'zugvogel'
+import type { Database } from 'zugvogel'
 
 const DIMS = 384
 

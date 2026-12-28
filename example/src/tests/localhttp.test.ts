@@ -2,8 +2,8 @@
 // example/device-tests/fixtures from the script that runs the suite, so they are only
 // registered in test mode.
 
-import { HybridDuckDB } from 'react-native-duckdb'
-import type { Database } from 'react-native-duckdb'
+import { HybridDuckDB } from 'zugvogel'
+import type { Database } from 'zugvogel'
 import { TestRegistry } from '../testing/TestRegistry'
 
 const CATEGORY = 'Local HTTP'

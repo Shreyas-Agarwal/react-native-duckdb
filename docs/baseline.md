@@ -11,7 +11,7 @@ Measured on Android:
 
 **What the port changed:** reading results is faster and needs less memory, most of all with `toRows()` and for nested values. The size of the app is practically the same. One thing got slower, [`execute` for text](#what-got-slower).
 
-iOS follows once the app builds there ([#12](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/12)).
+iOS follows once the app builds there ([#12](https://github.com/Shreyas-Agarwal/zugvogel/issues/12)).
 
 ## Size
 
@@ -25,7 +25,7 @@ On 26/12/2026:
 |---|---:|---:|---:|---:|
 | Example app (APK) | 151.7 (53.3) | 116.0 (40.0) | 159.6 (56.6) | 123.5 (42.8) |
 | `libRNDuckDB.so`, our library with DuckDB in it | 62.0 (19.9) | 44.2 (13.2) | 65.8 (21.4) | 47.8 (14.5) |
-| `libduckdb.so`, which nothing uses ([#30](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/30)) | 61.2 (19.7) | 43.3 (13.0) | 64.9 (21.2) | 46.9 (14.3) |
+| `libduckdb.so`, which nothing uses ([#30](https://github.com/Shreyas-Agarwal/zugvogel/issues/30)) | 61.2 (19.7) | 43.3 (13.0) | 64.9 (21.2) | 46.9 (14.3) |
 
 On 27/12/2026:
 
@@ -244,7 +244,7 @@ The cause is inside DuckDB. A small C program without our library shows the same
 - **Preparing a statement costs more**, because DuckDB 2.0 runs a complete internal `PREPARE` query for it, and planning got slower.
 - **A value of another type than the column makes DuckDB plan the statement again** on every run. We bind every JavaScript number as a double, so this always happens for integer columns.
 
-[#126](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/126) and [#127](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/127) are about avoiding both. To insert many rows, use [`appendRows()`](streaming.md#appender).
+[#126](https://github.com/Shreyas-Agarwal/zugvogel/issues/126) and [#127](https://github.com/Shreyas-Agarwal/zugvogel/issues/127) are about avoiding both. To insert many rows, use [`appendRows()`](streaming.md#appender).
 
 ### The stream buffer
 

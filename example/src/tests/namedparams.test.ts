@@ -1,5 +1,5 @@
 import { TestRegistry } from '../testing/TestRegistry'
-import { HybridDuckDB } from 'react-native-duckdb'
+import { HybridDuckDB } from 'zugvogel'
 
 TestRegistry.registerTest('Named Parameters', 'Basic named params — executeSyncNamed', async () => {
   const db = HybridDuckDB.open(':memory:', {})

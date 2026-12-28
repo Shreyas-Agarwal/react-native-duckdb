@@ -7,8 +7,8 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from 'react-native'
-import { HybridDuckDB } from 'react-native-duckdb'
-import type { StreamingResult, QueryResult, Database } from 'react-native-duckdb'
+import { HybridDuckDB } from 'zugvogel'
+import type { StreamingResult, QueryResult, Database } from 'zugvogel'
 import { ResultTable } from '../components/ResultTable'
 import { useTheme } from '../theme'
 

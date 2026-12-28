@@ -10,7 +10,7 @@ Add extensions to your app's `package.json`:
 
 ```json
 {
-  "react-native-duckdb": {
+  "zugvogel": {
     "build": {
       "extensions": ["core_functions", "parquet", "json"]
     }
@@ -26,7 +26,7 @@ Add the plugin to `app.json` (or `app.config.js`):
 {
   "expo": {
     "plugins": [
-      ["react-native-duckdb", { "extensions": ["core_functions", "parquet", "json"] }]
+      ["zugvogel", { "extensions": ["core_functions", "parquet", "json"] }]
     ]
   }
 }
@@ -139,7 +139,7 @@ The `httpfs` extension queries files over HTTPS — Parquet, CSV, and JSON hoste
 
 ```json
 {
-  "react-native-duckdb": {
+  "zugvogel": {
     "build": {
       "extensions": ["core_functions", "parquet", "json", "httpfs"]
     }
@@ -281,7 +281,7 @@ Minimal — adds the Snowball stemmer library (~35 source files), no external de
 
 ## Vector Similarity Search (vss)
 
-HNSW (Hierarchical Navigable Small Worlds) indexing for approximate nearest-neighbor search on fixed-size float arrays. This makes react-native-duckdb the first mobile database with native on-device vector search.
+HNSW (Hierarchical Navigable Small Worlds) indexing for approximate nearest-neighbor search on fixed-size float arrays. This makes Zugvogel the first mobile database with native on-device vector search.
 
 ### Setup
 

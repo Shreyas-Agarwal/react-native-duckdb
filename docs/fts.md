@@ -1,6 +1,6 @@
 # Full-Text Search
 
-The `fts` extension adds BM25-ranked full-text search to react-native-duckdb with support for 27 language stemmers. Build indexes over text columns and retrieve ranked results using schema-scoped `match_bm25` functions.
+The `fts` extension adds BM25-ranked full-text search to Zugvogel with support for 27 language stemmers. Build indexes over text columns and retrieve ranked results using schema-scoped `match_bm25` functions.
 
 ## Enable the extension
 
@@ -8,7 +8,7 @@ Add `fts` to your extension list:
 
 ```json
 {
-  "react-native-duckdb": {
+  "zugvogel": {
     "build": {
       "extensions": ["core_functions", "fts"]
     }
@@ -19,7 +19,7 @@ Add `fts` to your extension list:
 For Expo, use the plugin config in `app.json`:
 
 ```json
-["react-native-duckdb", { "extensions": ["core_functions", "fts"] }]
+["zugvogel", { "extensions": ["core_functions", "fts"] }]
 ```
 
 Load the extension before creating indexes:
@@ -175,4 +175,4 @@ PRAGMA create_fts_index('docs', 'id', 'title', 'body', stemmer='english');
 
 ---
 
-*Part of [react-native-duckdb](../README.md) -- see [API Reference](API.md) for the full API.*
+*Part of [Zugvogel](../README.md) -- see [API Reference](API.md) for the full API.*

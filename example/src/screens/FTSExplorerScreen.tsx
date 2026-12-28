@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native'
-import { HybridDuckDB } from 'react-native-duckdb'
+import { HybridDuckDB } from 'zugvogel'
 import books from '../data/books.json'
 import { useTheme } from '../theme'
 import { ResultTable } from '../components/ResultTable'

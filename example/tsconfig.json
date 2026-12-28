@@ -4,7 +4,7 @@
   "compilerOptions": {
     "types": ["node"],
     "paths": {
-      "react-native-duckdb": ["../package/src"]
+      "zugvogel": ["../package/src"]
     }
   }
 }

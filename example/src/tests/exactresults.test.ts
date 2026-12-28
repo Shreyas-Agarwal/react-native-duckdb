@@ -2,8 +2,8 @@
 // result comes back when there are several.
 import { TestRegistry } from '../testing/TestRegistry'
 import { Checks, errorFrom, show } from '../testing/expect'
-import { HybridDuckDB, streamChunks } from 'react-native-duckdb'
-import type { DuckDBValue, QueryResult } from 'react-native-duckdb'
+import { HybridDuckDB, streamChunks } from 'zugvogel'
+import type { DuckDBValue, QueryResult } from 'zugvogel'
 
 type Database = ReturnType<typeof HybridDuckDB.open>
 

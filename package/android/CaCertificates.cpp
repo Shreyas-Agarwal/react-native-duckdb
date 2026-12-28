@@ -62,7 +62,7 @@ std::string writeCertificates() {
 
   // Android's folder for files that do not belong in a backup.
   const auto folder = fs::path(storagePaths().documents).parent_path() / "no_backup";
-  const auto path = folder / "react-native-duckdb-ca-certificates.pem";
+  const auto path = folder / "zugvogel-ca-certificates.pem";
   if (readFile(path) == certificates) return path;
 
   std::error_code error;

@@ -11,18 +11,14 @@ const { pipeline } = require('stream/promises')
 
 // Large, and only used by DuckDB's own tests and benchmarks.
 const NOT_UNPACKED = ['benchmark', 'data', 'test']
-const MARKER = '.react-native-duckdb-source'
+const MARKER = '.zugvogel-source'
 
 function cacheDir() {
   if (process.env.RNDUCKDB_CACHE_DIR) return path.resolve(process.env.RNDUCKDB_CACHE_DIR)
-  if (process.platform === 'darwin')
-    return path.join(os.homedir(), 'Library', 'Caches', 'react-native-duckdb')
+  if (process.platform === 'darwin') return path.join(os.homedir(), 'Library', 'Caches', 'zugvogel')
   if (process.platform === 'win32' && process.env.LOCALAPPDATA)
-    return path.join(process.env.LOCALAPPDATA, 'react-native-duckdb')
-  return path.join(
-    process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'),
-    'react-native-duckdb'
-  )
+    return path.join(process.env.LOCALAPPDATA, 'zugvogel')
+  return path.join(process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'), 'zugvogel')
 }
 
 async function sha256(file) {
@@ -32,7 +28,7 @@ async function sha256(file) {
 }
 
 async function download(source, archive) {
-  console.log(`react-native-duckdb: Downloading DuckDB ${source.version} from ${source.url}`)
+  console.log(`zugvogel: Downloading DuckDB ${source.version} from ${source.url}`)
   // Under another name until it is checked, so a stopped download is never used.
   const partial = `${archive}.${crypto.randomUUID()}.partial`
   try {
@@ -107,7 +103,7 @@ async function fetchDuckDB({ source, target, cache = cacheDir() }) {
     // Another build was faster.
     if (!isUnpacked(archive, target)) throw error
   }
-  console.log(`react-native-duckdb: DuckDB ${source.version} is in ${target}`)
+  console.log(`zugvogel: DuckDB ${source.version} is in ${target}`)
 }
 
 module.exports = { fetchDuckDB }
@@ -117,7 +113,7 @@ if (require.main === module) {
     source: require('./duckdb-source.json'),
     target: path.join(__dirname, '..', 'vendor', 'duckdb'),
   }).catch((error) => {
-    console.error(`❌ react-native-duckdb: ${error.message}`)
+    console.error(`❌ zugvogel: ${error.message}`)
     process.exit(1)
   })
 }

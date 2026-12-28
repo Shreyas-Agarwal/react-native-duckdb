@@ -2,8 +2,8 @@
 // zones and sorting are the same in 1.4.4, unless a comment says otherwise. See docs/upgrading-duckdb.md.
 import { TestRegistry } from '../testing/TestRegistry'
 import { Checks, errorFrom } from '../testing/expect'
-import { HybridDuckDB } from 'react-native-duckdb'
-import type { Database } from 'react-native-duckdb'
+import { HybridDuckDB } from 'zugvogel'
+import type { Database } from 'zugvogel'
 
 const registerTest = (name: string, run: (db: Database, checks: Checks) => Promise<void> | void) =>
   TestRegistry.registerTest('SQL Behaviour', name, async () => {

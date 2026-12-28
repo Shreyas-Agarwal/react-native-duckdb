@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- Source of banner.png. To rebuild it, from the repository root:
-google-chrome --headless --hide-scrollbars --force-device-scale-factor=2 --window-size=1280,480 --screenshot=docs/assets/banner.png docs/assets/banner.html -->
+google-chrome --headless --hide-scrollbars --force-device-scale-factor=2 --window-size=1280,440 --screenshot=docs/assets/banner.png docs/assets/banner.html -->
 <meta charset="utf-8" />
 <style>
   body {
@@ -10,63 +10,65 @@ google-chrome --headless --hide-scrollbars --force-device-scale-factor=2 --windo
     display: block;
     font-family: 'Ubuntu Sans', Ubuntu, sans-serif;
   }
-  .mono {
-    font-family: 'Ubuntu Sans Mono', 'Ubuntu Mono', monospace;
-  }
 </style>
-<svg id="b" width="1280" height="480" viewBox="0 0 1280 480"></svg>
+<svg id="b" width="1280" height="440" viewBox="0 0 1280 440"></svg>
 <script>
-  const blue = '#1f3fd6',
-    deep = '#1731ad',
-    ink = '#0a1550',
-    peach = '#ffb59a',
-    pale = '#dfe6ff'
-  let o = `<rect width="1280" height="480" fill="${blue}"/>`
-  // Data columns: only the two the query reads are lit.
-  for (let i = 0; i < 7; i++) {
-    const y = 52 + i * 56,
-      on = i == 1 || i == 5
-    for (let c = 0; c < 9; c++) {
-      const w = [54, 62, 46, 58, 64, 50, 60, 56, 62][(c * 3 + i * 2) % 9]
-      o += `<rect x="${668 + c * 76}" y="${y}" width="${w}" height="34" rx="6" fill="${on ? peach : deep}"/>`
+  const night = '#0a1550'
+  const peach = '#ffb59a'
+  const white = '#ffffff'
+  const blue = '#5f7dff'
+  const far = '#2c42a8'
+
+  // A migratory bird drawn like a railway map, because "Zug" also means train: parallel tracks run
+  // through its body, and peel off into the wings. Drawn flying to the right, then turned by 45
+  // degrees, so that every track is horizontal, vertical or diagonal, as on a real map.
+  const gap = 21
+  const bend = 26
+  // Of each track, counted from the middle: where it starts, and where it ends or how long its
+  // feather is.
+  const tracks = [
+    { from: 132, to: -206 },
+    { from: 111, feather: 118 },
+    { from: 90, feather: 196 },
+    { from: 69, feather: 262 },
+  ]
+
+  function bird({ x, y, size, width = 14, colours, stations }) {
+    const last = tracks.length - 1
+    let lines = ''
+    let dots = ''
+    for (let i = -last; i <= last; i++) {
+      const side = Math.sign(i)
+      const n = Math.abs(i)
+      const { from, to, feather } = tracks[n]
+      let end = [to, i * gap]
+      let path = `M ${from} ${i * gap} L ${end}`
+      if (feather) {
+        // All bends of a wing share one centre, so the tracks stay parallel.
+        const r = bend + (last - n) * gap
+        const s = Math.SQRT1_2
+        const after = [-r * s, side * (last * gap + bend - r * s)]
+        end = [after[0] - feather * s, after[1] + side * feather * s]
+        path = `M ${from} ${i * gap} L 0 ${i * gap} A ${r} ${r} 0 0 ${side < 0 ? 1 : 0} ${after} L ${end}`
+      }
+      lines += `<path d="${path}" stroke="${colours[n]}"/>`
+      dots += `<circle cx="${end[0]}" cy="${end[1]}" r="4.4"/>`
     }
+    // The eye
+    dots += `<circle cx="${tracks[0].from - 36}" cy="0" r="4.4"/>`
+    return `<g transform="translate(${x} ${y}) rotate(-45) scale(${size})">
+      <g fill="none" stroke-width="${width}" stroke-linecap="round">${lines}</g>
+      ${stations ? `<g fill="${night}">${dots}</g>` : ''}</g>`
   }
-  // Phone
-  const px = 868,
-    py = 34
-  o += `<rect x="${px + 16}" y="${py + 18}" width="300" height="600" rx="46" fill="${deep}"/>
-<rect x="${px}" y="${py}" width="300" height="600" rx="46" fill="${ink}"/>
-<rect x="${px + 1.5}" y="${py + 1.5}" width="297" height="597" rx="44.5" fill="none" stroke="#5a74f0" stroke-width="3"/>
-<rect x="${px + 13}" y="${py + 13}" width="274" height="600" rx="34" fill="#fff"/>
-<rect x="${px + 110}" y="${py + 24}" width="80" height="20" rx="10" fill="${ink}"/>`
-  ;[
-    ['SELECT route, avg(delay)', 0],
-    ["FROM 'trips.parquet'", 1],
-    ['GROUP BY route', 2],
-    ['ORDER BY 2 DESC', 3],
-  ].forEach(
-    ([t, i]) =>
-      (o += `<text x="${px + 32}" y="${py + 80 + i * 21}" class="mono" font-size="16" font-weight="600" fill="${ink}">${t}</text>`)
-  )
-  o += `<rect x="${px + 32}" y="${py + 159}" width="236" height="2" fill="${pale}"/>`
-  ;[
-    ['12', 3.8],
-    ['7', 3.1],
-    ['31', 2.4],
-    ['4', 1.7],
-    ['18', 1.1],
-    ['9', 0.6],
-  ].forEach(([r, v], i) => {
-    const y = py + 176 + i * 46
-    o += `<text x="${px + 32}" y="${y + 22}" font-size="18" font-weight="700" fill="${ink}">${r}</text>
-  <rect x="${px + 64}" y="${y}" width="${v * 39}" height="30" rx="5" fill="${i ? blue : peach}"/>
-  <text x="${px + 72 + v * 39}" y="${y + 21}" font-size="16" fill="${ink}">${v.toFixed(1)}</text>`
-  })
-  // Words
-  ;['Analytical SQL', 'on the phone'].forEach(
-    (t, i) =>
-      (o += `<text x="72" y="${206 + i * 80}" font-size="78" font-weight="800" letter-spacing="-2" fill="#fff">${t}</text>`)
-  )
-  o += `<text x="75" y="344" font-size="27" fill="${pale}">DuckDB for React Native, on Android and iOS</text>`
-  document.getElementById('b').innerHTML = o
+
+  const flock = tracks.map(() => far)
+  document.getElementById('b').innerHTML = `
+    <rect width="1280" height="440" fill="${night}"/>
+    ${bird({ x: 736, y: 344, size: 0.24, colours: flock })}
+    ${bird({ x: 880, y: 372, size: 0.17, colours: flock })}
+    ${bird({ x: 716, y: 92, size: 0.17, colours: flock })}
+    ${bird({ x: 1106, y: 146, size: 0.78, colours: [peach, white, blue, white], stations: true })}
+    <text x="72" y="232" font-size="124" font-weight="800" letter-spacing="-4" fill="${white}">Zugvogel</text>
+    <text x="78" y="294" font-size="36" font-weight="500" fill="${peach}">DuckDB for React Native</text>
+    <text x="78" y="338" font-size="24" fill="#c3cdf7">Analytical SQL that travels with your app</text>`
 </script>

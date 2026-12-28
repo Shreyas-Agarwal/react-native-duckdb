@@ -8,7 +8,7 @@ Add `httpfs` to your extension list, along with the format extensions you need:
 
 ```json
 {
-  "react-native-duckdb": {
+  "zugvogel": {
     "build": {
       "extensions": ["core_functions", "parquet", "json", "httpfs"]
     }
@@ -19,7 +19,7 @@ Add `httpfs` to your extension list, along with the format extensions you need:
 For Expo, use the plugin config in `app.json`:
 
 ```json
-["react-native-duckdb", { "extensions": ["core_functions", "parquet", "json", "httpfs"] }]
+["zugvogel", { "extensions": ["core_functions", "parquet", "json", "httpfs"] }]
 ```
 
 No `LOAD` statement is needed -- httpfs activates automatically when a query references an `https://` URL.
@@ -128,4 +128,4 @@ GROUP BY category;
 
 ---
 
-*Part of [react-native-duckdb](../README.md) -- see [API Reference](API.md) for the full API.*
+*Part of [Zugvogel](../README.md) -- see [API Reference](API.md) for the full API.*
