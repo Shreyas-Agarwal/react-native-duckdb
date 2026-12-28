@@ -77,11 +77,13 @@ Many DuckDB features come in extensions, which are built into the app. List the 
 
 The original library's last commit was in February 2026, and DuckDB 1.4 is no longer supported. This fork aims for a version that keeps up with DuckDB and is tested on real devices:
 
-1. **CI that builds and tests on Android and iOS**, starting from the code as it is.
+1. **CI that builds and tests the library.** Done for Android.
 2. **A move to DuckDB's stable C API**, so that later upgrades are smaller. Done.
-3. **DuckDB 2.0**, the current long-term support version.
+3. **DuckDB 2.0**, the current long-term support version. Done.
 4. **Prebuilt binaries**, so apps do not have to compile DuckDB. Done for Android.
-5. **A beta release on npm**, and then `1.0.0`.
+5. **A beta release on npm.** Done, for Android.
+6. **`1.0.0`**, once the beta has been used in real apps.
+7. **iOS**, which [follows the first Android releases](docs/decisions/0010-android-first-releases.md).
 
 Progress is on the [roadmap](https://github.com/Shreyas-Agarwal/zugvogel/issues/25), and the reasons behind each choice are in the [decision records](docs/decisions/README.md).
 
