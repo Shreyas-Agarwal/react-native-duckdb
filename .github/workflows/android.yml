@@ -233,12 +233,52 @@ jobs:
           if-no-files-found: ignore
           retention-days: 5
 
+  # What an app gets: the files of the published release, from GitHub. The jobs above compile DuckDB.
+  prebuilt:
+    name: Build with prebuilt DuckDB
+    needs: changes
+    if: needs.changes.outputs.native == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NDK_VERSION: 28.2.13676358
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+      - run: bun install --frozen-lockfile
+      - name: Install the NDK and CMake
+        run: |
+          { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" "cmake;3.22.1" > /dev/null
+      # Written by the jobs above, and only read here.
+      - name: Restore the Gradle caches
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/wrapper
+            ~/.gradle/caches/modules-2
+            ~/.gradle/caches/build-cache-1
+          key: gradle-android-${{ github.run_id }}
+          restore-keys: gradle-android-
+      - name: Build the example app
+        working-directory: example/android
+        run: |
+          ./gradlew :app:assembleDebug --console=plain --no-daemon \
+            -PreactNativeArchitectures=arm64-v8a,x86_64 -PRNDuckDB_warningsAsErrors=ON \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
+      - name: Check that DuckDB was not compiled
+        run: |
+          [ ! -e package/vendor/duckdb ]
+          unzip -lv example/android/app/build/outputs/apk/debug/app-debug.apk > "$RUNNER_TEMP/files"
+          for abi in arm64-v8a x86_64; do grep "lib/$abi/libRNDuckDB.so" "$RUNNER_TEMP/files"; done
+
   # The branch ruleset requires this job by name. It passes when the Android builds and
   # tests passed or were not needed, which skipped jobs could not express themselves. iOS has
   # its own workflow.
   result:
     name: Android builds
-    needs: [changes, android, test]
+    needs: [changes, android, test, prebuilt]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -248,10 +288,11 @@ jobs:
           CHANGES: ${{ needs.changes.result }}
           ANDROID: ${{ needs.android.result }}
           TEST: ${{ needs.test.result }}
+          PREBUILT: ${{ needs.prebuilt.result }}
         run: |
-          echo "changes=$CHANGES needed=$NEEDED android=$ANDROID test=$TEST"
+          echo "changes=$CHANGES needed=$NEEDED android=$ANDROID test=$TEST prebuilt=$PREBUILT"
           [ "$CHANGES" = success ]
-          [ "$NEEDED" = false ] || { [ "$ANDROID" = success ] && [ "$TEST" = success ]; }
+          [ "$NEEDED" = false ] || { [ "$ANDROID" = success ] && [ "$TEST" = success ] && [ "$PREBUILT" = success ]; }
       - name: Remember that these files passed
         if: needs.changes.outputs.native == 'true'
         run: date > android-tested

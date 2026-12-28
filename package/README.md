@@ -4,7 +4,7 @@
 
 **DuckDB for React Native.** Query Parquet, CSV and JSON files with SQL on the device, without a server.
 
-> **Early alpha, for Android only.** Try it, but do not build on it yet: anything can still change. iOS is experimental and untested. The first build of an app takes long, because it compiles DuckDB from source.
+> **Early alpha, for Android only.** Try it, but do not build on it yet: anything can still change. iOS is experimental and untested.
 
 ## Install
 
@@ -20,7 +20,7 @@ You need:
 
 React Native 0.87 and 0.88 use an older NDK by default, and React Native's app template also builds for 32-bit processors. The setup guides show how to change both: [bare React Native](https://github.com/Shreyas-Agarwal/zugvogel/blob/main/docs/bare-workflow.md) and [Expo](https://github.com/Shreyas-Agarwal/zugvogel/blob/main/docs/expo.md).
 
-List the DuckDB extensions you need in your app's `package.json`:
+List the DuckDB extensions you need in your app's `package.json`. The build downloads them already compiled:
 
 ```json
 "zugvogel": {

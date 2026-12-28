@@ -27,7 +27,7 @@ cd zugvogel
 bun install
 ```
 
-The first build downloads DuckDB's source to `package/vendor/duckdb`. The version is set in `package/scripts/duckdb-source.json`.
+A build that compiles DuckDB first downloads its source to `package/vendor/duckdb`. The version is set in `package/scripts/duckdb-source.json`.
 
 ### Running the example app
 
@@ -43,7 +43,7 @@ bun example ios
 bun example android
 ```
 
-The first native build compiles DuckDB and its extensions from source and can take a long time. Later builds reuse the result. See [docs/bare-workflow.md](docs/bare-workflow.md) for what the build does and how to force a rebuild.
+On Android, the build downloads DuckDB already compiled. On iOS, the first build compiles DuckDB and its extensions from source and can take a long time. Later builds reuse the result. See [docs/bare-workflow.md](docs/bare-workflow.md) for what the build does and how to force a rebuild.
 
 ### Android without Android Studio
 
@@ -58,7 +58,7 @@ mise run android:test    # builds for the connected phone or emulator, then runs
 
 Without a phone, run `mise run android:emulator` in another terminal first, or `mise run android:emulator 7` for Android 7, the oldest supported version. It uses an x86_64 image, so it needs an Intel or AMD computer. It takes up to 4 GB of memory, next to what Gradle uses.
 
-DuckDB is compiled only the first time. After that, Gradle rebuilds what changed, and ccache keeps DuckDB even after a clean build.
+To compile DuckDB instead of downloading it, as CI does, add `RNDuckDB_buildFromSource=true` to `~/.gradle/gradle.properties`. You need this if you change how DuckDB is built. It is compiled only the first time. After that, Gradle rebuilds what changed, and ccache keeps DuckDB even after a clean build.
 
 The Gradle settings in the example app allow it 8 GB of memory. On a smaller computer, set a lower `org.gradle.jvmargs` in `~/.gradle/gradle.properties`, which wins over the project's file.
 

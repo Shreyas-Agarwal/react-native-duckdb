@@ -1,0 +1,36 @@
+{
+  "release": "duckdb-2.0.1-r1",
+  "versions": {
+    "duckdb": "2.0.1",
+    "extensions": {
+      "sqlite_scanner": "ce0987fda4f6393231c6783ee32f72ab873a6d3e",
+      "httpfs": "f71cfdb4bff85b9e15b1f3b842d9aa395aff0167",
+      "fts": "ff957fed534226c82deed958e86642b849ee44af",
+      "vss": "3685131eacaf0d467d430be5c4e5e7d1d483437a"
+    },
+    "openssl": "3.4.1",
+    "curl": "8.12.1",
+    "ndk": "28.2.13676358"
+  },
+  "files": {
+    "android-arm64-v8a-core_functions.tar.gz": "63cabfcf3f10bd2513f41f0d5e3d225311e5c9e383c6a834b47ce27eb101b050",
+    "android-arm64-v8a-duckdb.tar.gz": "10418f485aba4506eb822da9a95962fc13f8e4d92a09df31ac3a96cbfd91e904",
+    "android-arm64-v8a-fts.tar.gz": "92f036624a559ef20c30d20950774aaf333fb23a9f3fcb9c43acb7dc49bd5570",
+    "android-arm64-v8a-httpfs.tar.gz": "285c64ccc5c83df76bcf9956f064981a382eb5fcc587df280453218563aa4ca3",
+    "android-arm64-v8a-icu.tar.gz": "d384f6438d9370b6e471ee78a191bd5fb0c73baed8300274165f6bff02cca587",
+    "android-arm64-v8a-json.tar.gz": "d87ea9482dee4f824294445d16d28c813dc39b91662c023bc0e49ad074d68b1a",
+    "android-arm64-v8a-parquet.tar.gz": "abbb3efa62538093507aa205d5fec3e44a4d9e3b78281683c24427500a0c0f50",
+    "android-arm64-v8a-sqlite_scanner.tar.gz": "eb1c460c3a5e64b6cf21b42cd3024c24788b9af34433eeeda00271db99e987a6",
+    "android-arm64-v8a-vss.tar.gz": "9f3169ebd6bcd7d8eeb642898f447392e3a1467347eb9f9ed35d0e054148c4d2",
+    "android-x86_64-core_functions.tar.gz": "538ee662083996c923cc2e2b151f19608763b50f9f51b228a5e6cfbbd81f863d",
+    "android-x86_64-duckdb.tar.gz": "c77e10b10acadf0c14c100a163ecd5a251e5b779cbf89321d4bcc7eb81e7b812",
+    "android-x86_64-fts.tar.gz": "2161e49f0f6590377708fc92a7b7fbc4946a5b0cb9c180a27cdf87e4c6b1883f",
+    "android-x86_64-httpfs.tar.gz": "91f160d448adc5b37ac3be59aa9a80ea77212b421b8ef5e337fc486c1a10fa01",
+    "android-x86_64-icu.tar.gz": "0378b15abe11246ba2f169bfb9a57388b8a95bec345936515c14f79542c8c0a9",
+    "android-x86_64-json.tar.gz": "640a85a047227d9660ac0dda08fbb2a83418e6ea11d10f6b47bcf8cda07ec18f",
+    "android-x86_64-parquet.tar.gz": "8f42c057200dce1ebb7e336da0820ce9d80252e7cb3c694f66994809691bc46c",
+    "android-x86_64-sqlite_scanner.tar.gz": "6d97f31262c793014a5853b6c180ad80c637788ba90e7a8206f099c23ec16420",
+    "android-x86_64-vss.tar.gz": "f27a2261404f561d3dc55034c3fa58d05e9348c361b32aa5cbfc443b577c790e",
+    "headers.tar.gz": "114d957b62609b419d520ae92dba76e3af1b847b50d2fb96553dec8dd869c9e2"
+  }
+}

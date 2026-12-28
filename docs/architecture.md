@@ -33,9 +33,9 @@ A call goes from the app's code down through the four layers of this library. Al
 
 ## 3. How it gets built
 
-DuckDB is compiled from source on the app developer's computer, so the first build is slow. Prebuilt files are planned, see [record 0008](decisions/0008-prebuilt-binaries.md).
+On Android, an app downloads DuckDB and its extensions already compiled, and compiles only our own code. [Prebuilt DuckDB](prebuilt.md) explains how we make those files. On iOS, and on Android if an app asks for it, DuckDB is compiled from source on the app developer's computer, so the first build is slow.
 
-![Expo and bare React Native apps pass a list of extensions to configure-extensions.js. Together with the DuckDB source, the extension sources and, with httpfs, OpenSSL and libcurl, it goes into the Android build, which makes a native library, and the iOS build, which makes DuckDB.xcframework.](assets/diagrams/build.png)
+![Expo and bare React Native apps pass a list of extensions. On Android, fetch-prebuilt.js downloads DuckDB and these extensions already compiled, and Gradle links them into a native library. On iOS, and on Android with buildFromSource, DuckDB is compiled from its source, and with httpfs also OpenSSL and libcurl. iOS makes DuckDB.xcframework.](assets/diagrams/build.png)
 
 ## 4. Android versions
 

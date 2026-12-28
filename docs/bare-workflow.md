@@ -41,19 +41,19 @@ Extensions are configured in your app's `package.json` under the `zugvogel` key:
 
 ### Available extensions
 
-| Extension | Description |
-|-----------|-------------|
-| `core_functions` | Essential SQL functions -- **always included** |
-| `parquet` | Apache Parquet file format |
-| `json` | JSON file format |
-| `icu` | Time zones, calendars and sorting by language |
-| `sqlite_scanner` | Read/write SQLite databases via ATTACH |
-| `httpfs` | Remote file access over HTTPS ([details](remote-data.md)) |
-| `fts` | BM25 full-text search ([details](fts.md)) |
-| `vss` | HNSW vector similarity search ([details](vss.md)) |
-| `autocomplete` | SQL autocomplete suggestions |
-| `tpch` | TPC-H benchmark data generator |
-| `tpcds` | TPC-DS benchmark data generator |
+| Extension | Description | Prebuilt on Android |
+|-----------|-------------|---|
+| `core_functions` | Essential SQL functions -- **always included** | Yes |
+| `parquet` | Apache Parquet file format | Yes |
+| `json` | JSON file format | Yes |
+| `icu` | Time zones, calendars and sorting by language | Yes |
+| `sqlite_scanner` | Read/write SQLite databases via ATTACH | Yes |
+| `httpfs` | Remote file access over HTTPS ([details](remote-data.md)) | Yes |
+| `fts` | BM25 full-text search ([details](fts.md)) | Yes |
+| `vss` | HNSW vector similarity search ([details](vss.md)) | Yes |
+| `autocomplete` | SQL autocomplete suggestions | No, [compile it](#compile-duckdb-yourself) |
+| `tpch` | TPC-H benchmark data generator | No, [compile it](#compile-duckdb-yourself) |
+| `tpcds` | TPC-DS benchmark data generator | No, [compile it](#compile-duckdb-yourself) |
 
 ## iOS build
 
@@ -79,12 +79,63 @@ The first build takes several minutes due to DuckDB compilation. Subsequent buil
 
 ### What happens during Gradle build
 
-1. Gradle reads the `RNDuckDB` library's `build.gradle`, which includes the CMake external native build
-2. CMake runs `scripts/configure-extensions.js` with `--app-root` pointing to your project root
-3. The script reads extensions from your `package.json` and writes the list for DuckDB's build
-4. DuckDB is compiled from source via CMake with the NDK toolchain
-5. Extensions are statically linked into the final `.so` library
-6. The build runs for each ABI target (typically `arm64-v8a` and `x86_64`)
+1. `scripts/fetch-prebuilt.js` reads the extensions from your `package.json`.
+2. It downloads DuckDB and those extensions, already compiled, from [this project's releases on GitHub](prebuilt.md), and checks every file against a checksum in the npm package.
+3. CMake compiles only this library's own C++ code, and links everything into one `.so` library.
+4. This happens for each processor type, normally `arm64-v8a` and `x86_64`.
+
+A wrong checksum or a failed download stops the build with an error that says what to do. The build never compiles DuckDB instead without being told to.
+
+### The shared download folder
+
+Downloads are kept for all projects on the computer, so later builds need no connection, even after `node_modules` is deleted:
+
+| System | Folder |
+|---|---|
+| Linux | `~/.cache/zugvogel` |
+| macOS | `~/Library/Caches/zugvogel` |
+| Windows | `%LOCALAPPDATA%\zugvogel` |
+
+Set the environment variable `RNDUCKDB_CACHE_DIR` to use another folder. **In CI, cache this folder** so that builds do not download the files each time. With GitHub Actions:
+
+```yaml
+- uses: actions/cache@v6
+  with:
+    path: ~/.cache/zugvogel
+    key: zugvogel-${{ hashFiles('package-lock.json') }}
+```
+
+Use the name of your own lockfile in the key.
+
+### Use another download address
+
+If your network blocks GitHub, copy the files of the release to a server of your own, in a folder with the name of the release, such as `duckdb-2.0.1-r1`. Then set the address without that name:
+
+```json
+"zugvogel": {
+  "build": {
+    "extensions": ["core_functions", "parquet"],
+    "downloadUrl": "https://files.example.com/zugvogel"
+  }
+}
+```
+
+The checksums still have to match, so the files cannot be changed.
+
+### Compile DuckDB yourself
+
+You need this only for an extension that is not prebuilt, or if you do not want to use prebuilt files. The first build then takes 20 minutes or more:
+
+```json
+"zugvogel": {
+  "build": {
+    "extensions": ["core_functions", "autocomplete"],
+    "buildFromSource": true
+  }
+}
+```
+
+Both settings also work in the [Expo plugin](expo.md#duckdbpluginprops). They are for Android only: iOS always compiles DuckDB.
 
 DuckDB is always compiled like a release build (`-O3 -DNDEBUG -UDEBUG`), also in debug app builds, via a CMake wrapper subdirectory. Without this, debug builds would be ~30x slower, and DuckDB's internal checks could stop the database on ordinary queries. Its compiler warnings are hidden.
 
@@ -134,7 +185,7 @@ cd ios && pod install
 
 ```bash
 # Remove CMake build cache
-rm -rf android/.cxx
+rm -rf android/build android/app/build android/app/.cxx
 
 # Rebuild
 npx react-native run-android
@@ -145,7 +196,7 @@ npx react-native run-android
 ```bash
 rm -rf node_modules/zugvogel/vendor/duckdb-build-ios
 rm -rf node_modules/zugvogel/DuckDB.xcframework
-rm -rf android/.cxx
+rm -rf android/build android/app/build android/app/.cxx
 cd ios && pod install
 ```
 
@@ -163,7 +214,11 @@ Extensions in your build config will show `installed = true`. Use `LOAD 'extensi
 
 ### "Cannot download DuckDB"
 
-The build downloads DuckDB's source from GitHub once, checks it, and keeps it for all projects in `~/.cache/zugvogel`, or `~/Library/Caches/zugvogel` on a Mac. Set `RNDUCKDB_CACHE_DIR` to use another folder. If your network blocks GitHub, download the file from the address in the error and save it under the name in the error.
+The build downloads files from GitHub once and keeps them in [the shared folder](#the-shared-download-folder). If your network blocks GitHub, download the file from the address in the error and save it under the name in the error, or [use another download address](#use-another-download-address).
+
+### "Not prebuilt" build error
+
+Your list has an extension that we do not publish for Android. Remove it, or [compile DuckDB yourself](#compile-duckdb-yourself).
 
 ### "Unknown extension" build error
 

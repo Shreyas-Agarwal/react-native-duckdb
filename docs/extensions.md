@@ -48,19 +48,19 @@ List `icu` if you convert text to `TIMESTAMPTZ`. Without it, the error says that
 
 ## Available Extensions
 
-| Extension | Description | Required For |
-|-----------|-------------|-------------|
-| `core_functions` | Essential SQL functions (sum, avg, list_value, uuid, etc.) | Basic SQL operations — **always included** |
-| `parquet` | Apache Parquet file format support | `SELECT * FROM 'file.parquet'` |
-| `json` | JSON file format support | `read_json('file.json')` |
-| `icu` | Time zones, calendars and sorting by language | `SET TimeZone = 'Europe/Zurich'`, `ORDER BY name COLLATE de` |
-| `sqlite_scanner` | Read and write SQLite databases | `ATTACH 'file.sqlite' (TYPE sqlite)` |
-| `httpfs` | Remote file access over HTTPS | `SELECT * FROM 'https://url/data.parquet'` |
-| `fts` | BM25 full-text search with 27 language stemmers | `PRAGMA create_fts_index(...)` |
-| `vss` | HNSW vector similarity search | `CREATE INDEX ... USING HNSW (vec)` |
-| `autocomplete` | SQL autocomplete suggestions | Editor integrations |
-| `tpch` | TPC-H benchmark data generator | Benchmarking |
-| `tpcds` | TPC-DS benchmark data generator | Benchmarking |
+| Extension | Description | Required For | Prebuilt on Android |
+|-----------|-------------|-------------|---|
+| `core_functions` | Essential SQL functions (sum, avg, list_value, uuid, etc.) | Basic SQL operations — **always included** | Yes |
+| `parquet` | Apache Parquet file format support | `SELECT * FROM 'file.parquet'` | Yes |
+| `json` | JSON file format support | `read_json('file.json')` | Yes |
+| `icu` | Time zones, calendars and sorting by language | `SET TimeZone = 'Europe/Zurich'`, `ORDER BY name COLLATE de` | Yes |
+| `sqlite_scanner` | Read and write SQLite databases | `ATTACH 'file.sqlite' (TYPE sqlite)` | Yes |
+| `httpfs` | Remote file access over HTTPS | `SELECT * FROM 'https://url/data.parquet'` | Yes |
+| `fts` | BM25 full-text search with 27 language stemmers | `PRAGMA create_fts_index(...)` | Yes |
+| `vss` | HNSW vector similarity search | `CREATE INDEX ... USING HNSW (vec)` | Yes |
+| `autocomplete` | SQL autocomplete suggestions | Editor integrations | No, [compile it](bare-workflow.md#compile-duckdb-yourself) |
+| `tpch` | TPC-H benchmark data generator | Benchmarking | No, [compile it](bare-workflow.md#compile-duckdb-yourself) |
+| `tpcds` | TPC-DS benchmark data generator | Benchmarking | No, [compile it](bare-workflow.md#compile-duckdb-yourself) |
 
 ---
 
@@ -415,10 +415,10 @@ After changing extensions, run `pod install` to trigger a rebuild of the DuckDB 
 
 ### Android
 
-Extensions are compiled via CMake. After changing the extension list, the next build picks up the new configuration. Clean `.cxx` if builds seem stale:
+The build downloads the extensions already compiled, see [how the Android build works](bare-workflow.md#android-build). After changing the extension list, the next build picks up the new configuration. Clean `.cxx` if builds seem stale:
 
 ```bash
-rm -rf android/.cxx
+rm -rf android/build android/app/build android/app/.cxx
 ```
 
 ### Pitfalls
