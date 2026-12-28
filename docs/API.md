@@ -563,7 +563,9 @@ db.detach('other')
 
 ### `executeBatchSync(commands)`
 
-Executes multiple SQL commands in a single synchronous call. Useful for bulk operations.
+Executes multiple SQL commands in a single synchronous call. Either all of them take effect, or none.
+
+> **Do not use it to insert many rows.** It still runs one `INSERT` per row. [`appendRows()`](#appendrowsrows) is more than 1,000 times faster.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -584,7 +586,7 @@ console.log(result.rowsAffected)
 
 ### `executeBatch(commands)`
 
-Executes multiple SQL commands asynchronously.
+Executes multiple SQL commands asynchronously. To insert many rows, use [`appendRows()`](#appendrowsrows) instead.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -873,7 +875,9 @@ stream.close()
 
 ## Appender
 
-DuckDB's native bulk insert interface. Significantly faster than individual INSERT statements. Created by `db.createAppender()`.
+DuckDB's native bulk insert interface. Created by `db.createAppender()`.
+
+**Use it whenever you insert many rows**, instead of `execute()`, `executeSync()` or `executeBatch()`. See [Streaming & Appender](streaming.md#appender) for how much faster it is.
 
 ---
 

@@ -38,7 +38,7 @@ DuckDB stores and reads data by column, so it is fast at questions that scan man
 |---|---|
 | **Files** | [Query Parquet, CSV and JSON](docs/extensions.md) on the device, or [over HTTPS](docs/remote-data.md) |
 | **Large results** | [Stream them in chunks](docs/streaming.md), or read whole columns as typed arrays |
-| **Fast inserts** | [Append rows or columns in bulk](docs/streaming.md) |
+| **Fast inserts** | [Append rows or columns in bulk](docs/streaming.md#appender). **Use this for many rows, not `execute()`** |
 | **Search** | [Full-text search](docs/fts.md) and [vector similarity search](docs/vss.md) |
 | **Types** | [Over 30 DuckDB types](docs/types.md), including decimals, lists, structs and maps |
 | **Transactions** | [Commit and roll back automatically, run batches, attach other databases](docs/transactions.md) |

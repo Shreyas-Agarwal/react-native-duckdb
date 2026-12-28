@@ -158,9 +158,9 @@ type BatchResult = { rowsAffected: number }
 
 | Use Case | Recommended |
 |----------|-------------|
-| Multiple INSERTs/UPDATEs that must all succeed | `executeBatchSync()` / `executeBatch()` |
+| A few INSERTs/UPDATEs that must all succeed | `executeBatchSync()` / `executeBatch()` |
 | Logic between statements (reads, conditionals) | `executeTransaction()` / `db.transaction()` |
-| Bulk data loading | `Appender` (see [Streaming & Appender](streaming.md)) |
+| **Inserting many rows** | **`appendRows()`**, more than 1,000 times faster than a batch (see [Appender](streaming.md#appender)) |
 
 ---
 
