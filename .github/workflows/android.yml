@@ -128,12 +128,15 @@ jobs:
         run: unzip -lv "$APK" | grep -E 'lib(RNDuckDB|duckdb)|Length'
 
       # They fail on ordinary queries on ARM, which the x86_64 emulator does not show. Each one
-      # leaves the path of its source file in the library.
+      # leaves the path of its source file in the library. So does ALWAYS_ASSERT, which DuckDB
+      # also keeps in release builds, so the files that use it are allowed.
       - name: Check that DuckDB's internal checks are off
         run: |
-          paths=$(unzip -p "$APK" 'lib/*/libRNDuckDB.so' | { grep -aoE 'duckdb/src/[a-z_/]+\.cpp' || true; } | sort -u | wc -l)
-          echo "$paths source paths in the library"
-          [ "$paths" -eq 0 ]
+          (cd package/vendor && grep -rl --include='*.cpp' ALWAYS_ASSERT duckdb/src || true) | sort -u > "$RUNNER_TEMP/allowed"
+          unzip -p "$APK" 'lib/*/libRNDuckDB.so' | { grep -aoE 'duckdb/src/[a-z0-9_/]+\.cpp' || true; } | sort -u > "$RUNNER_TEMP/found"
+          unexpected=$(comm -13 "$RUNNER_TEMP/allowed" "$RUNNER_TEMP/found")
+          echo "$(wc -l < "$RUNNER_TEMP/found") source paths in the library, not allowed: ${unexpected:-none}"
+          [ -z "$unexpected" ]
 
       # Google Play requires it, for phones with 16 KB memory pages.
       - name: Check that the library is aligned for 16 KB memory pages
