@@ -50,6 +50,11 @@ jobs:
       - name: Build the library
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun run --cwd package build
+      - name: The package has what an app needs
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          (cd package && npm pack --pack-destination "$RUNNER_TEMP")
+          node scripts/release/check-pack.mjs "$RUNNER_TEMP"/zugvogel-*.tgz
       - name: Committed Expo plugin build is up to date
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |

@@ -9,27 +9,51 @@ and the name `zugvogel` is explained in
 
 ## Publishing to npm
 
-The first version, `1.0.0-alpha.0`, is published by hand, because npm can only be
-connected to a GitHub workflow once the package exists. After that, a workflow will
-publish releases with npm trusted publishing and provenance (issue #22).
+[release.yml](.github/workflows/release.yml) publishes a version when you push its tag.
+npm trusts that workflow (trusted publishing), so there is no token to keep, and npm
+shows where each version was built (provenance). The workflow only *stages* a version:
+nobody can install it until you approve it with two-factor authentication.
 
-To publish by hand:
-
-1. Set the new version in `package/package.json`, and merge it to `main`.
-2. Install the packed library in a new app, outside this repository, and check that
-   the app builds and runs. `npm pack` in `package/` makes the file.
-3. In `package/`, with an npm account that has two-factor authentication:
+1. Set the new version in `package/package.json`, and merge it to `main`. Only versions
+   such as `1.0.0-alpha.1`, `1.0.0-beta.1` and `1.0.0` are published. Their npm tag is
+   `alpha`, `beta` and `latest`, as decision 0010 gives it.
+2. When the **Checks** and **Android** workflows have passed on `main`, push the tag:
 
    ```sh
-   npm publish --access public --tag alpha
+   git tag v1.0.0-beta.1
+   git push origin v1.0.0-beta.1
    ```
 
-   Use the tag that decision 0010 gives for the version. Only `1.0.0` and later stable
-   versions get `latest`, which is what people install when they name no version. npm
-   also gives it to the very first version of a package, whatever its tag.
+3. The workflow packs the library, checks that nothing is missing, stages it on npm and
+   drafts a GitHub release.
+4. Get the staged package, and test it as decision 0010 requires: install it in a new
+   app, outside this repository, and from the beta on, run the on-device tests on a real
+   phone.
+
+   ```sh
+   npm stage list zugvogel
+   npm stage download <stage-id>
+   ```
+
+5. Approve it with `npm stage approve <stage-id>`, or on npmjs.com. If something is
+   wrong, use `npm stage reject <stage-id>` and delete the draft release and the tag.
+6. Read the notes of the draft release, and publish it.
 
 A version number can be used only once, even if the version is removed from npm. A fix
 always gets a new number.
+
+This repository still has the tag `v1.0.0` of the original library. Delete it before the
+first stable release, which needs that name.
+
+### One-time setup
+
+- **On npmjs.com**, in the settings of the package, add a trusted publisher: GitHub
+  Actions, user `Shreyas-Agarwal`, repository `zugvogel`, workflow `release.yml`,
+  environment `npm`. Allow only `npm stage publish`. npm drops a new publisher that is not
+  used within 2 days, so do this just before a release.
+- **After the first release this way**, under *Publishing access*, require two-factor
+  authentication and disallow tokens.
+- **On GitHub**, create the environment `npm` and allow only tags `v*` to use it.
 
 ## Updating DuckDB
 
