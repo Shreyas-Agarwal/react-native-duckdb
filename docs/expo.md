@@ -1,6 +1,6 @@
 # Expo Config Plugin Guide
 
-This guide covers the react-native-duckdb Expo config plugin -- how it works internally, how to configure it, and how to troubleshoot common issues.
+This guide covers the Zugvogel Expo config plugin -- how it works internally, how to configure it, and how to troubleshoot common issues.
 
 For bare React Native projects (no Expo), see [bare-workflow.md](bare-workflow.md).
 
@@ -12,7 +12,7 @@ Add the plugin to your `app.json` (or `app.config.js`):
 {
   "expo": {
     "plugins": [
-      ["react-native-duckdb", { "extensions": ["core_functions", "parquet"] }]
+      ["zugvogel", { "extensions": ["core_functions", "parquet"] }]
     ]
   }
 }
@@ -81,26 +81,26 @@ The library supports only 64-bit processors, and Expo also builds for 32-bit one
 **Minimum** (only `core_functions`, which is always included):
 
 ```json
-["react-native-duckdb"]
+["zugvogel"]
 ```
 
 **Common setup** (analytics + file queries):
 
 ```json
-["react-native-duckdb", { "extensions": ["core_functions", "parquet", "json"] }]
+["zugvogel", { "extensions": ["core_functions", "parquet", "json"] }]
 ```
 
 **Full setup** (analytics + files + SQLite interop + locale):
 
 ```json
-["react-native-duckdb", { "extensions": ["core_functions", "parquet", "json", "icu", "sqlite_scanner"] }]
+["zugvogel", { "extensions": ["core_functions", "parquet", "json", "icu", "sqlite_scanner"] }]
 ```
 
 ## Extension Flow -- Android
 
 ```
 app.json
-  └─ plugins: [["react-native-duckdb", { extensions: ["core_functions", "parquet"] }]]
+  └─ plugins: [["zugvogel", { extensions: ["core_functions", "parquet"] }]]
        │
        ▼
 Expo plugin (withAndroid.ts)
@@ -131,19 +131,19 @@ DuckDB CMake build
 
 ```
 app.json
-  └─ plugins: [["react-native-duckdb", { extensions: ["core_functions", "parquet"] }]]
+  └─ plugins: [["zugvogel", { extensions: ["core_functions", "parquet"] }]]
        │
        ▼
 Expo plugin (withIos.ts)
-  └─ createBuildPodfilePropsConfigPlugin → writes react-native-duckdb.extensions=core_functions,parquet
+  └─ createBuildPodfilePropsConfigPlugin → writes zugvogel.extensions=core_functions,parquet
        │
        ▼
 ios/Podfile.properties.json
-  └─ { "react-native-duckdb.extensions": "core_functions,parquet" }
+  └─ { "zugvogel.extensions": "core_functions,parquet" }
        │
        ▼
 scripts/build-duckdb-ios.sh (runs during pod install)
-  └─ Reads Podfile.properties.json → extracts react-native-duckdb.extensions value
+  └─ Reads Podfile.properties.json → extracts zugvogel.extensions value
        │
        ▼
 scripts/configure-extensions.js --extensions "core_functions,parquet"
@@ -164,7 +164,7 @@ Moving from bare workflow `package.json` config to Expo `app.json` config.
 {
   "expo": {
     "plugins": [
-      ["react-native-duckdb", { "extensions": ["core_functions", "parquet"] }]
+      ["zugvogel", { "extensions": ["core_functions", "parquet"] }]
     ]
   }
 }
@@ -174,10 +174,10 @@ Use the same extensions you had in `package.json`.
 
 ### Step 2: Remove package.json config (optional)
 
-You can remove the `react-native-duckdb` key from your app's `package.json`:
+You can remove the `zugvogel` key from your app's `package.json`:
 
 ```diff
--  "react-native-duckdb": {
+-  "zugvogel": {
 -    "build": {
 -      "extensions": ["core_functions", "parquet"]
 -    }
@@ -195,7 +195,7 @@ npx expo prebuild --clean
 Verify the extensions appear in the generated files:
 
 - **Android:** `grep RNDuckDB_extensions android/gradle.properties`
-- **iOS:** `cat ios/Podfile.properties.json | grep react-native-duckdb`
+- **iOS:** `cat ios/Podfile.properties.json | grep zugvogel`
 
 ## Bare Workflow Compatibility
 
@@ -221,7 +221,7 @@ Valid: core_functions, parquet, json, icu, sqlite_scanner, autocomplete, tpch, t
 
 1. Verify `expo prebuild` ran successfully (no errors)
 2. Check `android/gradle.properties` contains `RNDuckDB_extensions=...`
-3. Check `ios/Podfile.properties.json` contains `"react-native-duckdb.extensions": "..."`
+3. Check `ios/Podfile.properties.json` contains `"zugvogel.extensions": "..."`
 4. If missing, ensure the plugin is listed in `app.json` plugins array
 
 ### Build cache issues
@@ -241,11 +241,11 @@ npx expo prebuild --clean
 
 ### Monorepo issues
 
-The plugin resolves from the app's `node_modules`. Ensure `react-native-duckdb` is in your app's direct dependencies (not just hoisted to the workspace root):
+The plugin resolves from the app's `node_modules`. Ensure `zugvogel` is in your app's direct dependencies (not just hoisted to the workspace root):
 
 ```bash
 # In your app directory
-npm install react-native-duckdb
+npm install zugvogel
 ```
 
 ### Plugin not found / ERR_PACKAGE_PATH_NOT_EXPORTED
@@ -253,7 +253,7 @@ npm install react-native-duckdb
 The package exports `./app.plugin.js` explicitly. If you see resolution errors:
 
 1. Delete `node_modules` and reinstall
-2. Verify `react-native-duckdb` version includes the plugin (check `node_modules/react-native-duckdb/app.plugin.js` exists)
+2. Verify `zugvogel` version includes the plugin (check `node_modules/zugvogel/app.plugin.js` exists)
 
 ## For Contributors
 
@@ -264,7 +264,7 @@ package/plugin/
   src/
     index.ts        — Main plugin entry, composes Android + iOS, wraps with createRunOncePlugin
     withAndroid.ts  — Writes RNDuckDB_extensions to gradle.properties
-    withIos.ts      — Writes react-native-duckdb.extensions to Podfile.properties.json
+    withIos.ts      — Writes zugvogel.extensions to Podfile.properties.json
     types.ts        — DuckDBPluginProps type definition
   build/            — Compiled CommonJS output (committed for npm publish)
   tsconfig.json     — Separate CommonJS config targeting Node.js
@@ -289,7 +289,7 @@ Scaffold a temporary Expo app and run prebuild:
 ```bash
 npx create-expo-app /tmp/test-app --template blank-typescript
 cd /tmp/test-app
-npm install /path/to/react-native-duckdb/package
+npm install /path/to/zugvogel/package
 
 # Edit app.json to add the plugin with extensions
 npx expo prebuild --clean --no-install
@@ -310,4 +310,4 @@ rm -rf /tmp/test-app
 
 ---
 
-*Part of [react-native-duckdb](../README.md) -- see [API Reference](API.md) for the full API.*
+*Part of [Zugvogel](../README.md) -- see [API Reference](API.md) for the full API.*

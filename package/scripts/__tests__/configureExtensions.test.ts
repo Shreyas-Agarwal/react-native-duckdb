@@ -18,8 +18,8 @@ type Source = { inPackageJson?: string[]; asArgument?: string }
 
 /** Runs the script for an app with these extensions in its package.json, or as an argument. */
 function configure({ inPackageJson, asArgument }: Source) {
-  const pkg: Record<string, unknown> = { dependencies: { 'react-native-duckdb': '*' } }
-  if (inPackageJson) pkg['react-native-duckdb'] = { build: { extensions: inPackageJson } }
+  const pkg: Record<string, unknown> = { dependencies: { zugvogel: '*' } }
+  if (inPackageJson) pkg['zugvogel'] = { build: { extensions: inPackageJson } }
   writeFileSync(path.join(dir, 'package.json'), JSON.stringify(pkg))
 
   const output = path.join(dir, 'build', 'extensions.cmake')
@@ -71,6 +71,18 @@ test('links every extension that it builds', () => {
   const result = configure({ inPackageJson: ['json', 'sqlite_scanner', 'fts'] })
   expect(result.loaded).toEqual(['core_functions', 'json', 'sqlite_scanner', 'fts'])
   expect(result.linked).toEqual(result.loaded)
+})
+
+test('stops if the list is under the name of the package this one comes from', () => {
+  const pkg = {
+    dependencies: { zugvogel: '*' },
+    'react-native-duckdb': { build: { extensions: ['json'] } },
+  }
+  writeFileSync(path.join(dir, 'package.json'), JSON.stringify(pkg))
+  const args = [SCRIPT, '--output', path.join(dir, 'extensions.cmake'), '--app-root', dir]
+  const { status, stderr } = spawnSync(process.execPath, args, { encoding: 'utf8' })
+  expect(status).toEqual(1)
+  expect(stderr).toMatch(/Rename "react-native-duckdb" in your package.json to "zugvogel"/)
 })
 
 test('stops on an unknown name', () => {

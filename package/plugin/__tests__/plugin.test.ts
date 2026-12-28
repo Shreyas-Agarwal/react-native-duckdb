@@ -39,7 +39,7 @@ describe('Android', () => {
 })
 
 describe('iOS', () => {
-  const key = 'react-native-duckdb.extensions'
+  const key = 'zugvogel.extensions'
   const apply = (props: DuckDBPluginProps, properties: Record<string, string>) =>
     run('ios', 'podfileProperties', props, properties)
 

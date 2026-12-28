@@ -7,8 +7,8 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from 'react-native'
-import { HybridDuckDB, withAppender } from 'react-native-duckdb'
-import type { Database } from 'react-native-duckdb'
+import { HybridDuckDB, withAppender } from 'zugvogel'
+import type { Database } from 'zugvogel'
 import { useTheme } from '../theme'
 
 type Phase = 'idle' | 'insert' | 'appender' | 'done'

@@ -1,5 +1,5 @@
 import { Platform } from 'react-native'
-import { HybridDuckDB } from 'react-native-duckdb'
+import { HybridDuckDB } from 'zugvogel'
 import { registerLocalHttpTests } from '../tests/localhttp.test'
 import { registerOldDatabaseTests } from '../tests/olddatabase.test'
 import { BENCHMARK_CATEGORY, TestRegistry } from './TestRegistry'

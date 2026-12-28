@@ -7,8 +7,8 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from 'react-native'
-import { HybridDuckDB } from 'react-native-duckdb'
-import type { Database } from 'react-native-duckdb'
+import { HybridDuckDB } from 'zugvogel'
+import type { Database } from 'zugvogel'
 import { SQLHighlighter } from '../components/SQLHighlighter'
 import { useTheme } from '../theme'
 

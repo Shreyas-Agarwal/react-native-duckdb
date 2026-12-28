@@ -1,6 +1,6 @@
 import { TestRegistry } from '../testing/TestRegistry'
-import { HybridDuckDB } from 'react-native-duckdb'
-import type { NumericColumn } from 'react-native-duckdb'
+import { HybridDuckDB } from 'zugvogel'
+import type { NumericColumn } from 'zugvogel'
 
 TestRegistry.registerTest('Columnar Access', 'Numeric column typed array', async () => {
   const db = HybridDuckDB.open(':memory:', {})

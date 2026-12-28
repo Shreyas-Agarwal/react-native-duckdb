@@ -1,6 +1,6 @@
 import { TestRegistry } from '../testing/TestRegistry'
-import { HybridDuckDB, executeTransaction } from 'react-native-duckdb'
-import type { Database } from 'react-native-duckdb'
+import { HybridDuckDB, executeTransaction } from 'zugvogel'
+import type { Database } from 'zugvogel'
 
 // Calls that are made on one connection while others are still running. They take turns.
 // Many rounds, because without that the outcome depends on which thread is faster.

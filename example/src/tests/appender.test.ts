@@ -1,6 +1,6 @@
 import { TestRegistry } from '../testing/TestRegistry'
 import { Checks, errorFrom } from '../testing/expect'
-import { HybridDuckDB, DuckDBError, withAppender } from 'react-native-duckdb'
+import { HybridDuckDB, DuckDBError, withAppender } from 'zugvogel'
 
 TestRegistry.registerTest('Appender', 'appendRow basic — 10 rows', async () => {
   const db = HybridDuckDB.open(':memory:', {})

@@ -3,7 +3,7 @@
 // DuckDB's parser, type inference, and httpfs transport all work end-to-end.
 
 import { TestRegistry } from '../testing/TestRegistry'
-import { HybridDuckDB } from 'react-native-duckdb'
+import { HybridDuckDB } from 'zugvogel'
 
 // A copy of files on GitHub. GitHub's own server for them has a certificate that Android 7.0 does not
 // know, and this one allows partial downloads, which DuckDB needs to read only a part of a Parquet file.

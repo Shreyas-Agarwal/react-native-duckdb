@@ -1,4 +1,4 @@
-# react-native-duckdb Documentation
+# Zugvogel Documentation
 
 ## Guides
 

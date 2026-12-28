@@ -26,7 +26,7 @@ else()
   set(FETCH_RESULT 0)
 endif()
 if(NOT FETCH_RESULT EQUAL 0)
-  message(FATAL_ERROR "react-native-duckdb: Could not get DuckDB's source (exit ${FETCH_RESULT})")
+  message(FATAL_ERROR "zugvogel: Could not get DuckDB's source (exit ${FETCH_RESULT})")
 endif()
 
 # DuckDB reads its version from Git, which the downloaded source does not have.
@@ -57,7 +57,7 @@ execute_process(
   RESULT_VARIABLE CONFIGURE_RESULT
 )
 if(NOT CONFIGURE_RESULT EQUAL 0)
-  message(FATAL_ERROR "react-native-duckdb: Extension configuration failed (exit ${CONFIGURE_RESULT})")
+  message(FATAL_ERROR "zugvogel: Extension configuration failed (exit ${CONFIGURE_RESULT})")
 endif()
 
 if(RNDUCKDB_PREBUILT_DIR)
@@ -82,7 +82,7 @@ if(EXISTS "${EXT_CONFIG_PATH}")
   file(READ "${EXT_CONFIG_PATH}" _ext_config_content)
   if(_ext_config_content MATCHES "httpfs")
     # httpfs requires OpenSSL + libcurl.
-    message(STATUS "react-native-duckdb: httpfs detected, building OpenSSL + libcurl for ${ANDROID_ABI}")
+    message(STATUS "zugvogel: httpfs detected, building OpenSSL + libcurl for ${ANDROID_ABI}")
 
     # Pass NDK path from build.gradle so the cross-compilation script can find the toolchain
     if(ANDROID_NDK_FOR_HTTPFS)
@@ -98,7 +98,7 @@ if(EXISTS "${EXT_CONFIG_PATH}")
       RESULT_VARIABLE _httpfs_deps_result
     )
     if(NOT _httpfs_deps_result EQUAL 0)
-      message(FATAL_ERROR "react-native-duckdb: Failed to build OpenSSL/curl for httpfs (${ANDROID_ABI})")
+      message(FATAL_ERROR "zugvogel: Failed to build OpenSSL/curl for httpfs (${ANDROID_ABI})")
     endif()
 
     # CMake's FindOpenSSL and FindCURL modules don't reliably locate libs during
@@ -123,7 +123,7 @@ endif()
 if(EXISTS "${EXT_CONFIG_PATH}")
   file(READ "${EXT_CONFIG_PATH}" _ext_config_content_vss)
   if(_ext_config_content_vss MATCHES "vss")
-    message(STATUS "react-native-duckdb: VSS detected, adding aligned_alloc workaround for Android API ${ANDROID_NATIVE_API_LEVEL}")
+    message(STATUS "zugvogel: VSS detected, adding aligned_alloc workaround for Android API ${ANDROID_NATIVE_API_LEVEL}")
     set(_VSS_ENABLED TRUE)
   endif()
 endif()

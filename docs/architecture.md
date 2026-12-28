@@ -18,7 +18,7 @@ State of 27/12/2026. Nothing is released yet, so [what works today](#7-what-we-s
 
 There is no server. DuckDB runs inside the app, on the phone.
 
-<img src="assets/diagrams/surroundings.png" alt="A person uses the mobile app, which an app developer builds. The app calls react-native-duckdb, which contains DuckDB. DuckDB reads and writes files on the phone and, with the httpfs extension, reads files over HTTPS." width="480" />
+<img src="assets/diagrams/surroundings.png" alt="A person uses the mobile app, which an app developer builds. The app calls Zugvogel, which contains DuckDB. DuckDB reads and writes files on the phone and, with the httpfs extension, reads files over HTTPS." width="480" />
 
 ## 2. Inside an app
 

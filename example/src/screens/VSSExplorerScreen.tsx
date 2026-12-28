@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native'
-import { HybridDuckDB } from 'react-native-duckdb'
+import { HybridDuckDB } from 'zugvogel'
 import { useTheme } from '../theme'
 import { ResultTable } from '../components/ResultTable'
 import { SQLHighlighter } from '../components/SQLHighlighter'

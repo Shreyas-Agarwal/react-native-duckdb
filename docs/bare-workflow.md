@@ -6,13 +6,13 @@ This guide covers setup for bare React Native projects (no Expo managed workflow
 
 ```bash
 # npm
-npm install react-native-duckdb react-native-nitro-modules
+npm install zugvogel react-native-nitro-modules
 
 # yarn
-yarn add react-native-duckdb react-native-nitro-modules
+yarn add zugvogel react-native-nitro-modules
 
 # bun
-bun add react-native-duckdb react-native-nitro-modules
+bun add zugvogel react-native-nitro-modules
 ```
 
 Then install iOS pods:
@@ -23,13 +23,13 @@ cd ios && pod install
 
 ## Configure extensions
 
-Extensions are configured in your app's `package.json` under the `react-native-duckdb` key:
+Extensions are configured in your app's `package.json` under the `zugvogel` key:
 
 ```json
 {
   "name": "my-app",
   "dependencies": { ... },
-  "react-native-duckdb": {
+  "zugvogel": {
     "build": {
       "extensions": ["core_functions", "parquet", "json"]
     }
@@ -121,10 +121,10 @@ After changing the `extensions` array in `package.json`, you must do a clean reb
 
 ```bash
 # Remove cached DuckDB builds
-rm -rf node_modules/react-native-duckdb/vendor/duckdb-build-ios
+rm -rf node_modules/zugvogel/vendor/duckdb-build-ios
 
 # Remove the cached xcframework
-rm -rf node_modules/react-native-duckdb/DuckDB.xcframework
+rm -rf node_modules/zugvogel/DuckDB.xcframework
 
 # Reinstall pods (triggers rebuild)
 cd ios && pod install
@@ -143,8 +143,8 @@ npx react-native run-android
 ### Both platforms (nuclear option)
 
 ```bash
-rm -rf node_modules/react-native-duckdb/vendor/duckdb-build-ios
-rm -rf node_modules/react-native-duckdb/DuckDB.xcframework
+rm -rf node_modules/zugvogel/vendor/duckdb-build-ios
+rm -rf node_modules/zugvogel/DuckDB.xcframework
 rm -rf android/.cxx
 cd ios && pod install
 ```
@@ -163,7 +163,7 @@ Extensions in your build config will show `installed = true`. Use `LOAD 'extensi
 
 ### "Cannot download DuckDB"
 
-The build downloads DuckDB's source from GitHub once, checks it, and keeps it for all projects in `~/.cache/react-native-duckdb`, or `~/Library/Caches/react-native-duckdb` on a Mac. Set `RNDUCKDB_CACHE_DIR` to use another folder. If your network blocks GitHub, download the file from the address in the error and save it under the name in the error.
+The build downloads DuckDB's source from GitHub once, checks it, and keeps it for all projects in `~/.cache/zugvogel`, or `~/Library/Caches/zugvogel` on a Mac. Set `RNDUCKDB_CACHE_DIR` to use another folder. If your network blocks GitHub, download the file from the address in the error and save it under the name in the error.
 
 ### "Unknown extension" build error
 
@@ -179,4 +179,4 @@ The app also builds for `armeabi-v7a` or `x86`. Set `reactNativeArchitectures=ar
 
 ---
 
-*Part of [react-native-duckdb](../README.md) -- see [expo.md](expo.md) for Expo managed workflow setup.*
+*Part of [Zugvogel](../README.md) -- see [expo.md](expo.md) for Expo managed workflow setup.*

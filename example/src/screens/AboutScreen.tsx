@@ -11,8 +11,8 @@ import {
 } from 'react-native'
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 import { SvgXml } from 'react-native-svg'
-import { HybridDuckDB } from 'react-native-duckdb'
-import type { Database } from 'react-native-duckdb'
+import { HybridDuckDB } from 'zugvogel'
+import type { Database } from 'zugvogel'
 import { SQLHighlighter } from '../components/SQLHighlighter'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme, type Accent } from '../theme'
@@ -129,7 +129,7 @@ export function AboutScreen() {
           The analytical database in your pocket
         </Text>
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          The example app of react-native-duckdb, powered by DuckDB
+          The example app of Zugvogel, powered by DuckDB
         </Text>
       </View>
 

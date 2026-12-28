@@ -11,7 +11,7 @@ A description is also not much of a name: several forks are called some form of 
 ## Options
 
 1. **`@shreyas-agarwal/react-native-duckdb`**, as in 0005. Easy to find, but hard to tell apart from other forks, and the first release has to wait for an answer from the Foundation.
-2. **`zugvogel`.** German for migratory bird, and _Zug_ also means train, which fits a library that started with an app for Swiss public transport. Free on npm on 28/12/2026. It does not say what it does, and English speakers may find it hard to pronounce.
+2. **`zugvogel`.** German for migratory bird, and _Zug_ also means train, which fits a fork that began with an app about Swiss public transport. Free on npm on 28/12/2026. It does not say what it does, and English speakers may find it hard to pronounce.
 3. **Stratum**, the name of an older project of ours. That project is meant to work with any engine, and this library is only for DuckDB. Two other databases already use the name.
 
 ## Decision
@@ -26,5 +26,7 @@ A description is also not much of a name: several forks are called some form of 
 
 - An npm account with two-factor authentication is needed before the first release. No scope has to be registered.
 - The name is not reserved until the first version is published.
-- #47 changes the name everywhere in the code and docs.
+- The package, the imports, the Expo plugin, the settings key and the docs change together (#47).
+- An app that comes from upstream's `react-native-duckdb` has to rename its settings key. If it has not, the build stops and says so, because it would otherwise silently lose its extensions.
+- Names inside the code that describe DuckDB stay, such as `HybridDuckDB` and `RNDuckDB_extensions`. Changing them would break apps that move from upstream, for no benefit.
 - The package can move to an organisation without a new name, which 0005 did not allow.

@@ -1,7 +1,7 @@
 // Fixes the text of today's errors, because apps show them and check for them.
 import { TestRegistry } from '../testing/TestRegistry'
 import { Checks, errorFrom } from '../testing/expect'
-import { DEFAULT_PATH, HybridDuckDB, streamChunks, withAppender } from 'react-native-duckdb'
+import { DEFAULT_PATH, HybridDuckDB, streamChunks, withAppender } from 'zugvogel'
 
 type Database = ReturnType<typeof HybridDuckDB.open>
 type ErrorCase = [what: string, call: () => unknown, expected: string]

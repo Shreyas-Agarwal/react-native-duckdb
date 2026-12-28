@@ -1,7 +1,7 @@
 {
-  "name": "react-native-duckdb",
+  "name": "zugvogel",
   "version": "1.0.0",
-  "description": "The analytical database for React Native — OLAP queries, full-text search, vector similarity search, and remote data on iOS and Android with native C++ performance",
+  "description": "DuckDB for React Native: analytical SQL on Parquet, CSV and JSON files, full-text search and vector search, on the device",
   "main": "./lib/commonjs/index.js",
   "module": "./lib/module/index.js",
   "types": "./lib/typescript/commonjs/index.d.ts",
@@ -55,6 +55,7 @@
   "keywords": [
     "react-native",
     "duckdb",
+    "react-native-duckdb",
     "nitro-modules",
     "analytics",
     "database",
@@ -69,11 +70,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/pranshuchittora/react-native-duckdb.git"
+    "url": "git+https://github.com/Shreyas-Agarwal/zugvogel.git",
+    "directory": "package"
   },
-  "homepage": "https://github.com/pranshuchittora/react-native-duckdb",
+  "homepage": "https://github.com/Shreyas-Agarwal/zugvogel#readme",
   "bugs": {
-    "url": "https://github.com/pranshuchittora/react-native-duckdb/issues"
+    "url": "https://github.com/Shreyas-Agarwal/zugvogel/issues"
   },
   "author": "Pranshu Chittora",
   "contributors": [

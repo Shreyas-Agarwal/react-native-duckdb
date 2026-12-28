@@ -1,5 +1,5 @@
 import { TestRegistry } from '../testing/TestRegistry'
-import { HybridDuckDB, DuckDBError, createWrappedDatabase } from 'react-native-duckdb'
+import { HybridDuckDB, DuckDBError, createWrappedDatabase } from 'zugvogel'
 
 // ── Transactions ──
 

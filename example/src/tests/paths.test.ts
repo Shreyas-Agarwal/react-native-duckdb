@@ -1,6 +1,6 @@
 import { Platform } from 'react-native'
 import { TestRegistry } from '../testing/TestRegistry'
-import { HybridDuckDB } from 'react-native-duckdb'
+import { HybridDuckDB } from 'zugvogel'
 
 TestRegistry.registerTest('Storage Paths', 'documentsPath is valid', async () => {
   const p = HybridDuckDB.documentsPath

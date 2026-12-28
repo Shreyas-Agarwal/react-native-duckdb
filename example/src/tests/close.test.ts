@@ -1,6 +1,6 @@
 import { TestRegistry } from '../testing/TestRegistry'
-import { HybridDuckDB } from 'react-native-duckdb'
-import type { Database } from 'react-native-duckdb'
+import { HybridDuckDB } from 'zugvogel'
+import type { Database } from 'zugvogel'
 
 // Each of these closes or finalizes something while a background thread still uses it.
 // Many rounds, because the outcome depends on which thread is faster.

@@ -1,5 +1,5 @@
 import { TestRegistry } from '../testing/TestRegistry'
-import { HybridDuckDB } from 'react-native-duckdb'
+import { HybridDuckDB } from 'zugvogel'
 
 TestRegistry.registerTest('Type System', 'Temporal — DATE, TIME, TIMESTAMP', async () => {
   const db = HybridDuckDB.open(':memory:', {})

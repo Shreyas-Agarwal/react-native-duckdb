@@ -1,5 +1,5 @@
 import { TestRegistry } from '../testing/TestRegistry'
-import { HybridDuckDB } from 'react-native-duckdb'
+import { HybridDuckDB } from 'zugvogel'
 
 TestRegistry.registerTest('Query Cancellation', 'Cancel running async query', async () => {
   const db = HybridDuckDB.open(':memory:', {})

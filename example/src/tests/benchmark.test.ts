@@ -1,6 +1,6 @@
 import { TestRegistry } from '../testing/TestRegistry'
-import { HybridDuckDB, withAppender, streamChunks } from 'react-native-duckdb'
-import type { QueryResult } from 'react-native-duckdb'
+import { HybridDuckDB, withAppender, streamChunks } from 'zugvogel'
+import type { QueryResult } from 'zugvogel'
 import HeapMemory from '../specs/NativeHeapMemory'
 
 const ROW_COUNT = 10_000

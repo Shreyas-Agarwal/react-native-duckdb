@@ -3,8 +3,8 @@
 // fixed on purpose.
 import { TestRegistry } from '../testing/TestRegistry'
 import { Checks } from '../testing/expect'
-import { HybridDuckDB, streamChunks } from 'react-native-duckdb'
-import type { ColumnData, QueryResult } from 'react-native-duckdb'
+import { HybridDuckDB, streamChunks } from 'zugvogel'
+import type { ColumnData, QueryResult } from 'zugvogel'
 
 type Database = ReturnType<typeof HybridDuckDB.open>
 

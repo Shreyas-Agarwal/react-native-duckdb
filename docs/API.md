@@ -1,6 +1,6 @@
 # API Reference
 
-Complete API reference for react-native-duckdb. Every public method, property, and type definition.
+Complete API reference for Zugvogel. Every public method, property, and type definition.
 
 For installation and setup, see the [README](../README.md). For guides on specific features, see the [documentation index](README.md).
 
@@ -11,7 +11,7 @@ For installation and setup, see the [README](../README.md). For guides on specif
 The `HybridDuckDB` singleton is the entry point. It provides path constants and the `open()` method for creating database instances.
 
 ```ts
-import { HybridDuckDB } from 'react-native-duckdb'
+import { HybridDuckDB } from 'zugvogel'
 ```
 
 ---
@@ -107,7 +107,7 @@ import {
   DATABASE_PATH,
   EXTERNAL_STORAGE_PATH,
   DEFAULT_PATH,
-} from 'react-native-duckdb'
+} from 'zugvogel'
 ```
 
 ---
@@ -984,7 +984,7 @@ Wraps a `Database` handle with a `transaction()` method for managed transaction 
 **Returns:** `WrappedDatabase`
 
 ```ts
-import { createWrappedDatabase } from 'react-native-duckdb'
+import { createWrappedDatabase } from 'zugvogel'
 
 const wrapped = createWrappedDatabase(db)
 
@@ -1011,7 +1011,7 @@ Executes a callback within a transaction. Automatically calls BEGIN, COMMIT on s
 **Returns:** `Promise<T>` — the callback's return value
 
 ```ts
-import { executeTransaction } from 'react-native-duckdb'
+import { executeTransaction } from 'zugvogel'
 
 const total = await executeTransaction(db, async (tx) => {
   tx.executeSync('UPDATE accounts SET balance = balance - 100 WHERE name = ?', ['Alice'])
@@ -1036,7 +1036,7 @@ Async iterator wrapper over `StreamingResult`. Automatically closes the stream w
 **Returns:** `AsyncIterableIterator<QueryResult>`
 
 ```ts
-import { streamChunks } from 'react-native-duckdb'
+import { streamChunks } from 'zugvogel'
 
 const stream = await db.stream('SELECT * FROM large_table')
 for await (const chunk of streamChunks(stream)) {
@@ -1069,7 +1069,7 @@ Creates an appender, runs a callback, and auto-closes. If the callback throws, o
 **Returns:** `Promise<T>` — the callback's return value
 
 ```ts
-import { withAppender } from 'react-native-duckdb'
+import { withAppender } from 'zugvogel'
 
 await withAppender(db, 'users', (appender) => {
   appender.appendRows(userData)
@@ -1102,7 +1102,7 @@ import type {
   StreamingOptions,
   AppenderOptions,
   ExecuteOptions,
-} from 'react-native-duckdb'
+} from 'zugvogel'
 ```
 
 ---
@@ -1410,7 +1410,7 @@ class DuckDBError extends Error {
 | `fromError(error)` | `static` | Converts any error to a `DuckDBError`, preserving stack and cause |
 
 ```ts
-import { DuckDBError } from 'react-native-duckdb'
+import { DuckDBError } from 'zugvogel'
 
 try {
   db.executeSync('INVALID SQL')
