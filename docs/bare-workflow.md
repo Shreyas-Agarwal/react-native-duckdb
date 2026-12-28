@@ -88,6 +88,20 @@ The first build takes several minutes due to DuckDB compilation. Subsequent buil
 
 DuckDB is always compiled like a release build (`-O3 -DNDEBUG -UDEBUG`), also in debug app builds, via a CMake wrapper subdirectory. Without this, debug builds would be ~30x slower, and DuckDB's internal checks could stop the database on ordinary queries. Its compiler warnings are hidden.
 
+### Required NDK version
+
+> **NDK 28.2.13676358 or newer is required.** Older versions are not supported: the build can fail, or the app can break. We do not fix problems that only happen with an older NDK.
+
+**React Native 0.87 and 0.88 use NDK 27.1 by default, so you have to change it there.** React Native 0.89 already uses the right one. Set it in `android/build.gradle`:
+
+```groovy
+buildscript {
+    ext {
+        ndkVersion = "28.2.13676358"
+    }
+}
+```
+
 ### Android-specific notes
 
 - Only 64-bit processors are supported: `arm64-v8a` for phones, and `x86_64` for emulators. React Native's app template also lists 32-bit ones, so set this in `android/gradle.properties`:

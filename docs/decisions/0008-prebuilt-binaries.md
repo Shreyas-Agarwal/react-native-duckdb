@@ -71,7 +71,7 @@ This was a small test program for `x86_64` on DuckDB 1.4.4. A real app, `arm64`,
 
 - **Three things are checked first in M4**, before the downloader and the release workflow. If the pieces do not work in a real app, this decision has to be reconsidered.
   - The example app links the pieces and passes the on-device suite on `arm64` and `x86_64`.
-  - The pieces work in an app that uses another NDK version than the one they were built with. If not, we have to require a matching version.
+  - The pieces work in an app that uses another NDK version than the one they were built with. If not, we have to require a matching version. Tried on 28/12/2026: pieces built with NDK 28.2 do not link in an app that uses 27.1. So NDK 28.2 or newer is required, which apps on React Native 0.87 and 0.88 have to set themselves.
   - The same works on iOS through CocoaPods.
 - **DuckDB's list of built-in extensions cannot be prebuilt.** DuckDB generates it for one fixed set, so it has to be left out of the pieces and generated for each app.
 - **Apps still need the NDK or Xcode**, because our own C++ code is compiled in the app.
