@@ -129,6 +129,11 @@ db.executeSync("DETACH mydb")
 
 This enables migration paths from SQLite to DuckDB, or querying existing SQLite databases without converting them.
 
+> [!WARNING]
+> **Do not attach a database that another SQLite library in your app has open**, such as `expo-sqlite` or `op-sqlite`, not even as read-only. The app then contains two copies of SQLite, and [two copies using the same file can break its locking and corrupt it](https://www.sqlite.org/howtocorrupt.html). We have not tested this case yet.
+>
+> Close the database in the other library first, and detach it here before you open it there again. To keep it open, let that library make a copy with `VACUUM INTO 'copy.sqlite'`, and attach the copy.
+
 ---
 
 ## Remote Queries (httpfs)

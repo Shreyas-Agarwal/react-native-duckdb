@@ -4,7 +4,7 @@
 
 **DuckDB for React Native.** Say _TSOOK-foh-gel_, German for [migratory bird](#the-name).
 
-Run [DuckDB](https://duckdb.org) inside a React Native app. Query Parquet, CSV and JSON files with SQL on the device, without a server. The native code is C++, connected through [Nitro Modules](https://nitro.margelo.com/).
+Run [DuckDB](https://duckdb.org) inside a React Native app. Query Parquet, CSV, JSON and SQLite files with SQL on the device, without a server. The native code is C++, connected through [Nitro Modules](https://nitro.margelo.com/).
 
 > [!IMPORTANT]
 > **Beta, for Android only.** Please try it and [report problems](https://github.com/Shreyas-Agarwal/zugvogel/issues). Details can still change before `1.0.0`. iOS is experimental and untested. See [where this is going](#where-this-is-going).
@@ -38,13 +38,13 @@ To see it in an app, look at [Querfold](https://github.com/Shreyas-Agarwal/querf
 
 ## When to use it
 
-DuckDB stores and reads data by column, so it is fast at questions that scan many rows and few columns: totals, averages, rankings, joins across files. SQLite works by row and is better at many small reads and writes, such as settings, messages or app state. Many apps can use both, and DuckDB can read SQLite files through an extension.
+DuckDB stores and reads data by column, so it is fast at questions that scan many rows and few columns: totals, averages, rankings, joins across files. SQLite works by row and is better at many small reads and writes, such as settings, messages or app state. Many apps can use both: DuckDB can [attach your app's SQLite database](docs/extensions.md#sqlite-scanner) and query it without converting it.
 
 ## What it can do
 
 | | |
 |---|---|
-| **Files** | [Query Parquet, CSV and JSON](docs/extensions.md) on the device, or [over HTTPS](docs/remote-data.md) |
+| **Files** | [Query Parquet, CSV, JSON and SQLite](docs/extensions.md) on the device, or [over HTTPS](docs/remote-data.md) |
 | **Large results** | [Stream them in chunks](docs/streaming.md), or read whole columns as typed arrays |
 | **Fast inserts** | [Append rows or columns in bulk](docs/streaming.md#appender). **Use this for many rows, not `execute()`** |
 | **Search** | [Full-text search](docs/fts.md) and [vector similarity search](docs/vss.md) |
