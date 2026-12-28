@@ -1,12 +1,13 @@
 # Baseline
 
-How big, how fast and how slow to build the library is on DuckDB 1.4.4. Later changes, such as the C API port and DuckDB 2.0, are compared with these numbers.
+How big, how fast and how slow to build the library is. The first numbers are from DuckDB 1.4.4, and later changes are compared with them: the C API port, and [DuckDB 2.0.1](#duckdb-201).
 
-Measured three times on Android:
+Measured on Android:
 
 - **26/12/2026, commit `43c8c08`:** the library as we took it over.
 - **27/12/2026, commit `99743fb`:** just before the C API port, after the fixes and the update to React Native 0.89. **The port is compared with these numbers.**
 - **28/12/2026, commit `abad23f`:** after the C API port, once with the phone charging and once unplugged.
+- **28/12/2026, commit `55f5fbc`:** with [DuckDB 2.0.1](#duckdb-201), with the phone charging. All other sections are about 1.4.4.
 
 **What the port changed:** reading results is faster and needs less memory, most of all with `toRows()` and for nested values. The size of the app is practically the same. One thing got slower, [`execute` for text](#what-got-slower).
 
@@ -143,6 +144,109 @@ Memory is what native code allocated, not what JavaScript objects take up. "Peak
 - **Longer text really is slower to copy.** The cause is an extra copy inside DuckDB. The old code read the text where DuckDB had it. `duckdb_fetch_chunk` copies it first, so that a chunk can outlive the result, and then our code copies it again. The extra copy takes 7.9 ms for the longer texts and 1.6 ms for the short ones, and almost nothing without it. The C API v1 has no way to turn it off.
 - **Every text takes calls into DuckDB** for its length and its bytes. Without them, copying was about 1 ms faster in both cases.
 - **In the benchmark on the phone, reading the text as well is still faster than before**, as the rows for `getColumn()` and `toRows()` show, because later steps no longer handle each text as an object of its own.
+
+## DuckDB 2.0.1
+
+Measured on 28/12/2026, commit `55f5fbc`, on the same phone and compared with the library after the C API port, which still had DuckDB 1.4.4. The phone was charging both times.
+
+- **Reading results is about as fast as before**, 6% faster on average. Compared with the library before the port it is 2.2 times as fast, and almost all of that comes from the port.
+- **One `INSERT` per row takes 46 to 76% longer.** `appendRows()` is not slower. See [below](#why-inserts-got-slower).
+- **The join got slower**, from 4.0 to 5.7 ms, and the window query faster, from 111.9 to 93.2 ms. We have not looked into why.
+- **The app got bigger**, by 13 to 16 MB, or 5 to 6 MB compressed.
+
+### Size with 2.0.1
+
+In MB, with the size after gzip in brackets, as above.
+
+| | arm64-v8a, all | arm64-v8a, default | x86_64, all | x86_64, default |
+|---|---:|---:|---:|---:|
+| Example app (APK) | 96.8 (37.6) | 84.5 (32.5) | 101.0 (39.7) | 88.6 (34.4) |
+| `libRNDuckDB.so`, our library with DuckDB in it | 63.6 (22.1) | 51.3 (17.0) | 67.1 (23.8) | 54.7 (18.6) |
+
+Building these from scratch took between 21 min 11 s and 24 min 51 s.
+
+### Speed with 2.0.1
+
+| Benchmark | 1.4.4, after the port (ms) | 2.0.1 (ms) |
+|---|---:|---:|
+| **Queries on 1 million rows** | | |
+| Filter and aggregate | 1.8 (1.6 to 2.1) | 2.0 (1.9 to 2.0) |
+| Group by text | 10.8 (9.4 to 13.6) | 10.8 (10.7 to 10.9) |
+| Join and group | 4.0 (3.7 to 5.0) | 5.7 (5.4 to 5.8) |
+| Window | 111.9 (107.8 to 139.3) | 93.2 (91.2 to 94.8) |
+| Sort, top 100 | 5.3 (4.4 to 6.3) | 6.1 (5.8 to 6.6) |
+| Scan Parquet | 4.2 (4.1 to 5.3) | 5.4 (4.9 to 5.5) |
+| **Vector search in 5,000 vectors** | | |
+| Without an index | 16.5 (15.8 to 22.4) | 16.7 (13.3 to 19.7) |
+| With an HNSW index | 13.0 (11.9 to 16.4) | 10.7 (9.9 to 11.2) |
+| **Insert 10,000 rows, one at a time** | | |
+| `executeSync` | 11,032 (10,324 to 12,077) | 16,652 (16,041 to 18,292) |
+| `execute` | 19,026 (18,918 to 19,600) | 33,561 (32,522 to 36,328) |
+| `appendRow` | 9.6 (8.4 to 9.9) | 12.1 (8.4 to 15.1) |
+| **Insert 10,000 rows, 1,000 at a time** | | |
+| `executeBatchSync` | 9,896 (8,674 to 10,309) | 14,432 (14,209 to 14,549) |
+| `executeBatch` | 9,159 (8,475 to 10,427) | 14,504 (14,152 to 15,038) |
+| `appendRows` | 9.1 (9.1 to 10.4) | 9.5 (7.9 to 9.6) |
+| **Read 200,000 rows** | | |
+| `execute`, without converting the rows to JavaScript objects | 23.7 (22.8 to 26.9) | 25.2 (22.2 to 28.5) |
+| Streaming, with every row converted | 129.2 (117.4 to 149.8) | 115.2 (112.5 to 125.6) |
+
+### Reading results with 2.0.1
+
+The peak for 1.4.4 is from the unplugged run.
+
+| | Time (ms), 1.4.4 | Time (ms), 2.0.1 | Peak (MB), 1.4.4 | Peak (MB), 2.0.1 |
+|---|---:|---:|---:|---:|
+| **Integers, 500,000 rows** | | | | |
+| `execute` | 7.2 (5.5 to 7.9) | 7.0 (5.9 to 8.1) | 8.6 | 8.9 |
+| `execute` + `getColumn()` | 6.5 (6.1 to 8.4) | 6.5 (5.9 to 7.1) | 8.9 | 8.6 |
+| `execute` + `toRows()` | 104.8 (96.4 to 111.1) | 96.7 (95.3 to 98.8) | 9.1 | 9.2 |
+| `stream` + `getColumn()` | 68.4 (57.4 to 86.6) | 58.1 (54.2 to 65.9) | 2.2 | 2.8 |
+| **BIGINT with NULLs, 500,000 rows** | | | | |
+| `execute` | 12.6 (10.2 to 14.9) | 12.3 (11.3 to 12.6) | 16.1 | 16.3 |
+| `execute` + `getColumn()` | 11.4 (9.7 to 11.6) | 10.7 (9.6 to 11.5) | 15.1 | 15.6 |
+| `execute` + `toRows()` | 121.2 (108.7 to 140.4) | 108.1 (104.2 to 112.4) | 15.9 | 15.6 |
+| `stream` + `getColumn()` | 107.1 (86.6 to 111.5) | 78.4 (63.9 to 85.3) | 2.8 | 3.3 |
+| **Repeated text, 500,000 rows** | | | | |
+| `execute` | 23.6 (18.9 to 23.6) | 21.1 (17.8 to 23.4) | 21.8 | 22.2 |
+| `execute` + `getColumn()` | 79.3 (68.5 to 88.2) | 70.8 (69.0 to 75.4) | 22.3 | 22.7 |
+| `execute` + `toRows()` | 129.9 (119.8 to 134.3) | 120.5 (115.9 to 121.0) | 22.7 | 22.7 |
+| `stream` + `getColumn()` | 119.0 (110.1 to 139.0) | 114.6 (107.0 to 118.5) | 2.8 | 2.7 |
+| **Mixed, 200,000 rows** | | | | |
+| `execute` | 13.5 (12.5 to 17.8) | 17.3 (16.2 to 20.2) | 17.4 | 17.8 |
+| `execute` + `getColumn()` | 43.4 (38.2 to 49.5) | 41.8 (41.1 to 49.0) | 17.8 | 17.8 |
+| `execute` + `toRows()` | 98.0 (94.6 to 107.4) | 95.6 (95.1 to 100.3) | 17.7 | 17.1 |
+| `stream` + `getColumn()` | 59.2 (58.1 to 61.0) | 55.8 (54.6 to 56.4) | 2.9 | 3.3 |
+| **Timestamps, decimals and UUIDs, 100,000 rows** | | | | |
+| `execute` | 151.8 (139.5 to 159.3) | 150.9 (142.9 to 159.9) | 16.1 | 15.5 |
+| `execute` + `getColumn()` | 213.6 (201.4 to 226.0) | 211.1 (208.8 to 215.4) | 17.3 | 17.4 |
+| `execute` + `toRows()` | 203.0 (190.6 to 214.3) | 204.1 (193.8 to 205.0) | 16.3 | 16.1 |
+| `stream` + `getColumn()` | 380.9 (216.5 to 393.7) | 252.7 (210.5 to 391.5) | 3.8 | 4.1 |
+| **Nested, 50,000 rows** | | | | |
+| `execute` | 22.6 (21.0 to 24.0) | 24.4 (21.8 to 31.0) | 8.9 | 8.8 |
+| `execute` + `getColumn()` | 46.3 (40.3 to 51.9) | 47.7 (47.6 to 49.5) | 9.0 | 8.8 |
+| `execute` + `toRows()` | 43.2 (40.8 to 47.5) | 43.7 (42.5 to 45.5) | 9.1 | 9.2 |
+| `stream` + `getColumn()` | 67.4 (59.9 to 75.8) | 58.5 (49.3 to 59.0) | 2.8 | 2.9 |
+
+### Why inserts got slower
+
+The cause is inside DuckDB. A small C program without our library shows the same on a Linux computer. It inserts one row at a time into a table with an `INTEGER` column, on one thread:
+
+| Time per insert (µs) | 1.4.4 | 2.0.1 |
+|---|---:|---:|
+| Prepare each time, number bound as a double (what `execute` and batches do) | 230 | 492 |
+| Prepare each time, matching type | 157 | 323 |
+| Reuse the statement, number bound as a double | 164 | 253 |
+| Reuse the statement, matching type | 56 | 58 |
+
+- **Preparing a statement costs more**, because DuckDB 2.0 runs a complete internal `PREPARE` query for it, and planning got slower.
+- **A value of another type than the column makes DuckDB plan the statement again** on every run. We bind every JavaScript number as a double, so this always happens for integer columns.
+
+[#126](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/126) and [#127](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/127) are about avoiding both. To insert many rows, use [`appendRows()`](streaming.md#appender).
+
+### The stream buffer
+
+We keep DuckDB's stream buffer at 1 MB, although 2.0 has 10 MB by default. The benchmarks ran once more with 10 MB, right after the run above. Streaming was not faster in any case that stands out from the spread between rounds, and the peak was up to three times as high: 8.4 MB instead of 2.7 for repeated text. The phone was slightly warmer in that run and most other benchmarks were slower too, so the times do not say exactly how much the buffer matters.
 
 ## Measure again
 
