@@ -1,0 +1,72 @@
+name: DuckDB update
+
+# Looks for a new patch release of the DuckDB version we are on, and opens a pull request for it.
+# Start it by hand to choose another version, such as the next long-term support release
+# (docs/decisions/0002-duckdb-upgrade-path.md).
+on:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: A DuckDB release, such as v2.2.0. Empty for the latest patch release.
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  update:
+    name: Update DuckDB
+    # Not in forks, and only from main, because the pull request starts from the checked-out branch.
+    if: github.repository == 'Shreyas-Agarwal/react-native-duckdb' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      # To start the checks.
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+
+      - name: Change the version
+        id: update
+        env:
+          VERSION: ${{ inputs.version }}
+        run: node scripts/update-duckdb.mjs $VERSION | tee "$RUNNER_TEMP/body.md"
+
+      - name: Open a pull request
+        if: steps.update.outputs.version != ''
+        env:
+          VERSION: ${{ steps.update.outputs.version }}
+        run: |
+          branch="chore/duckdb-$VERSION"
+          if [ "$(gh pr list --head "$branch" --state all --json number --jq length)" -gt 0 ]; then
+            echo "There already is a pull request for $VERSION, open or closed."
+            exit 0
+          fi
+          name='github-actions[bot]'
+          email='41898282+github-actions[bot]@users.noreply.github.com'
+          git switch --create "$branch"
+          git -c user.name="$name" -c user.email="$email" commit --all --signoff \
+            --message "build: update DuckDB to $VERSION"
+          # Replaces a branch that an earlier run pushed before it failed.
+          git -c credential.helper='!gh auth git-credential' push --force origin "$branch"
+          gh pr create --base main --head "$branch" --title "build: update DuckDB to $VERSION" \
+            --body-file "$RUNNER_TEMP/body.md"
+          # GitHub does not start workflows for a pull request that a workflow opens.
+          gh workflow run checks.yml --ref "$branch"
+          gh workflow run android.yml --ref "$branch"

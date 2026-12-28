@@ -75,13 +75,13 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
-    files: ['example/device-tests/*.mjs', 'example/icon/*.mjs'],
+    files: ['example/device-tests/*.mjs', 'example/icon/*.mjs', 'scripts/*.mjs'],
     languageOptions: {
       globals: {
         Buffer: 'readonly',
         console: 'readonly',
-        process: 'readonly',
         fetch: 'readonly',
+        process: 'readonly',
         setTimeout: 'readonly',
         URL: 'readonly',
       },

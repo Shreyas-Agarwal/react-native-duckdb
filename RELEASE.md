@@ -12,16 +12,23 @@ The package name and versioning rules are in
 [decision 0005](docs/decisions/0005-package-name-and-versions.md). Nothing is
 published until the DuckDB Foundation has confirmed the name.
 
-The DuckDB update workflow has also been removed. It downloaded the DuckDB
-amalgamation, which the iOS and Android builds do not use, and it read a version file that does not exist. Its
-replacement will bump the pinned DuckDB source and run the full build and test
-suite on the resulting pull request (issue #19).
+## Updating DuckDB
 
-Until then, DuckDB is updated by hand:
+[duckdb-update.yml](.github/workflows/duckdb-update.yml) looks every Monday for a
+new patch release of the DuckDB version we are on. If there is one, it opens a
+pull request and starts the checks, with the on-device tests on both Android
+versions. The pull request lists what is left to do by hand. If you close it, it
+is not opened again.
 
-1. Change the version, commit, address and checksum in
-   [package/scripts/duckdb-source.json](package/scripts/duckdb-source.json).
-2. Set the versions of `sqlite_scanner`, `httpfs`, `fts` and `vss` in
-   [package/scripts/configure-extensions.js](package/scripts/configure-extensions.js)
-   to the ones in `.github/config/extensions` of that DuckDB release.
-3. Run the on-device tests.
+To move to another version, such as the next long-term support release, start
+the workflow by hand and enter the version. To do the same on your computer:
+
+```sh
+node scripts/update-duckdb.mjs v2.2.0
+```
+
+The script changes the pinned source and its checksum, the versions of
+`sqlite_scanner`, `httpfs`, `fts` and `vss`, and the version in the docs.
+
+The workflow needs the repository setting "Allow GitHub Actions to create and
+approve pull requests".
