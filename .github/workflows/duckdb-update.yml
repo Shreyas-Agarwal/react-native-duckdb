@@ -26,7 +26,7 @@ jobs:
   update:
     name: Update DuckDB
     # Not in forks, and only from main, because the pull request starts from the checked-out branch.
-    if: github.repository == 'Shreyas-Agarwal/react-native-duckdb' && github.ref == 'refs/heads/main'
+    if: github.repository == 'Shreyas-Agarwal/zugvogel' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

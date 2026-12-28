@@ -33,7 +33,7 @@ function getArchLabel(): string {
     : 'Legacy Architecture (Bridge)'
 }
 
-const REPO_URL = 'https://github.com/Shreyas-Agarwal/react-native-duckdb'
+const REPO_URL = 'https://github.com/Shreyas-Agarwal/zugvogel'
 const PKG_VERSION = '0.1.0'
 
 const EXTENSIONS: { name: string; icon: string; accent: Accent; desc: string }[] = [

@@ -4,7 +4,7 @@
 
 Please do not open a public issue for a security problem.
 
-Report it privately through GitHub: on the [Security tab](https://github.com/Shreyas-Agarwal/react-native-duckdb/security), choose **Report a vulnerability**. Include what you found, how to reproduce it, and which platform, OS version and library commit or version you were using.
+Report it privately through GitHub: on the [Security tab](https://github.com/Shreyas-Agarwal/zugvogel/security), choose **Report a vulnerability**. Include what you found, how to reproduce it, and which platform, OS version and library commit or version you were using.
 
 This project is maintained in spare time. Reports are acknowledged as soon as possible. Once a fix is ready, it is released and the advisory is published, with credit to you unless you ask otherwise.
 

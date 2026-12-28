@@ -75,7 +75,7 @@ The original library's last commit was in February 2026, and DuckDB 1.4 is no lo
 4. **Prebuilt binaries**, so apps do not have to compile DuckDB.
 5. **A first release on npm**, under [a different name](docs/decisions/0005-package-name-and-versions.md).
 
-Progress is on the [roadmap](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/25), and the reasons behind each choice are in the [decision records](docs/decisions/README.md).
+Progress is on the [roadmap](https://github.com/Shreyas-Agarwal/zugvogel/issues/25), and the reasons behind each choice are in the [decision records](docs/decisions/README.md).
 
 ### Planned support
 

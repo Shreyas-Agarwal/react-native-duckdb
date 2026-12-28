@@ -109,7 +109,7 @@ We support what React Native itself supports, see [0003](decisions/0003-supporte
 |---|---|---|
 | Every pull request, and every merge to `main` | Types, lint, format and unit tests | Works. Required to merge |
 | The same, if code changed | Android build for both processors, and the on-device tests on an emulator with Android 17, and after a merge also with Android 7 | Works. Required to merge |
-| Every 3 hours, until a Mac has run the latest commit on `main` | iOS build for the simulator | Has not passed yet. The on-device tests [come later](https://github.com/Shreyas-Agarwal/react-native-duckdb/issues/41) |
+| Every 3 hours, until a Mac has run the latest commit on `main` | iOS build for the simulator | Has not passed yet. The on-device tests [come later](https://github.com/Shreyas-Agarwal/zugvogel/issues/41) |
 | Before every release | The on-device tests on a real Android phone and a real iPhone | Planned |
 
 The on-device tests run inside the example app. They are in `example/src/tests`.
