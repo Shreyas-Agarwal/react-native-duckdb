@@ -1,16 +1,35 @@
 # Release Process
 
-Releases from this fork are paused. Nothing is published to npm yet.
+The first releases are for Android only:
+[decision 0010](docs/decisions/0010-android-first-releases.md) lists them, with the
+npm tag of each, and says what has to pass before a release. The rules for version
+numbers are in [decision 0005](docs/decisions/0005-package-name-and-versions.md),
+and the name `zugvogel` is explained in
+[decision 0009](docs/decisions/0009-name-zugvogel.md).
 
-The release workflow inherited from upstream has been removed: it published to
-npm on any `v*` tag push and relied on an `npm` environment and token that only
-exist in the upstream repository. It will be replaced by a workflow that uses
-npm trusted publishing with provenance, and checks the tarball contains
-everything the native build needs (issue #22).
+## Publishing to npm
 
-The package name and versioning rules are in
-[decision 0005](docs/decisions/0005-package-name-and-versions.md). Nothing is
-published until the DuckDB Foundation has confirmed the name.
+The first version, `1.0.0-alpha.0`, is published by hand, because npm can only be
+connected to a GitHub workflow once the package exists. After that, a workflow will
+publish releases with npm trusted publishing and provenance (issue #22).
+
+To publish by hand:
+
+1. Set the new version in `package/package.json`, and merge it to `main`.
+2. Install the packed library in a new app, outside this repository, and check that
+   the app builds and runs. `npm pack` in `package/` makes the file.
+3. In `package/`, with an npm account that has two-factor authentication:
+
+   ```sh
+   npm publish --access public --tag alpha
+   ```
+
+   Use the tag that decision 0010 gives for the version. Only `1.0.0` and later stable
+   versions get `latest`, which is what people install when they name no version. npm
+   also gives it to the very first version of a package, whatever its tag.
+
+A version number can be used only once, even if the version is removed from npm. A fix
+always gets a new number.
 
 ## Updating DuckDB
 
