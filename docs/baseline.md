@@ -163,6 +163,8 @@ In MB, with the size after gzip in brackets, as above.
 | Example app (APK) | 96.8 (37.6) | 84.5 (32.5) | 101.0 (39.7) | 88.6 (34.4) |
 | `libRNDuckDB.so`, our library with DuckDB in it | 63.6 (22.1) | 51.3 (17.0) | 67.1 (23.8) | 54.7 (18.6) |
 
+CI fails if `libRNDuckDB.so` with all extensions gets bigger than 66.8 MB on arm64-v8a or 70.5 MB on x86_64, about 5% above these sizes. The limits are in `.github/workflows/android.yml`.
+
 Building these from scratch took between 21 min 11 s and 24 min 51 s.
 
 ### Speed with 2.0.1
