@@ -23,4 +23,5 @@
 | [Bare Workflow](bare-workflow.md) | iOS/Android setup without Expo |
 | [How the system fits together](architecture.md) | Diagrams of the parts, the build, the tests, and every version and where it is set |
 | [Baseline](baseline.md) | Size, build time and speed on DuckDB 1.4.4, to compare later changes with |
+| [Prebuilt DuckDB](prebuilt.md) | How the compiled files are made, published and checked |
 | [Decision Records](decisions/README.md) | Why the project is built the way it is |

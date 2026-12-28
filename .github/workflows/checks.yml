@@ -46,7 +46,7 @@ jobs:
         run: bun run test
       - name: Test scripts
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: node --test 'example/device-tests/*.test.mjs' 'scripts/*.test.mjs'
+        run: node --test 'example/device-tests/*.test.mjs' 'scripts/**/*.test.mjs'
       - name: Build the library
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun run --cwd package build
