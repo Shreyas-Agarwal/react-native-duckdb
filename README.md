@@ -6,6 +6,8 @@
 
 Run [DuckDB](https://duckdb.org) inside a React Native app. Query Parquet, CSV, JSON and SQLite files with SQL on the device, without a server. The native code is C++, connected through [Nitro Modules](https://nitro.margelo.com/).
 
+Read more on the [Zugvogel project page: DuckDB for React Native and Expo](https://agarwal.systems/works/zugvogel).
+
 > [!IMPORTANT]
 > **Beta, for Android only.** Please try it and [report problems](https://github.com/Shreyas-Agarwal/zugvogel/issues). Details can still change before `1.0.0`. iOS is experimental and untested. See [where this is going](#where-this-is-going).
 >
